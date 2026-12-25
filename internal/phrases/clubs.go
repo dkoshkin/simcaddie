@@ -10,11 +10,12 @@ import (
 	"strings"
 )
 
+// Club is one in a player's bag, as Pureplay describes it.
 type Club struct {
 	ID    string `json:"clubId"`
 	Type  string `json:"type"`
 	Name  string `json:"name"`
-	Owner string `json:"owner,omitempty"` // only in Config.Bags
+	Owner string `json:"owner,omitempty"` // only in the saved settings
 }
 
 // clubPhrases has the clubs in the bags and the other common ones: without "five iron" to
@@ -22,25 +23,28 @@ type Club struct {
 // stay out, because every extra phrase is one more to mix up.
 func clubPhrases(bag []Club) map[string]Order {
 	out := map[string]Order{
-		"driver":         {Do: "club", Arg: "Driver", Label: "Driver"},
-		"putter":         {Do: "club", Arg: "Putter", Label: "Putter"},
-		"pitching wedge": {Do: "club", Arg: "PitchingWedge", Label: "Pitching Wedge"},
-		"gap wedge":      {Do: "club", Arg: "GapWedge", Label: "Gap Wedge"},
-		"sand wedge":     {Do: "club", Arg: "SandWedge", Label: "Sand Wedge"},
-		"lob wedge":      {Do: "club", Arg: "LobWedge", Label: "Lob Wedge"},
+		"driver":         {Do: SelectClub, Arg: "Driver", Label: "Driver"},
+		"putter":         {Do: SelectClub, Arg: "Putter", Label: "Putter"},
+		"pitching wedge": {Do: SelectClub, Arg: "PitchingWedge", Label: "Pitching Wedge"},
+		"gap wedge":      {Do: SelectClub, Arg: "GapWedge", Label: "Gap Wedge"},
+		"sand wedge":     {Do: SelectClub, Arg: "SandWedge", Label: "Sand Wedge"},
+		"lob wedge":      {Do: SelectClub, Arg: "LobWedge", Label: "Lob Wedge"},
 	}
 	numbered := func(kind string, n int) {
 		if n > 0 && n < 20 {
-			out[spell(n)+" "+strings.ToLower(kind)] = Order{Do: "club", Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind)}
+			o := Order{Do: SelectClub, Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind)}
+			out[spell(n)+" "+strings.ToLower(kind)] = o
 		}
 	}
 	loft := func(n int) {
 		if n >= 40 && n < 70 {
-			o := Order{Do: "loft", N: n, Label: fmt.Sprint(n, "°")}
+			o := Order{Do: SelectLoft, N: n, Label: fmt.Sprint(n, "°")}
 			out[spell(n)], out[spell(n)+" degree"], out[spell(n)+" wedge"] = o, o, o
 		}
 	}
-	for kind, common := range map[string][]int{"Wood": {3, 4, 5, 7}, "Hybrid": {3, 4, 5, 6}, "Iron": {3, 4, 5, 6, 7, 8, 9}} {
+	for kind, common := range map[string][]int{
+		"Wood": {3, 4, 5, 7}, "Hybrid": {3, 4, 5, 6}, "Iron": {3, 4, 5, 6, 7, 8, 9},
+	} {
 		for _, n := range common {
 			numbered(kind, n)
 		}
@@ -78,15 +82,15 @@ func (o Order) Resolve(bag []Club) (Club, bool) {
 	var second *Club
 	for i, c := range bag {
 		switch o.Do {
-		case "named":
+		case SelectNamed:
 			if c.Name == o.Arg {
 				return c, true
 			}
-		case "loft":
+		case SelectLoft:
 			if loftOf(c) == o.N {
 				return c, true
 			}
-		case "club":
+		case SelectClub:
 			// "Gap wedge" means the one called that, before a "52" of the same type.
 			if c.Type == o.Arg && loftOf(c) == 0 {
 				return c, true
@@ -102,12 +106,12 @@ func (o Order) Resolve(bag []Club) (Club, bool) {
 	return Club{}, false
 }
 
-// sayFor is the shortest phrase that selects this club.
-func (b *Phrasebook) sayFor(c Club, bag []Club) string {
+// SayFor is the shortest phrase that selects this club.
+func (b *Phrasebook) SayFor(c Club, bag []Club) string {
 	best := ""
 	for _, p := range sortedKeys(b.orders) {
 		o := b.orders[p]
-		if o.Do != "club" && o.Do != "loft" && o.Do != "named" {
+		if o.Do != SelectClub && o.Do != SelectLoft && o.Do != SelectNamed {
 			continue
 		}
 		if got, ok := o.Resolve(bag); ok && got.ID == c.ID && (best == "" || len(p) < len(best)) {

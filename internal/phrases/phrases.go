@@ -11,9 +11,25 @@ import (
 	"strings"
 )
 
+// Action is what an order does.
+type Action string
+
+// The actions a phrase can ask for.
+const (
+	SelectClub  Action = "club"  // Arg is a club type
+	SelectLoft  Action = "loft"  // N is a wedge's loft
+	SelectNamed Action = "named" // Arg is a club's name in the bag
+	SuggestClub Action = "suggest"
+	NudgeAim    Action = "aim" // N is feet to the right
+	ResetAim    Action = "aimReset"
+	PressKey    Action = "key" // Arg is the key
+	Sleep       Action = "sleep"
+	Wake        Action = "wake"
+)
+
 // Order is what a phrase means.
 type Order struct {
-	Do    string // club, loft, named, suggest, aim, aimReset, key, sleep, wake
+	Do    Action
 	Arg   string // club type, club name, key, aimScaled or aimFeet
 	N     int    // loft, or feet to aim right
 	Label string // what the page shows
@@ -25,8 +41,8 @@ type KeyCommand struct {
 	Key     string   `json:"key"`
 }
 
-// The keys are from Pureplay's "Keyboard shortcuts" help page.
-func defaultKeys() []KeyCommand {
+// DefaultKeys are the shortcuts a new player starts with. They are from Pureplay's "Keyboard shortcuts" help page.
+func DefaultKeys() []KeyCommand {
 	return []KeyCommand{
 		{[]string{"mulligan", "do over"}, "ctrl+m"},
 		{[]string{"heat map"}, "y"},
@@ -43,8 +59,11 @@ func defaultKeys() []KeyCommand {
 	}
 }
 
-var ones = strings.Fields("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen fifteen sixteen seventeen eighteen nineteen")
-var tens = strings.Fields("- - twenty thirty forty fifty sixty")
+var (
+	ones = strings.Fields("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen " +
+		"fifteen sixteen seventeen eighteen nineteen")
+	tens = strings.Fields("- - twenty thirty forty fifty sixty")
+)
 
 func spell(n int) string {
 	if n < 20 {
@@ -68,87 +87,135 @@ const (
 
 // talk is how ordinary sentences start after "hey". Without these to choose from, the
 // recognizer hears "hey, did you see that seven iron" as "hey, using seven iron".
-var talk = []string{"did you see that", "did you", "do you want to", "are you", "you should", "nice", "that was", "what", "how", "can you", "look at that"}
+var talk = []string{
+	"did you see that", "did you", "do you want to", "are you", "you should", "nice", "that was", "what", "how",
+	"can you", "look at that",
+}
 
 // Phrasebook is everything the app understands, for one wake word and set of bags.
 type Phrasebook struct {
 	Wake    string
-	orders  map[string]Order
-	bare    map[string]Order // the same without small words
-	Grammar string           // JSON list for Vosk
-	Dropped []string         // phrases with a word the model does not know
+	Grammar string   // JSON list for Vosk
+	Dropped []string // phrases with a word the model does not know
+
+	orders map[string]Order
+	bare   map[string]Order // the same without small words
 }
 
-func newPhrasebook(wake string, keys []KeyCommand, bag []Club, known func(string) bool) *Phrasebook {
-	b := &Phrasebook{Wake: wake, orders: map[string]Order{}, bare: map[string]Order{}}
-	lines := []string{wake, "[unk]"}
-	add := func(phrase string, o Order, lead ...string) {
-		if !allKnown(phrase, known) {
-			b.Dropped = append(b.Dropped, phrase)
-			return
-		}
-		if _, taken := b.orders[phrase]; taken {
-			return
-		}
-		b.orders[phrase] = o
-		if bare := bareText(strings.Fields(phrase)); b.bare[bare] == (Order{}) {
-			b.bare[bare] = o
-		}
-		lines = append(lines, phrase, wake+" "+phrase)
-		for _, l := range lead {
-			lines = append(lines, l+" "+phrase, wake+" "+l+" "+phrase)
-		}
+// New makes a phrasebook. The player's own commands win over built-in phrases, and phrases with
+// a word that is not known are dropped.
+func New(wake string, keys []KeyCommand, bag []Club, known func(string) bool) *Phrasebook {
+	b := &builder{
+		book:  &Phrasebook{Wake: wake, orders: map[string]Order{}, bare: map[string]Order{}},
+		known: known,
+		lines: []string{wake, unknown},
 	}
-	// The player's own commands first, so they win over built-in phrases.
+	b.addKeys(keys)
+	b.addClubs(bag)
+	b.add("suggested club", Order{Do: SuggestClub, Label: "Suggested club"})
+	b.add("reset aim", Order{Do: ResetAim, Label: "Reset aim"})
+	b.addAim("left", -1)
+	b.addAim("right", 1)
+	b.add("go to sleep", Order{Do: Sleep, Label: "Not listening"})
+	b.add("wake up", Order{Do: Wake, Label: "Listening"})
+	b.addTalk()
+	return b.finish()
+}
+
+// Order finds a command by its exact phrase, without the wake word.
+func (b *Phrasebook) Order(phrase string) (Order, bool) {
+	o, ok := b.orders[phrase]
+	return o, ok
+}
+
+// Phrases lists every command's phrase, sorted.
+func (b *Phrasebook) Phrases() []string { return sortedKeys(b.orders) }
+
+// builder collects a phrasebook's commands and the grammar lines for them. The lines are always
+// in the same order, so the recognizer behaves the same on every run.
+type builder struct {
+	book  *Phrasebook
+	known func(string) bool
+	lines []string
+}
+
+// add takes a phrase, with the words people may put in front of it.
+func (b *builder) add(phrase string, o Order, lead ...string) {
+	if !allKnown(phrase, b.known) {
+		b.book.Dropped = append(b.book.Dropped, phrase)
+		return
+	}
+	if _, taken := b.book.orders[phrase]; taken {
+		return
+	}
+	b.book.orders[phrase] = o
+	if bare := bareText(strings.Fields(phrase)); b.book.bare[bare] == (Order{}) {
+		b.book.bare[bare] = o
+	}
+	b.lines = append(b.lines, phrase, b.book.Wake+" "+phrase)
+	for _, l := range lead {
+		b.lines = append(b.lines, l+" "+phrase, b.book.Wake+" "+l+" "+phrase)
+	}
+}
+
+func (b *builder) addKeys(keys []KeyCommand) {
 	for _, k := range keys {
 		for _, p := range k.Phrases {
 			lead := viewLead
 			if p == "mulligan" {
 				lead = takeLead
 			}
-			add(p, Order{Do: "key", Arg: k.Key, Label: sentence(k.Phrases[0])}, lead)
+			b.add(p, Order{Do: PressKey, Arg: k.Key, Label: Sentence(k.Phrases[0])}, lead)
 		}
 	}
+}
+
+func (b *builder) addClubs(bag []Club) {
 	clubs := clubPhrases(bag)
 	for _, p := range sortedKeys(clubs) {
-		add(p, clubs[p], clubLeads...)
+		b.add(p, clubs[p], clubLeads...)
 	}
 	for _, c := range bag {
-		if p := clean(c.Name); len(p) > 3 && !strings.ContainsAny(p, "0123456789") {
-			add(p, Order{Do: "named", Arg: c.Name, Label: c.Name}, clubLeads...)
+		if p := Clean(c.Name); len(p) > 3 && !strings.ContainsAny(p, "0123456789") {
+			b.add(p, Order{Do: SelectNamed, Arg: c.Name, Label: c.Name}, clubLeads...)
 		}
 	}
-	add("suggested club", Order{Do: "suggest", Label: "Suggested club"})
-	add("reset aim", Order{Do: "aimReset", Label: "Reset aim"})
-	for side, sign := range map[string]int{"left": -1, "right": 1} {
-		for _, verb := range []string{"aim", "move"} {
-			add(verb+" "+side, Order{Do: "aim", N: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
-			add(verb+" a little "+side, Order{Do: "aim", N: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
-			for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
-				inYards := Order{Do: "aim", N: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
-				inFeet := Order{Do: "aim", N: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
-				yard, foot := "yards", "feet"
-				if n == 1 {
-					yard, foot = "yard", "foot"
-				}
-				add(verb+" "+side+" "+spell(n), inYards) // yards unless you say feet
-				add(verb+" "+side+" "+spell(n)+" "+yard, inYards)
-				add(verb+" "+side+" "+spell(n)+" "+foot, inFeet)
-				add(verb+" "+spell(n)+" "+yard+" "+side, inYards)
-				add(verb+" "+spell(n)+" "+foot+" "+side, inFeet)
+}
+
+// addAim adds the aim commands for one side. The sign is -1 for left and 1 for right.
+func (b *builder) addAim(side string, sign int) {
+	for _, verb := range []string{"aim", "move"} {
+		b.add(verb+" "+side, Order{Do: NudgeAim, N: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
+		b.add(verb+" a little "+side,
+			Order{Do: NudgeAim, N: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
+		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
+			inYards := Order{Do: NudgeAim, N: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
+			inFeet := Order{Do: NudgeAim, N: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
+			yard, foot := "yards", "feet"
+			if n == 1 {
+				yard, foot = "yard", "foot"
 			}
+			b.add(verb+" "+side+" "+spell(n), inYards) // yards unless you say feet
+			b.add(verb+" "+side+" "+spell(n)+" "+yard, inYards)
+			b.add(verb+" "+side+" "+spell(n)+" "+foot, inFeet)
+			b.add(verb+" "+spell(n)+" "+yard+" "+side, inYards)
+			b.add(verb+" "+spell(n)+" "+foot+" "+side, inFeet)
 		}
 	}
-	add("go to sleep", Order{Do: "sleep", Label: "Not listening"})
-	add("wake up", Order{Do: "wake", Label: "Listening"})
+}
+
+func (b *builder) addTalk() {
 	for _, t := range talk {
-		if allKnown(t, known) {
-			lines = append(lines, wake+" "+t)
+		if allKnown(t, b.known) {
+			b.lines = append(b.lines, b.book.Wake+" "+t)
 		}
 	}
-	data, _ := json.Marshal(lines) // strings always encode
-	b.Grammar = string(data)
-	return b
+}
+
+func (b *builder) finish() *Phrasebook {
+	data, _ := json.Marshal(b.lines) // strings always encode
+	b.book.Grammar = string(data)
+	return b.book
 }
 
 func sortedKeys[V any](m map[string]V) []string {
@@ -167,12 +234,13 @@ func allKnown(phrase string, known func(string) bool) bool {
 
 var notWord = regexp.MustCompile(`[^a-z0-9']+`)
 
-// clean turns typed text into the lower-case words the recognizer uses.
-func clean(s string) string {
+// Clean turns typed text into the lower-case words the recognizer uses.
+func Clean(s string) string {
 	return strings.TrimSpace(notWord.ReplaceAllString(strings.ToLower(s), " "))
 }
 
-func sentence(s string) string {
+// Sentence starts text with a capital letter.
+func Sentence(s string) string {
 	if s == "" {
 		return s
 	}

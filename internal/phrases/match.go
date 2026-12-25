@@ -8,7 +8,10 @@ import (
 	"strings"
 )
 
-const minWake = 0.6 // short wake words are easily imagined in other talk
+const (
+	unknown = "[unk]" // what the recognizer returns for a word outside the grammar
+	minWake = 0.6     // short wake words are easily imagined in other talk
+)
 
 // Word is one recognized word. Confidence goes from 0 to 1.
 type Word struct {
@@ -18,17 +21,20 @@ type Word struct {
 	End   float64 `json:"end"`
 }
 
-// isTalk is whether what follows the wake word was not meant for the app.
-func isTalk(words []Word) bool {
-	text := ""
+// Unknown is whether the recognizer heard something it could not place.
+func (w Word) Unknown() bool { return w.Text == unknown }
+
+// IsTalk is whether what follows the wake word was not meant for the app.
+func IsTalk(words []Word) bool {
+	var text strings.Builder
 	for _, w := range words {
-		if w.Text != "[unk]" {
-			text += w.Text + " "
+		if !w.Unknown() {
+			text.WriteString(w.Text + " ")
 		}
 	}
 	for _, t := range talk {
 		first := strings.Join(strings.Fields(t)[:min(2, len(strings.Fields(t)))], " ")
-		if strings.HasPrefix(text, first+" ") {
+		if strings.HasPrefix(text.String(), first+" ") {
 			return true
 		}
 	}
@@ -58,7 +64,7 @@ func (b *Phrasebook) AfterWake(words []Word) ([]Word, bool) {
 func (b *Phrasebook) Find(words []Word) (Order, bool) {
 	var said []string
 	for _, w := range words {
-		if w.Text != "[unk]" {
+		if !w.Unknown() {
 			said = append(said, w.Text)
 		} else if len(said) > 0 && w.End-w.Start > 0.35 {
 			return Order{}, false // other talk after the command
@@ -78,7 +84,7 @@ func (b *Phrasebook) Find(words []Word) (Order, bool) {
 	return Order{}, false
 }
 
-// smallWords carry no meaning here, and the recognizer adds or drops them easily.
+// smallWord is for words that carry no meaning here, and the recognizer adds or drops them easily.
 func smallWord(w string) bool { return w == "a" || w == "the" || w == "me" || w == "my" }
 
 func bareText(words []string) string {
@@ -91,24 +97,23 @@ func bareText(words []string) string {
 	return strings.Join(kept, " ")
 }
 
-// sureness is that of the least sure word that matters.
-func sureness(words []Word) float64 {
+// Sureness is that of the least sure word that matters.
+func Sureness(words []Word) float64 {
 	sure := 1.0
 	for _, w := range words {
-		if w.Text != "[unk]" && !smallWord(w.Text) {
+		if !w.Unknown() && !smallWord(w.Text) {
 			sure = min(sure, w.Conf)
 		}
 	}
 	return sure
 }
 
-// trimNoise drops what the recognizer could not place at either end.
-func trimNoise(words []Word) []Word {
-	noise := func(w Word) bool { return w.Text == "[unk]" }
-	for len(words) > 0 && noise(words[0]) {
+// TrimNoise drops what the recognizer could not place at either end.
+func TrimNoise(words []Word) []Word {
+	for len(words) > 0 && words[0].Unknown() {
 		words = words[1:]
 	}
-	if !slices.ContainsFunc(words, func(w Word) bool { return !noise(w) }) {
+	if !slices.ContainsFunc(words, func(w Word) bool { return !w.Unknown() }) {
 		return nil
 	}
 	return words

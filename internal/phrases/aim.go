@@ -38,8 +38,8 @@ func count(n int, one, many string) string {
 	return fmt.Sprint(n, " ", many)
 }
 
-// aimResult says what Pureplay did, from the angle it reports.
-func (o Order) aimResult(degrees, distance float64) string {
+// AimResult says what Pureplay did, from the angle it reports.
+func (o Order) AimResult(degrees, distance float64) string {
 	side := "right"
 	if degrees < 0 {
 		side = "left"
@@ -49,5 +49,6 @@ func (o Order) aimResult(degrees, distance float64) string {
 	if o.Arg == aimFeet || moved < 1.5 {
 		amount = count(int(math.Round(moved*3)), "foot", "feet")
 	}
-	return fmt.Sprintf("Moved %s %s, for a target %s away.", amount, side, count(int(math.Round(distance)), "yard", "yards"))
+	away := count(int(math.Round(distance)), "yard", "yards")
+	return fmt.Sprintf("Moved %s %s, for a target %s away.", amount, side, away)
 }
