@@ -25,10 +25,10 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
 | Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection and events | `pureplay.go`, `wsclient.go` | `onEvent`, `setReadiness`, `linkLost` |
-| Key presses | `keys.go`, `keys_windows.go` | `parseKey`, `pickGame`, `pressKey` |
+| Key presses | `internal/keys/keys.go`, `keys_windows.go` | `parse`, `Check`, `pickGame`, `pressKey` |
 | Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
-| Settings | `store.go` | `Config`, `loadConfig` |
+| Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `web.go`, `web/` | `Handler`, `localOnly` |
 | Test helpers | `app_test.go`, `fakegame_test.go` | `newTestApp`, `play`, `say`, `until`, `fakeGame` |
 

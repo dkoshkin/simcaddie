@@ -1,6 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Package keys presses Pureplay's keyboard shortcuts.
 package keys
 
 import (
@@ -40,13 +41,14 @@ var scanKeys = func() map[string]scanKey {
 	return keys
 }()
 
-// parseKey reads a shortcut like "ctrl+m".
-func parseKey(key string) ([]scanKey, error) {
+// parse reads a shortcut like "ctrl+m".
+func parse(key string) ([]scanKey, error) {
 	var out []scanKey
 	names := strings.Split(key, "+")
 	for i, name := range names {
 		k, ok := scanKeys[name]
 		if !ok {
+			//nolint:staticcheck // “I” is always a capital.
 			return nil, fmt.Errorf("I do not know the key “%s”; use one like Y, F3 or Ctrl+M", name)
 		}
 		modifier := name == "ctrl" || name == "shift" || name == "alt"
@@ -58,8 +60,14 @@ func parseKey(key string) ([]scanKey, error) {
 	return out, nil
 }
 
-// keyName is how a shortcut is written for people: "Ctrl+M".
-func keyName(key string) string {
+// Check returns what is wrong with a shortcut like "ctrl+m", in words for the player.
+func Check(key string) error {
+	_, err := parse(key)
+	return err
+}
+
+// Name is how a shortcut is written for people: "Ctrl+M".
+func Name(key string) string {
 	parts := strings.Split(key, "+")
 	for i, p := range parts {
 		parts[i] = phrases.Sentence(p)

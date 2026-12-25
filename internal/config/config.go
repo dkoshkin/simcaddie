@@ -1,6 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Package config keeps the player's settings between runs.
 package config
 
 import (
@@ -17,16 +18,17 @@ import (
 
 // Config is everything kept between runs.
 type Config struct {
-	Token      string         `json:"token"` // from Pureplay, sent back on every connection
-	Wake       string         `json:"wake"`
-	WakeChosen bool           `json:"wakeChosen"` // false while it is only the default
-	Mic        Mic            `json:"mic"`
-	Sounds     bool           `json:"sounds"`
-	Keys       []phrases.KeyCommand   `json:"keys"`
-	Bags       []phrases.Club         `json:"clubs"` // last clubs Pureplay sent, for their names
-	Carry      map[string]int `json:"carry"` // yards by clubId, for the clubs the player filled in
+	Token      string               `json:"token"` // from Pureplay, sent back on every connection
+	Wake       string               `json:"wake"`
+	WakeChosen bool                 `json:"wakeChosen"` // false while it is only the default
+	Mic        Mic                  `json:"mic"`
+	Sounds     bool                 `json:"sounds"`
+	Keys       []phrases.KeyCommand `json:"keys"`
+	Bags       []phrases.Club       `json:"clubs"` // last clubs Pureplay sent, for their names
+	Carry      map[string]int       `json:"carry"` // yards by clubId, for the clubs the player filled in
 }
 
+// Mic is the chosen microphone.
 type Mic struct {
 	Browser bool   `json:"browser"` // use the web page's microphone, not Windows'
 	Name    string `json:"name"`    // "" is the default microphone
@@ -34,9 +36,10 @@ type Mic struct {
 
 const defaultWake = "hey"
 
-func loadConfig(path string) (Config, error) {
+// Load reads the settings, or gives the defaults when there are none yet.
+func Load(path string) (Config, error) {
 	cfg := Config{Wake: defaultWake, Carry: map[string]int{}, Sounds: true, Keys: phrases.DefaultKeys()}
-	data, err := os.ReadFile(path)
+	data, err := os.ReadFile(path) //nolint:gosec // The app's own settings file.
 	if errors.Is(err, fs.ErrNotExist) {
 		return cfg, nil
 	}
@@ -56,11 +59,9 @@ func loadConfig(path string) (Config, error) {
 	return cfg, nil
 }
 
-func saveConfig(path string, cfg Config) error {
-	data, err := json.MarshalIndent(cfg, "", "  ")
-	if err != nil {
-		return err
-	}
+// Save replaces the settings file in one step, so a crash cannot leave half of one.
+func (c *Config) Save(path string) error {
+	data, _ := json.MarshalIndent(c, "", "  ") // these types always encode
 	tmp := path + ".tmp"
 	if err := os.WriteFile(tmp, data, 0o600); err != nil {
 		return err
@@ -68,11 +69,16 @@ func saveConfig(path string, cfg Config) error {
 	return os.Rename(tmp, path)
 }
 
-const oldName = "SimVoice" // what the app was called first
+const (
+	// Name is what the app calls its folders and its entry in Windows' startup list.
+	Name = "SimCaddie"
+	// OldName is what the app was called first.
+	OldName = "SimVoice"
+)
 
-// keepOldFolder carries settings over from before the app was renamed.
-func keepOldFolder(home string) {
-	from, to := filepath.Join(home, oldName), filepath.Join(home, "SimCaddie")
+// KeepOldFolder carries settings over from before the app was renamed.
+func KeepOldFolder(home string) {
+	from, to := filepath.Join(home, OldName), filepath.Join(home, Name)
 	if _, err := os.Stat(to); err == nil {
 		return
 	}
