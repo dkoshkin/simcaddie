@@ -1,0 +1,95 @@
+// Copyright 2026 Dimitri Koshkin. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+package app
+
+import (
+	"slices"
+	"time"
+
+	"github.com/dkoshkin/simcaddie/internal/config"
+	"github.com/dkoshkin/simcaddie/internal/keys"
+)
+
+const silentAfter = 2 * time.Second // of pure zeros, before saying that the microphone is silent
+
+type status struct {
+	OK   bool   `json:"ok"`
+	Text string `json:"text"`
+}
+
+type keyView struct {
+	Phrases []string `json:"phrases"`
+	Key     string   `json:"key"`
+	Name    string   `json:"name"`
+}
+
+type sayView struct {
+	Name string `json:"name"`
+	Say  string `json:"say"`
+}
+
+type carryView struct {
+	ID    string `json:"id"`
+	Name  string `json:"name"`
+	Owner string `json:"owner"`
+	Yards int    `json:"yards"`
+}
+
+// State is everything the page shows.
+type State struct {
+	Wake     string      `json:"wake"`
+	Paused   bool        `json:"paused"`
+	FollowUp bool        `json:"followUp"` // heard the wake word, waiting for the rest
+	History  []Entry     `json:"history"`
+	Mic      status      `json:"mic"`
+	MicCfg   config.Mic  `json:"micChoice"`
+	Native   bool        `json:"nativeMic"`
+	Level    int         `json:"level"`
+	Speech   status      `json:"speech"`
+	Sounds   bool        `json:"sounds"`
+	Keys     []keyView   `json:"keys"`
+	Clubs    []sayView   `json:"clubs"` // the bag, and what to say for each
+	Carry    []carryView `json:"carry"`
+	Problem  string      `json:"problem"`
+}
+
+// state must be called with a.mu held.
+func (a *App) state() *State {
+	s := &State{
+		Wake: a.cfg.Wake, Paused: a.paused, FollowUp: !a.followBy.IsZero(), History: []Entry{},
+		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.NativeMic, Level: a.level,
+		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
+		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
+	}
+	for _, e := range a.history {
+		s.History = append(s.History, *e)
+	}
+	for _, k := range a.cfg.Keys {
+		s.Keys = append(s.Keys, keyView{k.Phrases, k.Key, keys.Name(k.Key)})
+	}
+	for _, c := range a.cfg.Bags {
+		if c.Type != "Putter" {
+			s.Carry = append(s.Carry, carryView{c.ID, c.Name, c.Owner, a.cfg.Carry[c.ID]})
+		}
+		say := a.book.SayFor(c, a.cfg.Bags)
+		if view := (sayView{c.Name, say}); say != "" && !slices.Contains(s.Clubs, view) {
+			s.Clubs = append(s.Clubs, view)
+		}
+	}
+	return s
+}
+
+func (a *App) micStatus() status {
+	switch {
+	case a.micProblem != "":
+		return status{Text: a.micProblem}
+	case a.micSource != "" && a.micHeardAt.Sub(a.soundAt) > silentAfter:
+		return status{Text: "On, but completely silent"}
+	case a.micSource != "":
+		return status{OK: true, Text: "Listening"}
+	case a.cfg.Mic.Browser || !a.opts.NativeMic:
+		return status{Text: "Off"}
+	}
+	return status{Text: "Starting"}
+}
