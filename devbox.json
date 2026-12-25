@@ -2,6 +2,7 @@
   "packages": {
     "actionlint":                        "latest",
     "coreutils":                         "latest",
+    "flite":                             "latest",
     "gh":                                "latest",
     "ginkgo":                            "latest",
     "git":                               "latest",
