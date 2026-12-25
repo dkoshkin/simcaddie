@@ -27,15 +27,15 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Status page data | `internal/app/state.go` | `State`, `state` |
 | Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
-| Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
+| Aim amounts | `internal/phrases/aim.go`, `internal/app/aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `decodeEvent`, `subscriptions` |
-| Golf rules | `pureplay.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
+| Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
 | Key presses | `internal/keys/keys.go`, `keys_windows.go` | `parse`, `Check`, `pickGame`, `pressKey` |
 | Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `web.go`, `web/` | `Handler`, `localOnly` |
-| Test helpers | `internal/app/app_test.go` | `newTestApp`, `play`, `say`, `until` |
+| Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 
 ## Tooling

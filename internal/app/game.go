@@ -1,0 +1,243 @@
+// Copyright 2026 Dimitri Koshkin. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+package app
+
+import (
+	"fmt"
+	"slices"
+
+	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
+)
+
+// How the connection to Pureplay is doing.
+const (
+	linkSearching = "searching" // Pureplay is not running, or accessories are off
+	linkApprove   = "approve"   // waiting for the player to approve us
+	linkRefused   = "refused"   // needs a click before we ask again
+	linkConnected = "connected"
+)
+
+// game is what Pureplay last told us.
+type game struct {
+	link     string // one of the link... constants
+	control  bool   // the player allowed "Aim and club"
+	players  []pureplay.Player
+	active   int // playerId who is up, 0 when nobody is
+	shot     string
+	allowed  []string // commands Pureplay accepts right now
+	blockers []string
+}
+
+// gameHandler applies what the Pureplay client reports.
+type gameHandler struct{ *App }
+
+func (a gameHandler) Approving() {
+	a.update(func() { a.game.link = linkApprove })
+}
+
+func (a gameHandler) Connected(token string, control bool) {
+	a.update(func() {
+		a.game.link, a.game.control = linkConnected, control
+		if a.cfg.Token != token {
+			a.cfg.Token = token
+			a.save()
+		}
+	})
+}
+
+func (a gameHandler) Event(e pureplay.Event) {
+	a.update(func() { a.onEvent(e) })
+}
+
+func (a gameHandler) Reply(id string, r pureplay.Reply) {
+	a.update(func() { a.reply(id, r) })
+}
+
+func (a gameHandler) Disconnected(why pureplay.Disconnect) {
+	a.update(func() {
+		if why.TokenRevoked {
+			a.cfg.Token = ""
+			a.save()
+		}
+		a.game = game{link: linkSearching}
+		if why.Refused {
+			a.game.link = linkRefused
+		}
+		a.linkLost()
+	})
+}
+
+// onEvent applies one event. The caller holds a.mu.
+func (a *App) onEvent(e pureplay.Event) {
+	switch e := e.(type) {
+	case *pureplay.Snapshot:
+		a.game.players, a.game.active = e.Players, e.Active
+		a.learnClubs()
+		a.setReadiness(e.Readiness)
+	case *pureplay.Readiness:
+		a.setReadiness(e)
+	case *pureplay.ShotStarted:
+		a.game.active = e.PlayerID
+		if p := a.player(e.PlayerID); p != nil {
+			p.ClubID, p.Distance = e.ClubID, e.Distance
+			p.Ball, p.Aim = nil, nil // from the shot before
+		}
+		a.startShot(e.ShotID)
+	case *pureplay.ShotLaunched:
+		// A club asked for from here on is for the next shot.
+		a.dropWant("The shot was hit first.")
+	case *pureplay.ClubChanged:
+		if p := a.player(e.PlayerID); p != nil {
+			p.ClubID = e.ClubID
+		}
+		if e.PlayerID == a.game.active && e.ByHand() {
+			a.dropWant("You chose a club in Pureplay instead.")
+		}
+		a.apply()
+	case *pureplay.BagChanged:
+		if p := a.player(e.PlayerID); p != nil {
+			p.Bag = e.Bag
+		}
+		a.learnClubs()
+		a.apply()
+	}
+}
+
+func (a *App) setReadiness(r *pureplay.Readiness) {
+	a.game.allowed, a.game.blockers = nil, nil
+	if r == nil {
+		return
+	}
+	a.game.blockers = r.Blockers
+	if r.Controllable {
+		a.game.allowed = r.AllowedCommands
+	}
+	if r.PlayerID != nil {
+		a.game.active = *r.PlayerID
+	}
+	if r.ShotID != nil {
+		a.startShot(*r.ShotID)
+	}
+	a.apply()
+}
+
+func (a *App) startShot(id string) {
+	if id != a.game.shot {
+		a.game.shot = id
+		if a.want != nil && a.want.done {
+			a.want = nil // it was for the shot before
+		}
+	}
+}
+
+// command sends one command for the player who is up and reports how it went.
+func (a *App) command(name string, data map[string]any, e *Entry, done func(pureplay.Reply) string) {
+	if problem := a.linkProblem(); problem != "" {
+		e.finish(false, "%s", problem)
+		return
+	}
+	if a.active() == nil || !slices.Contains(a.game.allowed, name) {
+		e.finish(false, "Pureplay cannot do that right now.")
+		return
+	}
+	a.send(name, data, func(r pureplay.Reply) {
+		if r.OK {
+			e.finish(true, "%s", done(r))
+			return
+		}
+		e.finish(false, "Pureplay did not accept it.")
+		a.sound(false)
+	})
+}
+
+func (a *App) send(name string, data map[string]any, reply func(pureplay.Reply)) {
+	if data == nil {
+		data = map[string]any{}
+	}
+	data["playerId"] = a.game.active
+	a.commandNo++
+	id := fmt.Sprint("c-", a.commandNo)
+	a.pending[id] = reply
+	a.client.Send(id, name, data)
+}
+
+func (a *App) reply(id string, r pureplay.Reply) {
+	if f := a.pending[id]; f != nil {
+		delete(a.pending, id)
+		f(r)
+	}
+}
+
+// linkLost answers everything that was waiting for Pureplay.
+func (a *App) linkLost() {
+	for id := range a.pending {
+		a.reply(id, pureplay.Reply{})
+	}
+	a.dropWant("Pureplay disconnected.")
+}
+
+// linkProblem says why nothing can be sent to Pureplay, or "".
+func (a *App) linkProblem() string {
+	switch {
+	case a.game.link != linkConnected:
+		return "I understood you, but Pureplay is not connected."
+	case !a.game.control:
+		return "Pureplay only lets this app read. Remove it in Settings > Accessories, then choose “Aim and club”."
+	case slices.Contains(a.game.blockers, "controls_disabled"):
+		return "Turn on “Let Apps Change Aim and Club” in Pureplay's Accessories settings."
+	}
+	return ""
+}
+
+func (a *App) linkStatus() status {
+	s := status{Link: a.game.link}
+	switch a.game.link {
+	case linkConnected:
+		s.OK, s.Text = a.game.control, "Connected"
+		if !a.game.control {
+			s.Text = "Connected, read only"
+		}
+	case linkApprove:
+		s.Text = "Approve this app in Pureplay"
+	case linkRefused:
+		s.Text = "Not approved"
+	default:
+		s.Text = "Not connected"
+	}
+	return s
+}
+
+func (a *App) player(id int) *pureplay.Player {
+	for i := range a.game.players {
+		if a.game.players[i].ID == id {
+			return &a.game.players[i]
+		}
+	}
+	return nil
+}
+
+// active is the player who is up, if they are on this PC.
+func (a *App) active() *pureplay.Player {
+	if p := a.player(a.game.active); p != nil && p.Bag != nil {
+		return p
+	}
+	return nil
+}
+
+// learnClubs keeps the club names of everyone on this PC, so they can be said.
+func (a *App) learnClubs() {
+	var clubs []phrases.Club
+	for _, p := range a.game.players {
+		for _, c := range p.Bag {
+			c.Owner = p.Name
+			clubs = append(clubs, c)
+		}
+	}
+	if len(clubs) > 0 && !slices.Equal(clubs, a.cfg.Bags) {
+		a.cfg.Bags = clubs
+		a.save()
+		a.rebuild()
+	}
+}

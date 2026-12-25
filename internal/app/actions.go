@@ -42,6 +42,7 @@ var actions = map[string]func(*App, *action) error{
 	"key.save":     (*App).saveKey,
 	"key.delete":   (*App).deleteKey,
 	"key.defaults": (*App).restoreKeys,
+	"connect":      (*App).connect,
 }
 
 // act returns an error the page can show next to what was changed.
@@ -154,6 +155,11 @@ func (a *App) restoreKeys(*action) error {
 	a.cfg.Keys = phrases.DefaultKeys()
 	a.save()
 	a.rebuild()
+	return nil
+}
+
+func (a *App) connect(*action) error {
+	a.client.Reconnect()
 	return nil
 }
 
