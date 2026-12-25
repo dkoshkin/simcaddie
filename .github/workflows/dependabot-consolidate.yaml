@@ -1,0 +1,116 @@
+# Copyright 2026 Dimitri Koshkin. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: dependabot-consolidate
+
+on:
+  schedule:
+    # Friday 00:00 UTC, a few days after Dependabot's weekly run, so PRs have had
+    # time to accumulate and to surface any CVE advisories published mid-week.
+    - cron: "0 0 * * 5"
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pull-requests: write
+  issues: write
+  # Required by claude-code-action to exchange CLAUDE_CODE_OAUTH_TOKEN for a GitHub
+  # token via OIDC; without it the action fails with "Could not fetch an OIDC token."
+  id-token: write
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  consolidate:
+    runs-on: ubuntu-24.04
+    steps:
+      - name: Check out code
+        uses: actions/checkout@v7
+        with:
+          # Use a PAT so commits/PRs created by this job trigger other required workflows,
+          # and fetch full history so cherry-picking across Dependabot branches is possible.
+          token: ${{ secrets.DEPENDENCY_AUTOMATION_TOKEN }}
+          fetch-depth: 0
+
+      - name: Install devbox
+        uses: jetify-com/devbox-install-action@v0.16.0
+        with:
+          enable-cache: true
+
+      # claude-code-action overwrites user.name/user.email (the committer) but not author.*,
+      # so set the author here to keep Claude's commits recognizable.
+      - name: Attribute commits to Claude
+        run: |
+          git config author.name "claude[bot]"
+          git config author.email "41898282+claude[bot]@users.noreply.github.com"
+
+      - name: Consolidate blocked Dependabot PRs
+        uses: anthropics/claude-code-action@v1
+        env:
+          GH_TOKEN: ${{ secrets.DEPENDENCY_AUTOMATION_TOKEN }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # GitHub only marks a commit as verified when the signing key belongs to the committer's
+          # account, so the committer must be the owner of the key and not the default claude[bot].
+          ssh_signing_key: ${{ secrets.GIT_SSH_SIGNING_PRIVATE_KEY }}
+          bot_id: "4969231"
+          bot_name: dkoshkin
+          claude_args: |
+            --allowedTools "Bash(git:*),Bash(gh:*),Bash(make:*),Bash(go:*),Bash(devbox:*),Read,Grep,Glob"
+            --max-turns 40
+          prompt: |
+            REPO: ${{ github.repository }}
+            DEFAULT BRANCH: ${{ github.event.repository.default_branch }}
+
+            List every currently open PR authored by dependabot[bot]
+            (`gh pr list --author app/dependabot --state open --json number,title,headRefName,url`).
+            For each one, check its required checks (`gh pr checks <number>`).
+
+            For each PR with a failing required check (especially govulncheck or build):
+            1. Check out its branch (`gh pr checkout <number>`) and reproduce the failure
+               locally via `devbox run -- make <failing-target>`.
+            2. Diagnose whether the fix is self-contained (e.g. `go get <module>@<fixed-version>
+               && go mod tidy` resolves it) or needs a coordinating change to the go/toolchain
+               directives in go.mod (`make go-mod-edit-version GO_LANGUAGE_VERSION=<x>
+               GO_TOOLCHAIN_VERSION=go<x>` — NOT `make go-update-version`, which also touches
+               devbox.json/flake.nix and is the separate Monday devbox-update job's job; do not
+               touch devbox.json or hack/flakes/flake.nix here).
+            3. Verify the fix with `devbox run -- make build govulncheck` (both root and api
+               modules) and `devbox run -- make unit-tests` before committing anything.
+
+            Every commit you author must pass this repo's gitlint rules (see `.gitlint`), which CI
+            enforces on each commit in a PR, not just on the PR title:
+            - The title must be a conventional commit, e.g. `build(deps): bump Go to 1.2.3`, and
+              at most 72 characters INCLUDING the type/scope prefix. Keep it short and put
+              module names, versions and CVE/GO IDs in the body instead.
+            - Wrap body lines at 72 characters (gitlint rejects lines over 120).
+            After committing and BEFORE every `git push`, run
+            `devbox run -- pre-commit run --hook-stage manual gitlint-ci`. If it reports one of
+            your commits, fix the message (`git commit --amend` for the latest commit) and re-run
+            until it passes. Never push while it fails, and never rewrite Dependabot's commits.
+
+            Git is already configured to sign commits and to set their author and committer. Do not
+            change that configuration, and do not pass `--no-gpg-sign`, `--author` or
+            `--reset-author`. After every `git push`, check each commit you created with
+            `gh api repos/${{ github.repository }}/commits/<sha> --jq .commit.verification`. If
+            `verified` is not true, do not try to work around it; report the SHA and the `reason`
+            in your final message.
+
+            If only one open PR is affected by a given fix: commit the fix onto that PR's own
+            branch (`git commit`, `git push`) and move on — do not open a separate PR for a
+            single-PR fix.
+
+            If the SAME coordinating fix would need to be applied to more than one currently-open
+            Dependabot PR: instead, create one new branch off
+            ${{ github.event.repository.default_branch }} (e.g. `dependabot-consolidated-<date>`),
+            `git cherry-pick` each affected PR's commit(s) onto it, apply the shared coordinating
+            fix once, verify as above (including gitlint), push, and `gh pr create` summarizing
+            which PRs it supersedes and why they needed consolidating. Then on each superseded PR:
+            `gh pr comment <number> --body "Superseded by #<new-pr>: <short reason>"` followed by
+            `gh pr close <number>`.
+
+            Never touch, close, or comment on a PR that isn't authored by dependabot[bot]. If
+            every open Dependabot PR is already green, or none of the failures need a
+            coordinating fix, make no changes and exit without creating anything.
