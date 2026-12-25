@@ -9,37 +9,27 @@
 version: 2
 updates:
   - package-ecosystem: "gomod"
-    directories:
-      - "/"
-      - "/api"
-      - "/hack/tools"
+    directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      # Conventional commits are required by gitlint and the PR title check.
+      prefix: "build"
+      include: "scope"
     groups:
-      # Security updates are not covered by version-update groups, so without this group
-      # Dependabot opens one PR per alerted module. When a single advisory spans several
-      # modules (e.g. go.opentelemetry.io/otel/sdk and go.opentelemetry.io/otel/trace), each
-      # PR fails govulncheck because the other module is still vulnerable on its branch.
+      # Without this group Dependabot opens a separate PR for each alerted module.
       all-go-mod-security:
         applies-to: security-updates
         patterns: [ "*" ]
-      # controller-runtime and k8s.io modules must be upgraded in lockstep, so keep them
-      # together in a dedicated PR, separate from the catch-all group below.
-      # From Dependabot docs:
-      #    > If a dependency matches more than one rule, it's included in the first group that it matches.
-      k8s:
-        patterns: [ "sigs.k8s.io/controller-runtime", "k8s.io/*" ]
-        update-types: [ "minor", "patch" ]
       all-go-mod-patch-and-minor:
         patterns: [ "*" ]
         update-types: [ "patch", "minor" ]
-
-  - package-ecosystem: "npm"
-    directory: "/docs"
-    schedule:
-      interval: "weekly"
 
   - package-ecosystem: "github-actions"
     directory: "/"
     schedule:
       interval: "weekly"
+    commit-message:
+      # Conventional commits are required by gitlint and the PR title check.
+      prefix: "build"
+      include: "scope"

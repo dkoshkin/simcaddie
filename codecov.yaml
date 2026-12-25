@@ -4,9 +4,6 @@
 codecov:
   require_ci_to_pass: true
 
-ignore:
-  # ignore all generated controller-gen and conversion-gen code
-
 coverage:
   precision: 2
   round: down

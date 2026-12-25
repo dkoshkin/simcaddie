@@ -1,5 +1,5 @@
 {
-  description = "Useful flakes for golang and Kubernetes projects";
+  description = "Flakes for the simcaddie development tools";
 
   inputs = {
     nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
@@ -10,21 +10,6 @@
     flake-utils.lib.eachDefaultSystem (system:
       with nixpkgs.legacyPackages.${system}; rec {
         packages = rec {
-          goprintconst = buildGo124Module rec {
-            name = "goprintconst";
-            version = "0.0.1-dev";
-            src = fetchFromGitHub {
-              owner = "jimmidyson";
-              repo = "goprintconst";
-              rev = "088aabfbe96447a809a6a742b6ea0a68f601aa43";
-              hash = "sha256-s5CM7BRA231Nzjv3F7qJA6ZM1JC6FnGeFiDiiJTPr3E=";
-            };
-            doCheck = false;
-            subPackages = [ "." ];
-            vendorHash = null;
-            ldflags = [ "-s" "-w" ];
-          };
-
           release-please = buildNpmPackage rec {
             pname = "release-please";
             version = "17.1.2";
@@ -38,44 +23,6 @@
             dontNpmBuild = true;
           };
 
-          helm-schema = buildGo124Module rec {
-            pname = "helm-schema";
-            version = "2.3.0";
-
-            src = fetchFromGitHub {
-              owner = "losisin";
-              repo = "helm-values-schema-json";
-              rev = "v${version}";
-              hash = "sha256-q5A+tCnuHTtUyejP4flID7XhsoBfWGge2jCgsL0uEOc=";
-            };
-            doCheck = false;
-            vendorHash = "sha256-xmj2i1WNI/9ItbxRk8mPIygjq83xuvNu6THyPqZsysY=";
-            ldflags = let t = "main"; in [
-              "-s"
-              "-w"
-              "-X ${t}.BuildDate=19700101-00:00:00"
-              "-X ${t}.GitCommit=v${version}"
-              "-X ${t}.Version=v${version}"
-            ];
-
-            postPatch = ''
-              sed -i '/^hooks:/,+2 d' plugin.yaml
-              sed -i 's#command: $HELM_PLUGIN_DIR/schema#command: $HELM_PLUGIN_DIR/helm-values-schema-json#' plugin.yaml
-            '';
-
-            postInstall = ''
-              install -dm755 $out/${pname}
-              mv $out/bin/* $out/${pname}/
-              install -m644 -Dt $out/${pname} plugin.yaml
-            '';
-          };
-
-          helm-with-plugins = wrapHelm kubernetes-helm {
-            plugins = [
-              helm-schema
-            ];
-          };
-
           go_1_27_5 =
             let
               version = "1.27.5";
@@ -84,7 +31,7 @@
               # Self-bootstrap using the official prebuilt binary of the exact version we're building,
               # by setting GOROOT_BOOTSTRAP. Do not edit the version or hashes by hand:
               # run `make go-update-version` (optionally with GO_MINOR=X.Y or GO_VERSION=X.Y.Z),
-              # which fetches them from go.dev and also updates devbox.json and all go.mod files.
+              # which fetches them from go.dev and also updates devbox.json and go.mod.
               # The hash of each archive must stay on the line directly after the line naming the archive.
               bootstrapArchive = {
                 x86_64-linux = {

@@ -11,8 +11,6 @@ on:
 
 permissions:
   contents: write
-  packages: write
-  actions: write
 
 defaults:
   run:
@@ -39,34 +37,11 @@ jobs:
           path: |
             ~/.cache/go-build
             ~/go/pkg/mod
-          key: ${{ runner.os }}-go-${{ hashFiles('**/go.sum') }}
+          key: ${{ runner.os }}-go-${{ hashFiles('**/go.mod') }}
           restore-keys: |
             ${{ runner.os }}-go-
-
-      - name: Login to GitHub Container Registry
-        uses: docker/login-action@v4
-        with:
-          registry: ghcr.io
-          username: ${{ github.actor }}
-          password: ${{ secrets.GITHUB_TOKEN }}
 
       - name: Release
         run: devbox run -- make release
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-
-      - name: Package Helm chart and attach to release
-        env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          devbox run -- helm package ./charts/golang-repository-template \
-                          --destination . \
-                          --version ${{ github.ref_name }} \
-                          --app-version ${{ github.ref_name }}
-          devbox run -- gh release upload ${{ github.ref_name }} golang-repository-template-*.tgz
-
-      - name: Build GitHub pages
-        uses: benc-uk/workflow-dispatch@v1
-        with:
-          workflow: docs.yaml
-          ref: main
