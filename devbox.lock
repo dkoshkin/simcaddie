@@ -107,6 +107,102 @@
         }
       }
     },
+    "flite@latest": {
+      "last_modified": "2026-12-24T13:03:40Z",
+      "resolved": "github:NixOS/nixpkgs/c6886d43ba48ee635b6fdd0959ce725b4d72efd2#flite",
+      "source": "devbox-search",
+      "version": "2.2",
+      "systems": {
+        "aarch64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/kag11xczyl22fyzbgm79vqya8a6qf1li-flite-2.2-bin",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/vfwhibh4c7wx8fgjjkymn7ccjpf79xim-flite-2.2-dev"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/jh4f19h1kmnafz5wilsdwhhh50y9pzj9-flite-2.2-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/idw67n03qa05kilgq7dw8zri292cfiv2-flite-2.2"
+            }
+          ],
+          "store_path": "/nix/store/kag11xczyl22fyzbgm79vqya8a6qf1li-flite-2.2-bin"
+        },
+        "aarch64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/z3vm3gif7qmrjcxfy8qkjiqaw375phqw-flite-2.2-bin",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/l84bj4p5zzy1m27jyz012p65bxh5i6l4-flite-2.2-dev"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/bmn12ikvdprfl6yd0qwv6b0hjdm0s723-flite-2.2-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/3is8qcd58kwxi1bx39ksicn1cd9hyhy7-flite-2.2"
+            }
+          ],
+          "store_path": "/nix/store/z3vm3gif7qmrjcxfy8qkjiqaw375phqw-flite-2.2-bin"
+        },
+        "x86_64-darwin": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/k7f4qxc59j7gx65ri0qzmbmx24j3yl67-flite-2.2-bin",
+              "default": true
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/0gbfiaxycp3ggfjwsm61fnp8r5ang9ys-flite-2.2-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/58h7f06r4gn2wdzmz1zpf39n7niyzkcf-flite-2.2"
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/n25i9zz3p8g633bv18zc9d6mzyrqsxg8-flite-2.2-dev"
+            }
+          ],
+          "store_path": "/nix/store/k7f4qxc59j7gx65ri0qzmbmx24j3yl67-flite-2.2-bin"
+        },
+        "x86_64-linux": {
+          "outputs": [
+            {
+              "name": "bin",
+              "path": "/nix/store/b8wr3z1pjfp26b8i710gxnl0kdk7y73b-flite-2.2-bin",
+              "default": true
+            },
+            {
+              "name": "dev",
+              "path": "/nix/store/v6dc9cy1ymylqp8ikaavqrfmac318sq5-flite-2.2-dev"
+            },
+            {
+              "name": "lib",
+              "path": "/nix/store/k3nl24hndfms3fb2k5n3vgqkz88cndni-flite-2.2-lib"
+            },
+            {
+              "name": "out",
+              "path": "/nix/store/xqyf1brslrj1kybhc0nji9440gmy1f5a-flite-2.2"
+            }
+          ],
+          "store_path": "/nix/store/b8wr3z1pjfp26b8i710gxnl0kdk7y73b-flite-2.2-bin"
+        }
+      }
+    },
     "gh@latest": {
       "last_modified": "2026-12-17T07:46:21Z",
       "resolved": "github:NixOS/nixpkgs/1e69be93f90631933f1b6cb823bc985c152d2575#gh",
