@@ -112,7 +112,8 @@ repos:
     name: License headers - Markdown
     stages: [pre-commit]
     files: \.md$
-    exclude: ^(CHANGELOG.md$|.github/pull_request_template.md$)
+    # Skills must start with their front matter, so a header above it would break them.
+    exclude: ^(CHANGELOG.md$|.github/pull_request_template.md$|\.claude/)
     args:
       - --license-filepath
       - hack/license/license.txt
