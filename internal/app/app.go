@@ -5,6 +5,7 @@
 package app
 
 import (
+	"context"
 	"log"
 	"sync"
 	"time"
@@ -14,7 +15,10 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
-const micTimeout = 3 * time.Second // without audio, before the microphone counts as off
+const (
+	tickEvery  = 250 * time.Millisecond
+	micTimeout = 3 * time.Second // without audio, before the microphone counts as off
+)
 
 // Options are the parts that depend on the PC.
 type Options struct {
@@ -75,6 +79,22 @@ func New(opts *Options) (*App, error) {
 	a.client = pureplay.NewClient(opts.PureplayAddr, opts.Version, cfg.Token, gameHandler{a})
 	a.rebuild()
 	return a, nil
+}
+
+// Run connects to Pureplay and listens, until ctx is done.
+func (a *App) Run(ctx context.Context) {
+	go a.client.Run(ctx)
+	go a.runSpeech(ctx)
+	ticker := time.NewTicker(tickEvery)
+	defer ticker.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case now := <-ticker.C:
+			a.tick(now)
+		}
+	}
 }
 
 // update runs f with the lock held and tells everyone watching.

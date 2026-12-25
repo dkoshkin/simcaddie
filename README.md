@@ -11,7 +11,8 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-> This repository only has the project scaffolding so far. The application has not been ported yet.
+> The app is still being ported. It runs with the web page's microphone, but it cannot press keys, play sounds, use the
+> Windows microphone or show a tray icon yet.
 
 ## Prerequisites
 
@@ -32,6 +33,15 @@ Tip: to see all available make targets with descriptions, simply run `make`.
 
 ```bash
 go run ./cmd/simcaddie
+```
+
+On a Mac this needs Xcode's command line tools. The page opens at <http://127.0.0.1:8772>.
+
+To try it without Pureplay, start the fake game first, in another terminal:
+
+```bash
+FAKE_GAME=127.0.0.1:9770 go test -run TestServeFakeGame -timeout 0 ./...
+curl "http://127.0.0.1:9770/shot?club=8"   # set up a shot; /hit and /choose?club=9 also work
 ```
 
 ### Test
@@ -107,6 +117,7 @@ Apache License 2.0, see [`LICENSE`](LICENSE). It includes software by others, un
 
 - [Vosk][Vosk] 0.3.45 (0.3.42 on Mac) and its small US English model, by Alpha Cephei: Apache License 2.0. The Windows
   build of Vosk comes with the GCC runtime libraries (GPL with the runtime library exception) and winpthreads (MIT).
+- Archivo font: SIL Open Font License.
 
 [Devbox]: https://www.jetify.com/docs/devbox/installing-devbox
 [direnv]: https://direnv.net/
