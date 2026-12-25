@@ -11,7 +11,10 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/keys"
 )
 
-const silentAfter = 2 * time.Second // of pure zeros, before saying that the microphone is silent
+const (
+	silentAfter = 2 * time.Second // of pure zeros, before saying that the microphone is silent
+	micStarting = "Starting"      // the page looks for this text
+)
 
 type status struct {
 	OK   bool   `json:"ok"`
@@ -101,5 +104,5 @@ func (a *App) micStatus() status {
 	case a.cfg.Mic.Browser || a.opts.Mic == nil:
 		return status{Text: "Off"}
 	}
-	return status{Text: "Starting"}
+	return status{Text: micStarting}
 }

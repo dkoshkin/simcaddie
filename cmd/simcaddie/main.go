@@ -124,6 +124,9 @@ func serve(ctx context.Context, s *settings) error {
 			log.Printf("open page: %v", err)
 		}
 	}
-	a.Run(ctx)
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
+	go a.Run(ctx)
+	desktop.RunTray(ctx, desktop.Tray{App: a, URL: url, Quit: quit})
 	return server.Close()
 }

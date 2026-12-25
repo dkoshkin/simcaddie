@@ -11,14 +11,51 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-> The app is still being ported. The tray icon, and starting with Windows, are still missing.
+Speech is recognized on your PC. Audio never leaves it.
 
-## Prerequisites
+## Use it (Windows)
+
+1. Double-click `simcaddie.exe`. Everything is inside that one file. On first start it unpacks
+   the speech engine to `%LocalAppData%\SimCaddie`. Its page opens at <http://127.0.0.1:8772>.
+   Windows may warn that the publisher is unknown, because the program is not signed.
+2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
+   "Let Apps Change Aim and Club". When it asks about SimCaddie, choose "Aim and club".
+3. Choose your microphone in Settings and check that the bars move when you talk.
+
+## What to say
+
+Say "hey" and then a command, in one go or with a short pause between them.
+
+| Say | What it does |
+| --- | --- |
+| "Hey, use driver" | Selects a club. "Using", "switch to" and "give me the" also work, or just the club |
+| "Hey, aim a little left" | Moves the aim 2 yards |
+| "Hey, aim left" | Moves the aim 5 yards |
+| "Hey, aim left ten feet" | Moves the aim by that much. A number by itself is yards |
+| "Hey, reset aim" | Goes back to Pureplay's aim |
+| "Hey, take a mulligan" | Presses Ctrl+M |
+| "Hey, show me the heat map" | Presses Y |
+
+The Commands page lists everything, and you can add your own phrases and keys there. The wake word
+can be changed in Settings.
+
+Aim amounts are measured where your target is. The Distances page is optional: with your carries,
+they are also right when you cannot reach the hole.
+
+Mulligans and views press a key, so Pureplay comes to the front first. If Pureplay runs as
+administrator, Windows blocks those keys unless SimCaddie does too.
+
+The icon next to the clock has Pause, Start with Windows and Quit. Settings and a log of the
+commands it heard are in `%AppData%\SimCaddie`.
+
+## Development
+
+### Prerequisites
 
 - [Devbox][Devbox] (creates the toolchain via Nix)
 - [direnv][direnv] (loads the Devbox environment when you enter the repo)
 
-## Setup your Dev Environment
+### Setup your Dev Environment
 
 1. Install [Devbox][Devbox]
 2. Install [direnv][direnv]

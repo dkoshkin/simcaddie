@@ -3,7 +3,6 @@
 
 //go:build !windows
 
-// Package desktop is the app's place on the desktop.
 package desktop
 
 import (
