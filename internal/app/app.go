@@ -25,8 +25,8 @@ type Options struct {
 	SettingsPath string
 	Version      string // of this app
 	PureplayAddr string
-	CacheDir     string // where the speech engine is unpacked
-	NativeMic    bool   // this build can read a microphone without the web page
+	CacheDir     string     // where the speech engine is unpacked
+	Mic          Microphone // nil when only the web page can read one
 	Press        func(key string) error
 	Tone         func(good bool)
 }
@@ -84,6 +84,7 @@ func New(opts *Options) (*App, error) {
 // Run connects to Pureplay and listens, until ctx is done.
 func (a *App) Run(ctx context.Context) {
 	go a.client.Run(ctx)
+	go a.runMic(ctx)
 	go a.runSpeech(ctx)
 	ticker := time.NewTicker(tickEvery)
 	defer ticker.Stop()

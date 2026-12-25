@@ -58,7 +58,11 @@ func localOnly(next http.Handler) http.Handler {
 
 // getMics lists the microphones that can be read without the web page.
 func (a *App) getMics(w http.ResponseWriter, _ *http.Request) {
-	writeJSON(w, []string{}) // TODO: Port the Windows microphone.
+	names := []string{}
+	if a.opts.Mic != nil {
+		names = append(names, a.opts.Mic.List()...)
+	}
+	writeJSON(w, names)
 }
 
 // getEvents streams the whole state each time it changes.
@@ -117,7 +121,7 @@ func (a *App) postAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	wanted := a.cfg.Mic.Browser || !a.opts.NativeMic
+	wanted := a.cfg.Mic.Browser || a.opts.Mic == nil
 	a.mu.Unlock()
 	if !wanted {
 		http.Error(w, "another microphone is in use", http.StatusConflict)

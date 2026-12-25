@@ -11,8 +11,7 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-> The app is still being ported. It runs with the web page's microphone, but it cannot press keys, play sounds, use the
-> Windows microphone or show a tray icon yet.
+> The app is still being ported. The tray icon, and starting with Windows, are still missing.
 
 ## Prerequisites
 

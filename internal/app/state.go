@@ -62,7 +62,7 @@ type State struct {
 func (a *App) state() *State {
 	s := &State{
 		Wake: a.cfg.Wake, Paused: a.paused, FollowUp: !a.followBy.IsZero(), History: []Entry{},
-		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.NativeMic, Level: a.level, Pureplay: a.linkStatus(),
+		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.Mic != nil, Level: a.level, Pureplay: a.linkStatus(),
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
 	}
@@ -98,7 +98,7 @@ func (a *App) micStatus() status {
 		return status{Text: "On, but completely silent"}
 	case a.micSource != "":
 		return status{OK: true, Text: "Listening"}
-	case a.cfg.Mic.Browser || !a.opts.NativeMic:
+	case a.cfg.Mic.Browser || a.opts.Mic == nil:
 		return status{Text: "Off"}
 	}
 	return status{Text: "Starting"}

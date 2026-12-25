@@ -153,7 +153,7 @@ func TestBrowserAudio(t *testing.T) {
 			t.Errorf("%s: %s", bad, resp.Status)
 		}
 	}
-	a.opts.NativeMic = true // and the page's microphone was not chosen
+	a.opts.Mic = &fakeMic{} // and the page's microphone was not chosen
 	if resp := ask(t, a, http.MethodPost, path, string(body)); resp.StatusCode != http.StatusConflict {
 		t.Error(resp.Status)
 	}

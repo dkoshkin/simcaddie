@@ -106,6 +106,7 @@ func serve(ctx context.Context, s *settings) error {
 		PureplayAddr: s.game,
 		Press:        keys.Press,
 		Tone:         audio.PlayTone,
+		Mic:          microphone(),
 	})
 	if err != nil {
 		return errors.Join(err, listener.Close())
