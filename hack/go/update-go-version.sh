@@ -24,7 +24,7 @@ function print_usage {
   Usage: ${SCRIPT_NAME} [OPTIONS]
   Updates the pinned Go toolchain to the latest patch release of a minor version.
   Updates hack/flakes/flake.nix (package name, version and all archive hashes),
-  devbox.json (flake package reference) and the go/toolchain directives of all go.mod files.
+  devbox.json (flake package reference) and the go/toolchain directives of go.mod.
   Run 'devbox install' afterwards (or use 'make go-update-version') to refresh devbox.lock.
   Options:
     --minor     Go minor version to track, e.g. 1.27. Defaults to the currently pinned minor.
@@ -182,7 +182,7 @@ function run_cmd() {
   sed -i "s|path:./hack/flakes#${current_attr}\"|path:./hack/flakes#${new_attr}\"|" "${DEVBOX_FILE}"
   grep -qF "path:./hack/flakes#${new_attr}\"" "${DEVBOX_FILE}" || fail "failed to update ${DEVBOX_FILE}"
 
-  echo "Updating go.mod files"
+  echo "Updating go.mod"
   make -C "${REPO_ROOT}" go-mod-edit-version GO_TOOLCHAIN_VERSION="go${version}" GO_LANGUAGE_VERSION="${minor}.0"
 
   echo "Updated Go ${current} -> ${version}. Run 'devbox install' to refresh devbox.lock."

@@ -4,17 +4,6 @@
 repos:
 - repo: local
   hooks:
-  - id: kubebuilder-sync-chart
-    name: kubebuilder-sync-chart
-    entry: make kubebuilder.sync-chart
-    language: system
-    files: "^(PROJECT|config/.*|api/.*)$"
-    pass_filenames: false
-  - id: schema-chart
-    name: schema-chart
-    entry: make schema-chart
-    language: system
-    files: "^charts/golang-repository-template/values.yaml$"
   - id: go-generate
     name: go-generate
     entry: make go-generate
@@ -27,18 +16,6 @@ repos:
     language: system
     files: "(.*\\.go|go.mod|go.sum|go.mk)$"
     pass_filenames: false
-  - id: chart-docs
-    name: chart-docs
-    entry: make chart-docs
-    language: system
-    files: "^charts/"
-    pass_filenames: false
-  - id: hugo-mod-tidy
-    name: hugo-mod-tidy
-    entry: bash -c "cd docs && hugo mod tidy"
-    language: system
-    files: "^docs/"
-    pass_filenames: false
   - id: check-devbox-lock
     name: check-devbox-lock
     entry: devbox install
@@ -49,7 +26,6 @@ repos:
   rev: v1.0.0-rc.1
   hooks:
   - id: go-mod-tidy
-    exclude: ^docs/
 - repo: https://github.com/pre-commit/pre-commit-hooks
   rev: v5.0.0
   hooks:
@@ -58,7 +34,6 @@ repos:
   - id: check-yaml
     args: ["-m", "--unsafe"]
     stages: [pre-commit]
-    exclude: ^charts/.+/(templates)/.+\.ya?ml$
   - id: mixed-line-ending
     args: ["-f", "lf"]
     exclude: \.bat$
@@ -67,6 +42,8 @@ repos:
     stages: [pre-commit]
   - id: check-added-large-files
     stages: [pre-commit]
+    # The speech engines and model are embedded in the binary.
+    exclude: (^|/)speech/[^/]+\.zip$
   - id: check-case-conflict
     stages: [pre-commit]
   - id: check-merge-conflict
@@ -77,7 +54,6 @@ repos:
     stages: [pre-commit]
   - id: end-of-file-fixer
     stages: [pre-commit]
-    exclude: ^charts/golang-repository-template/README.md$
 - repo: https://github.com/rhysd/actionlint
   rev: v1.7.7
   hooks:
@@ -110,7 +86,7 @@ repos:
   hooks:
   - id: markdownlint
     stages: [pre-commit]
-    exclude: ^(CHANGELOG.md|charts/.+/README.md|.github/pull_request_template.md)$
+    exclude: ^(CHANGELOG.md|.github/pull_request_template.md)$
 - repo: https://github.com/Lucas-C/pre-commit-hooks
   rev: v1.5.5
   hooks:
@@ -118,7 +94,6 @@ repos:
     name: License headers - Go
     stages: [pre-commit]
     files: "(.*\\.go|go.mod)$"
-    exclude: ^(api/external/|internal/test)
     args:
       - --license-filepath
       - hack/license/license.txt
@@ -129,7 +104,6 @@ repos:
     name: License headers - YAML and Makefiles
     stages: [pre-commit]
     files: (^Makefile|\.(ya?ml|mk))$
-    exclude: ^(internal/test|examples|docs/static/helm/index\.yaml|)$
     args:
       - --license-filepath
       - hack/license/license.txt
@@ -138,7 +112,7 @@ repos:
     name: License headers - Markdown
     stages: [pre-commit]
     files: \.md$
-    exclude: ^(charts/golang-repository-template/README.md|CHANGELOG.md$|docs/|.github/pull_request_template.md$)
+    exclude: ^(CHANGELOG.md$|.github/pull_request_template.md$)
     args:
       - --license-filepath
       - hack/license/license.txt
