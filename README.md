@@ -102,7 +102,11 @@ The ruleset for `main` and `release/**/*` requires signed commits, a pull reques
 
 ## License
 
-Apache License 2.0, see [`LICENSE`](LICENSE).
+Apache License 2.0, see [`LICENSE`](LICENSE). It includes software by others, under their own terms (see
+[`licenses`](licenses)):
+
+- [Vosk][Vosk] 0.3.45 (0.3.42 on Mac) and its small US English model, by Alpha Cephei: Apache License 2.0. The Windows
+  build of Vosk comes with the GCC runtime libraries (GPL with the runtime library exception) and winpthreads (MIT).
 
 [Devbox]: https://www.jetify.com/docs/devbox/installing-devbox
 [direnv]: https://direnv.net/
@@ -112,4 +116,5 @@ Apache License 2.0, see [`LICENSE`](LICENSE).
 [GoReleaser]: https://goreleaser.com/
 [conventional-commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [Codecov]: https://about.codecov.io/
+[Vosk]: https://alphacephei.com/vosk
 [Github-PAT]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens

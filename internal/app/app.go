@@ -21,7 +21,8 @@ type Options struct {
 	SettingsPath string
 	Version      string // of this app
 	PureplayAddr string
-	NativeMic    bool // this build can read a microphone without the web page
+	CacheDir     string // where the speech engine is unpacked
+	NativeMic    bool   // this build can read a microphone without the web page
 	Press        func(key string) error
 	Tone         func(good bool)
 }
@@ -61,13 +62,13 @@ type App struct {
 }
 
 // New loads the settings and makes an app that is not listening yet.
-func New(opts Options) (*App, error) {
+func New(opts *Options) (*App, error) {
 	cfg, err := config.Load(opts.SettingsPath)
 	if err != nil {
 		return nil, err
 	}
 	a := &App{
-		opts: opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
+		opts: *opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
 		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
 		micChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
 	}

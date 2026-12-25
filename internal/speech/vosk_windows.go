@@ -1,6 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+//nolint:gosec // Calls into Vosk need unsafe pointers, and its int results come back as uintptr.
 package speech
 
 import (
@@ -39,7 +40,7 @@ func voskLoad(dir string) error {
 			return err
 		}
 	}
-	vosk.setLogLevel.Call(^uintptr(0)) // -1: quiet
+	_, _, _ = vosk.setLogLevel.Call(^uintptr(0)) // -1: quiet
 	return nil
 }
 
@@ -60,7 +61,7 @@ func voskNew(model uintptr, rate float32, grammar string) uintptr {
 	// which is where C looks for rate.
 	h, _, _ := vosk.newGrm.Call(model, uintptr(math.Float32bits(rate)), uintptr(unsafe.Pointer(cString(grammar))))
 	if h != 0 {
-		vosk.setWords.Call(h, 1)
+		_, _, _ = vosk.setWords.Call(h, 1)
 	}
 	return h
 }
@@ -84,4 +85,4 @@ func voskResult(rec uintptr) string {
 	return string(unsafe.Slice(p, n))
 }
 
-func voskFree(rec uintptr) { vosk.free.Call(rec) }
+func voskFree(rec uintptr) { _, _, _ = vosk.free.Call(rec) }

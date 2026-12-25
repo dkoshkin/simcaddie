@@ -1,6 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Package speech turns audio into words with Vosk. The engine and its model are embedded.
 package speech
 
 import (
@@ -8,6 +9,7 @@ import (
 	"bytes"
 	_ "embed"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"io"
 	"log"
@@ -20,19 +22,28 @@ import (
 //go:embed model.zip
 var modelZip []byte
 
+// speechVersion names the cache folder, so change it whenever one of the zip files changes.
 const speechVersion = "vosk-0.3.45-small-en-us-0.15"
 
-// Recognizer turns audio into words from one phrasebook.
+// Model is the loaded speech model.
+type Model struct{ handle uintptr }
+
+// Knows is whether the model has a word. It cannot recognize one that it does not have.
+func (m *Model) Knows(word string) bool { return voskFindWord(m.handle, word) >= 0 }
+
+// Recognizer turns audio into words from one phrasebook. Use it from one goroutine at a time.
 type Recognizer struct{ handle uintptr }
 
-func newRecognizer(model uintptr, rate int, grammar string) (*Recognizer, error) {
-	h := voskNew(model, float32(rate), grammar)
+// NewRecognizer makes one for a sample rate and a phrasebook's grammar.
+func (m *Model) NewRecognizer(rate int, grammar string) (*Recognizer, error) {
+	h := voskNew(m.handle, float32(rate), grammar)
 	if h == 0 {
-		return nil, fmt.Errorf("the speech engine did not accept the phrases")
+		return nil, errors.New("the speech engine did not accept the phrases")
 	}
 	return &Recognizer{h}, nil
 }
 
+// Close frees the engine's memory. The recognizer cannot be used after it.
 func (r *Recognizer) Close() { voskFree(r.handle) }
 
 // Push returns the words of a sentence once it has ended.
@@ -53,36 +64,38 @@ func parseWords(text string) []phrases.Word {
 	return out.Result
 }
 
-// startSpeech unpacks the engine once and loads the model.
-func startSpeech(cache string) (model uintptr, err error) {
+// Start unpacks the engine into the cache folder once, and loads the model. It changes the
+// current folder.
+func Start(cache string) (*Model, error) {
 	dir := filepath.Join(cache, speechVersion)
 	done := filepath.Join(dir, "complete")
 	if _, err := os.Stat(done); err != nil {
 		if err := os.RemoveAll(dir); err != nil {
-			return 0, err
+			return nil, err
 		}
 		if err := unpack(modelZip, filepath.Join(dir, "model")); err != nil {
-			return 0, err
+			return nil, err
 		}
 		if err := unpack(engineZip, filepath.Join(dir, "engine")); err != nil {
-			return 0, err
+			return nil, err
 		}
 		if err := os.WriteFile(done, nil, 0o600); err != nil {
-			return 0, err
+			return nil, err
 		}
 	}
 	if err := voskLoad(filepath.Join(dir, "engine")); err != nil {
-		return 0, err
+		return nil, err
 	}
 	// The engine cannot open folders whose names have letters outside the Windows code
 	// page (a user name, say), so it gets a relative path.
 	if err := os.Chdir(dir); err != nil {
-		return 0, err
+		return nil, err
 	}
-	if model = voskModel("model"); model == 0 {
-		return 0, fmt.Errorf("the speech model in %s did not load", dir)
+	model := voskModel("model")
+	if model == 0 {
+		return nil, fmt.Errorf("the speech model in %s did not load", dir)
 	}
-	return model, nil
+	return &Model{model}, nil
 }
 
 func unpack(data []byte, dir string) error {
@@ -94,7 +107,7 @@ func unpack(data []byte, dir string) error {
 		if !filepath.IsLocal(f.Name) {
 			return fmt.Errorf("bad path %q", f.Name)
 		}
-		path := filepath.Join(dir, f.Name)
+		path := filepath.Join(dir, f.Name) //nolint:gosec // IsLocal has just checked it.
 		if f.FileInfo().IsDir() {
 			continue
 		}
@@ -113,12 +126,13 @@ func unpackFile(f *zip.File, path string) error {
 	if err != nil {
 		return err
 	}
-	defer in.Close()
+	defer func() { _ = in.Close() }()
+	//nolint:gosec // The path is in the cache folder, and libraries have to be executable.
 	out, err := os.OpenFile(path, os.O_CREATE|os.O_TRUNC|os.O_WRONLY, 0o700)
 	if err != nil {
 		return err
 	}
-	_, err = io.Copy(out, in)
+	_, err = io.Copy(out, in) //nolint:gosec // The zip files are our own.
 	if closeErr := out.Close(); err == nil {
 		err = closeErr
 	}

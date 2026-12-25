@@ -3,10 +3,13 @@
 
 //go:build cgo && (linux || darwin)
 
+//nolint:gocritic // cgo turns the import of C into a second import of unsafe.
 package speech
 
 /*
-#cgo linux LDFLAGS: -ldl
+// Vosk needs the C++ library. Linked here, it is found wherever the C compiler has it. With Nix that
+// is not a folder that dlopen would look in.
+#cgo linux LDFLAGS: -ldl -Wl,--no-as-needed -lstdc++
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdlib.h>

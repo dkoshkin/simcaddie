@@ -48,7 +48,7 @@ func TestDefaults(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	if cfg.Wake != defaultWake || !cfg.Sounds || len(cfg.Keys) == 0 || cfg.Carry == nil {
+	if cfg.Wake != DefaultWake || !cfg.Sounds || len(cfg.Keys) == 0 || cfg.Carry == nil {
 		t.Errorf("%+v", cfg)
 	}
 }

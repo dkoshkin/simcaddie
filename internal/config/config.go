@@ -34,11 +34,12 @@ type Mic struct {
 	Name    string `json:"name"`    // "" is the default microphone
 }
 
-const defaultWake = "hey"
+// DefaultWake is the wake word until the player chooses one.
+const DefaultWake = "hey"
 
 // Load reads the settings, or gives the defaults when there are none yet.
 func Load(path string) (Config, error) {
-	cfg := Config{Wake: defaultWake, Carry: map[string]int{}, Sounds: true, Keys: phrases.DefaultKeys()}
+	cfg := Config{Wake: DefaultWake, Carry: map[string]int{}, Sounds: true, Keys: phrases.DefaultKeys()}
 	data, err := os.ReadFile(path) //nolint:gosec // The app's own settings file.
 	if errors.Is(err, fs.ErrNotExist) {
 		return cfg, nil
@@ -51,7 +52,7 @@ func Load(path string) (Config, error) {
 		return cfg, fmt.Errorf("read %s: %w", path, err)
 	}
 	if !cfg.WakeChosen {
-		cfg.Wake = defaultWake // the default used to be another word
+		cfg.Wake = DefaultWake // the default used to be another word
 	}
 	if cfg.Carry == nil {
 		cfg.Carry = map[string]int{}
