@@ -1,7 +1,6 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package desktop is the app's place on the desktop.
 package desktop
 
 import (

@@ -12,10 +12,6 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 
 ## Project map
 
-The app is still being ported from its original source. Rows without a path under `internal/` or `cmd/`
-are not here yet, and have the original's names. Ask where that source is before you spec or build on
-them. Porting is its own change: do not mix it with a feature.
-
 | Area | File | Look for |
 | --- | --- | --- |
 | State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick` |
@@ -33,7 +29,9 @@ them. Porting is its own change: do not mix it with a feature.
 | Feeding it audio | `internal/app/speech.go` | `runSpeech` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
-| Tray | `tray_windows.go` | `runTray` |
+| Tray, browser, start with Windows | `internal/desktop/` | `RunTray`, `OpenBrowser`, `startsWithWindows` |
+| Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
+| Calling Windows | `internal/winapi/` | `SystemDLL` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
 | Starting up | `cmd/simcaddie/main.go` | `run`, `serve` |

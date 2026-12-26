@@ -74,7 +74,7 @@ func TestNativeMic(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		is("Starting")
+		is(micStarting)
 		ctx, stop := context.WithCancel(t.Context())
 		done := make(chan struct{})
 		go func() { a.runMic(ctx); close(done) }()
