@@ -17,15 +17,15 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 
 ## Use it
 
-1. Download the zip for your computer from the [releases][releases] and start the program. Everything
+1. Download the file for your computer from the [releases][releases] and start the program. Everything
    is inside that one file. Its page opens at <http://127.0.0.1:8772>.
-   - Windows: double-click `simcaddie.exe`. Windows may warn that the publisher is unknown, because
-     the program is not signed.
-   - Mac: choose `arm64` for Apple silicon and `amd64` for Intel. Move `SimCaddie.app` to Applications and
-     open it. macOS blocks it the first time, because it is not from a paid Apple developer. Close that message,
-     then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do this again after an
-     update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone when macOS asks,
-     which is when it is first used.
+   - Windows: download the `.exe` and double-click it. Windows may warn that the publisher is unknown,
+     because the program is not signed. The `.zip` has the same program with its licenses.
+   - Mac: choose the `arm64` zip for Apple silicon and `amd64` for Intel. Unzip it, move `SimCaddie.app` to
+     Applications and open it. macOS blocks it the first time, because it is not from a paid Apple developer.
+     Close that message, then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do
+     this again after an update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone
+     when macOS asks, which is when it is first used.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
    "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
    [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
