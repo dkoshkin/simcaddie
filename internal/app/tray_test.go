@@ -14,7 +14,7 @@ import (
 func TestTrayStatus(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.opts.Mic = &fakeMic{}
-	h := gameHandler{a}
+	h := a.handler
 	is := func(tip string, icon desktop.Icon) {
 		t.Helper()
 		if gotTip, gotIcon := a.TrayStatus(); gotTip != tip || gotIcon != icon {

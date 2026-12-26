@@ -14,11 +14,14 @@ import (
 	"path/filepath"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
 // Config is everything kept between runs.
 type Config struct {
-	Token      string               `json:"token"` // from Pureplay, sent back on every connection
+	Token      string               `json:"token"`              // from Pureplay on this computer, sent on every connection
+	Pureplay   string               `json:"pureplay,omitempty"` // host:port, or "" for this computer
+	Tokens     map[string]string    `json:"tokens,omitempty"`   // by host:port, for Pureplay anywhere else
 	Wake       string               `json:"wake"`
 	WakeChosen bool                 `json:"wakeChosen"` // false while it is only the default
 	Mic        Mic                  `json:"mic"`
@@ -58,6 +61,29 @@ func Load(path string) (Config, error) {
 		cfg.Carry = map[string]int{}
 	}
 	return cfg, nil
+}
+
+// TokenFor is the token that Pureplay at an address gave us, or "".
+func (c *Config) TokenFor(addr string) string {
+	if addr == pureplay.DefaultAddr {
+		return c.Token
+	}
+	return c.Tokens[addr]
+}
+
+// SetToken keeps the token for an address, or forgets it with "".
+func (c *Config) SetToken(addr, token string) {
+	switch {
+	case addr == pureplay.DefaultAddr:
+		c.Token = token
+	case token == "":
+		delete(c.Tokens, addr)
+	default:
+		if c.Tokens == nil {
+			c.Tokens = map[string]string{}
+		}
+		c.Tokens[addr] = token
+	}
 }
 
 // Save replaces the settings file in one step, so a crash cannot leave half of one.

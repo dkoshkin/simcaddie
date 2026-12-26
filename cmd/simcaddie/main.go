@@ -55,7 +55,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	var s settings
 	flags := flag.NewFlagSet("simcaddie", flag.ContinueOnError)
 	flags.StringVar(&s.addr, "addr", "127.0.0.1:8772", "address of the web page")
-	flags.StringVar(&s.game, "pureplay", "127.0.0.1:9770", "address of Pureplay's Accessory API")
+	flags.StringVar(&s.game, "pureplay", "", "address of Pureplay's Accessory API, instead of the one in Settings")
 	flags.StringVar(&s.dir, "data", defaultDir, "folder for settings and the log")
 	flags.BoolVar(&s.background, "background", false, "do not open the web page")
 	showVersion := flags.Bool("version", false, "print the version and exit")

@@ -4,6 +4,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"log"
 	"time"
@@ -75,8 +76,12 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 // press sends a key without holding the lock, because it can take a while.
 func (a *App) press(key string, e *Entry) {
 	e.Result = "Pressing " + keys.Name(key)
+	addr := a.handler.addr
 	go func() {
-		err := a.opts.Press(key)
+		err := errors.New("keys only work when SimCaddie runs on the same computer as Pureplay")
+		if onThisComputer(addr) {
+			err = a.opts.Press(key)
+		}
 		a.update(func() {
 			if err != nil {
 				log.Printf("key %s: %v", key, err)

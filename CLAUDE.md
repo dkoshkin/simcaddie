@@ -24,6 +24,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
 | Aim amounts | `internal/phrases/aim.go`, `internal/app/aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `decodeEvent`, `subscriptions` |
+| Pureplay's address | `internal/pureplay/address.go`, `internal/app/address.go` | `Address`, `setPureplay`, `runGame` |
 | Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
 | Key presses | `internal/keys/` | `parse`, `Check`, `pickGame`, `Press` |
 | Speech engine | `internal/speech/` | `Start`, `Model`, `Recognizer` |

@@ -9,6 +9,7 @@ import (
 
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/keys"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
 const (
@@ -20,6 +21,11 @@ type status struct {
 	OK   bool   `json:"ok"`
 	Text string `json:"text"`
 	Link string `json:"link,omitempty"` // for Pureplay, one of the link... constants
+}
+
+type pureplayView struct {
+	Addr  string `json:"addr"`  // "" for this computer
+	Fixed bool   `json:"fixed"` // set when the app was started, so it cannot be changed
 }
 
 type keyView struct {
@@ -42,23 +48,24 @@ type carryView struct {
 
 // State is everything the page shows.
 type State struct {
-	Wake     string      `json:"wake"`
-	Paused   bool        `json:"paused"`
-	FollowUp bool        `json:"followUp"` // heard the wake word, waiting for the rest
-	History  []Entry     `json:"history"`
-	Club     string      `json:"club"` // what Pureplay is on now
-	Player   string      `json:"player"`
-	Mic      status      `json:"mic"`
-	MicCfg   config.Mic  `json:"micChoice"`
-	Native   bool        `json:"nativeMic"`
-	Level    int         `json:"level"`
-	Pureplay status      `json:"pureplay"`
-	Speech   status      `json:"speech"`
-	Sounds   bool        `json:"sounds"`
-	Keys     []keyView   `json:"keys"`
-	Clubs    []sayView   `json:"clubs"` // the bag, and what to say for each
-	Carry    []carryView `json:"carry"`
-	Problem  string      `json:"problem"`
+	Wake        string       `json:"wake"`
+	Paused      bool         `json:"paused"`
+	FollowUp    bool         `json:"followUp"` // heard the wake word, waiting for the rest
+	History     []Entry      `json:"history"`
+	Club        string       `json:"club"` // what Pureplay is on now
+	Player      string       `json:"player"`
+	Mic         status       `json:"mic"`
+	MicCfg      config.Mic   `json:"micChoice"`
+	Native      bool         `json:"nativeMic"`
+	Level       int          `json:"level"`
+	Pureplay    status       `json:"pureplay"`
+	Speech      status       `json:"speech"`
+	PureplayCfg pureplayView `json:"pureplayChoice"`
+	Sounds      bool         `json:"sounds"`
+	Keys        []keyView    `json:"keys"`
+	Clubs       []sayView    `json:"clubs"` // the bag, and what to say for each
+	Carry       []carryView  `json:"carry"`
+	Problem     string       `json:"problem"`
 }
 
 // state must be called with a.mu held.
@@ -69,6 +76,10 @@ func (a *App) state() *State {
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
 	}
+	if a.handler.addr != pureplay.DefaultAddr {
+		s.PureplayCfg.Addr = pureplay.ShortAddress(a.handler.addr)
+	}
+	s.PureplayCfg.Fixed = a.opts.PureplayAddr != ""
 	for _, e := range a.history {
 		s.History = append(s.History, *e)
 	}

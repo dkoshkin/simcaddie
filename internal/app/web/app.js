@@ -215,6 +215,8 @@ function fill(select, options, value) {
 
 $('meter').append(...Array.from({ length: 10 }, () => make('i')));
 
+let addressTyped = false; // and not saved yet, so keep it even when the focus moves to Save
+
 function renderSettings() {
   const { name, browser } = state.micChoice;
   if (state.nativeMic) {
@@ -230,6 +232,11 @@ function renderSettings() {
   set($('micHelp'), usesBrowserMic() ? 'Keep this page open while you play. In the background, the microphone stops with the page.' : 'Runs in the background. The bars should move when you speak.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
   if (document.activeElement !== $('wake') && $('wakeError').hidden) $('wake').value = cap(state.wake);
+  const { addr, fixed } = state.pureplayChoice;
+  if (!addressTyped) $('pureplay').value = addr;
+  $('pureplay').disabled = $('pureplaySave').disabled = fixed;
+  $('pureplayFixed').hidden = !fixed;
+  set($('pureplayText'), `${state.pureplay.text}.`);
   $('sounds').checked = state.sounds;
 }
 $('mic').onchange = async () => {
@@ -252,6 +259,15 @@ $('wakeForm').onsubmit = async (e) => {
   e.preventDefault();
   if (showError('wakeError', await act('wake', { name: $('wake').value }))) $('wake').blur();
 };
+$('pureplayForm').onsubmit = async (e) => {
+  e.preventDefault();
+  const name = $('pureplay').value;
+  if (!showError('pureplayError', await act('pureplay', { name }))) return;
+  addressTyped = $('pureplay').value !== name; // more may have been typed meanwhile
+  $('pureplay').blur();
+  render();
+};
+$('pureplay').oninput = () => { addressTyped = true; };
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 
 async function startBrowserMic() {

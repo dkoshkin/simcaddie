@@ -23,7 +23,8 @@ Speech is recognized on your PC. Audio never leaves it.
      macOS blocks it the first time, because the program is not signed. Allow it in System Settings >
      Privacy & Security.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
-   "Let Apps Change Aim and Club". When it asks about SimCaddie, choose "Aim and club".
+   "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
+   [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
 3. Choose your microphone in Settings and check that the bars move when you talk.
 
 ## What to say
@@ -48,6 +49,16 @@ they are also right when you cannot reach the hole.
 
 Mulligans and views press a key, so Pureplay comes to the front first. If Pureplay runs as
 administrator, Windows blocks those keys unless SimCaddie does too.
+
+### Pureplay on another computer
+
+SimCaddie can run on another computer on your network, such as a Mac:
+
+1. In Pureplay, open Settings > Accessories and set "Allow apps from" to Your network. It shows the address to use.
+2. In SimCaddie's Settings, type that address, or the computer's name, under "Pureplay address".
+
+The connection is not encrypted, so only use a network you trust. Mulligans, views and your own keys do not work this
+way, because SimCaddie can only press keys on the computer it runs on.
 
 ### Differences between Windows and Mac
 

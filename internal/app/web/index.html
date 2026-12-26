@@ -110,6 +110,17 @@
     <p>Two or more syllables works best. Avoid words you say while playing.</p>
   </section>
   <section>
+    <h2><label for="pureplay">Pureplay address</label></h2>
+    <form id="pureplayForm" class="buttons">
+      <input id="pureplay" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="This computer">
+      <button id="pureplaySave">Save</button>
+    </form>
+    <p id="pureplayError" class="bad" role="alert" hidden></p>
+    <p id="pureplayText"></p>
+    <p id="pureplayFixed" hidden>The address was set when SimCaddie was started, so it cannot be changed here.</p>
+    <p>Leave it empty when Pureplay runs on this computer. Otherwise type that computer’s IP address or name. In Pureplay, open Settings &gt; Accessories and set “Allow apps from” to “Your network”. The connection is not encrypted, so only use a network you trust.</p>
+  </section>
+  <section>
     <h2>Sounds</h2>
     <label class="check"><input type="checkbox" id="sounds"> <span>Play a short sound when a command is understood, and a lower one when it is not</span></label>
   </section>

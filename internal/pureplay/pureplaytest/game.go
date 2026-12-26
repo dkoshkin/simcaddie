@@ -6,6 +6,7 @@ package pureplaytest
 
 import (
 	"bufio"
+	"crypto/rand"
 	"crypto/sha1" //nolint:gosec // The WebSocket protocol asks for it.
 	"encoding/base64"
 	"encoding/binary"
@@ -26,7 +27,6 @@ import (
 const (
 	opText, opBinary, opClose, opPing = 1, 2, 8, 9
 
-	token       = "PPA-1"
 	clubChanged = "player.club_changed"
 
 	keyType        = "type"
@@ -95,7 +95,14 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	defer func() { _ = conn.Close() }()
+	defer func() {
+		_ = conn.Close()
+		g.mu.Lock()
+		defer g.mu.Unlock()
+		if g.conn == conn {
+			g.conn = nil
+		}
+	}()
 	//nolint:gosec // The WebSocket protocol asks for SHA-1, and it protects nothing here.
 	sum := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
 	if _, err := fmt.Fprintf(conn, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
@@ -157,7 +164,7 @@ func (g *Game) pair(m *request) bool {
 	}
 	if m.Data.Token == nil || *m.Data.Token != g.token {
 		g.prompts++
-		g.token = token
+		g.token = "PPA-" + rand.Text() // no two games give the same one
 		g.send(object{keyType: "pairing.pending", keyData: object{"expiresInSec": 60}})
 	}
 	g.paired = true
@@ -346,6 +353,13 @@ func (g *Game) Disconnect() {
 	if g.conn != nil {
 		_ = g.conn.Close()
 	}
+}
+
+// Connected is whether the app has a connection open.
+func (g *Game) Connected() bool {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	return g.conn != nil
 }
 
 // Current is the club player 1 is on.
