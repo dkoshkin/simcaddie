@@ -24,13 +24,15 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
 | Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
-| Pureplay connection and events | `pureplay.go`, `wsclient.go` | `onEvent`, `setReadiness`, `linkLost` |
+| Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `decodeEvent`, `subscriptions` |
+| Golf rules | `pureplay.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
 | Key presses | `internal/keys/keys.go`, `keys_windows.go` | `parse`, `Check`, `pickGame`, `pressKey` |
 | Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `web.go`, `web/` | `Handler`, `localOnly` |
-| Test helpers | `app_test.go`, `fakegame_test.go` | `newTestApp`, `play`, `say`, `until`, `fakeGame` |
+| Test helpers | `app_test.go` | `newTestApp`, `play`, `say`, `until` |
+| Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 
 ## Tooling
 
