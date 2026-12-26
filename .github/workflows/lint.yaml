@@ -43,6 +43,10 @@ jobs:
           go_version: v${{ steps.versions.outputs.golang }}
           golangci_lint_flags: "--config=${{ github.workspace }}/.golangci.yaml"
 
+      # The step above does not see the files that are only built for Windows, which is what we ship.
+      - name: golangci-lint for Windows
+        run: devbox run -- env GOOS=windows GOARCH=amd64 golangci-lint run
+
   gha:
     runs-on: ubuntu-24.04
     steps:

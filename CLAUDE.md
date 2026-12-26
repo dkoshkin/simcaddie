@@ -28,11 +28,12 @@ them. Porting is its own change: do not mix it with a feature.
 | Aim amounts | `internal/phrases/aim.go`, `internal/app/aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `decodeEvent`, `subscriptions` |
 | Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
-| Key presses | `internal/keys/keys.go`, `keys_windows.go` | `parse`, `Check`, `pickGame`, `pressKey` |
+| Key presses | `internal/keys/` | `parse`, `Check`, `pickGame`, `Press` |
 | Speech engine | `internal/speech/` | `Start`, `Model`, `Recognizer` |
 | Feeding it audio | `internal/app/speech.go` | `runSpeech` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
-| Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
+| Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
+| Tray | `tray_windows.go` | `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
 | Starting up | `cmd/simcaddie/main.go` | `run`, `serve` |
@@ -107,9 +108,7 @@ devbox run -- env GOOS=windows GOARCH=amd64 golangci-lint run
 devbox run -- make build-snapshot   # dist/simcaddie_windows_amd64_v1/simcaddie.exe
 ```
 
-The third command is the only one that lints `_windows.go` files, and CI does not run it. It may
-report "possible misuse of unsafe.Pointer" in the system-call code. Compare with `main`: only new
-findings count.
+The third command is the only one that lints `_windows.go` files. CI runs it too.
 
 The Windows code is compiled and linted here but never run. List what can only be confirmed on the sim
 PC, with the real mic and Pureplay, as a "Garage check" for the user.
