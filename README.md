@@ -13,11 +13,15 @@ This is an unofficial app, not affiliated with Pureplay.
 
 Speech is recognized on your PC. Audio never leaves it.
 
-## Use it (Windows)
+## Use it
 
-1. Double-click `simcaddie.exe`. Everything is inside that one file. On first start it unpacks
-   the speech engine to `%LocalAppData%\SimCaddie`. Its page opens at <http://127.0.0.1:8772>.
-   Windows may warn that the publisher is unknown, because the program is not signed.
+1. Download the zip for your computer from the [releases][releases] and start the program. Everything
+   is inside that one file. Its page opens at <http://127.0.0.1:8772>.
+   - Windows: double-click `simcaddie.exe`. Windows may warn that the publisher is unknown, because
+     the program is not signed.
+   - Mac: run `./simcaddie` in Terminal. Choose `arm64` for Apple silicon and `amd64` for Intel.
+     macOS blocks it the first time, because the program is not signed. Allow it in System Settings >
+     Privacy & Security.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
    "Let Apps Change Aim and Club". When it asks about SimCaddie, choose "Aim and club".
 3. Choose your microphone in Settings and check that the bars move when you talk.
@@ -45,8 +49,17 @@ they are also right when you cannot reach the hole.
 Mulligans and views press a key, so Pureplay comes to the front first. If Pureplay runs as
 administrator, Windows blocks those keys unless SimCaddie does too.
 
-The icon next to the clock has Pause, Start with Windows and Quit. Settings and a log of the
-commands it heard are in `%AppData%\SimCaddie`.
+### Differences between Windows and Mac
+
+| | Windows | Mac |
+| --- | --- | --- |
+| Clubs and aim | Yes | Yes |
+| Mulligans, views and other keys | Yes | Not yet |
+| Microphone | Built in, or the web page | The web page, which has to stay open |
+| Sounds | Yes | Not yet |
+| Pause, start at login and Quit | The icon next to the clock | Not yet. Press Ctrl+C in Terminal to quit |
+| Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |
+| Speech engine, unpacked on first start | `%LocalAppData%\SimCaddie` | `~/Library/Caches/SimCaddie` |
 
 ## Development
 
@@ -71,12 +84,12 @@ Tip: to see all available make targets with descriptions, simply run `make`.
 go run ./cmd/simcaddie
 ```
 
-On a Mac this needs Xcode's command line tools. The page opens at <http://127.0.0.1:8772>.
+On Linux this needs a C compiler, which Devbox provides. The page opens at <http://127.0.0.1:8772>.
 
-To try it without Pureplay, start the fake game first, in another terminal:
+To try it without Pureplay, run it with a fake game. Its settings are in `.dev`, apart from your own:
 
 ```bash
-FAKE_GAME=127.0.0.1:9770 go test -run TestServeFakeGame -timeout 0 ./...
+make run-dev                               # Ctrl+C stops both
 curl "http://127.0.0.1:9770/shot?club=8"   # set up a shot; /hit and /choose?club=9 also work
 ```
 
@@ -100,7 +113,7 @@ This runs the [Ginkgo][Ginkgo] suites in `test/e2e` that have the `e2e` build ta
 make build-snapshot
 ```
 
-This cross-compiles the Windows binary into `./dist`. No C compiler is needed.
+This builds the Windows and Mac binaries into `./dist`. No C compiler is needed.
 
 ### Lint
 
@@ -117,7 +130,8 @@ make pre-commit
 ## Releases
 
 [release-please-action][release-please-action] keeps a release PR open with the changes since the last release.
-Merging it creates the tag, and [GoReleaser][GoReleaser] attaches a zip with `simcaddie.exe` to the GitHub release.
+Merging it creates the tag, and [GoReleaser][GoReleaser] attaches a zip for Windows and
+one for each kind of Mac to the GitHub release.
 
 Pull requests are squash merged and their titles must follow [Conventional Commits][conventional-commits].
 
@@ -153,6 +167,7 @@ Apache License 2.0, see [`LICENSE`](LICENSE). It includes software by others, un
 
 - [Vosk][Vosk] 0.3.45 (0.3.42 on Mac) and its small US English model, by Alpha Cephei: Apache License 2.0. The Windows
   build of Vosk comes with the GCC runtime libraries (GPL with the runtime library exception) and winpthreads (MIT).
+- [purego][purego], in the Mac build: Apache License 2.0. Parts of it come from Go (BSD 3-Clause).
 - Archivo font: SIL Open Font License.
 
 [Devbox]: https://www.jetify.com/docs/devbox/installing-devbox
@@ -164,4 +179,6 @@ Apache License 2.0, see [`LICENSE`](LICENSE). It includes software by others, un
 [conventional-commits]: https://www.conventionalcommits.org/en/v1.0.0/
 [Codecov]: https://about.codecov.io/
 [Vosk]: https://alphacephei.com/vosk
+[purego]: https://github.com/ebitengine/purego
+[releases]: https://github.com/dkoshkin/simcaddie/releases
 [Github-PAT]: https://docs.github.com/en/authentication/keeping-your-account-and-data-secure/managing-your-personal-access-tokens

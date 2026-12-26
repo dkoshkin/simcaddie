@@ -1,7 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build cgo && (linux || darwin)
+//go:build cgo
 
 //nolint:gocritic // cgo turns the import of C into a second import of unsafe.
 package speech
@@ -9,7 +9,7 @@ package speech
 /*
 // Vosk needs the C++ library. Linked here, it is found wherever the C compiler has it. With Nix that
 // is not a folder that dlopen would look in.
-#cgo linux LDFLAGS: -ldl -Wl,--no-as-needed -lstdc++
+#cgo LDFLAGS: -ldl -Wl,--no-as-needed -lstdc++
 #include <dlfcn.h>
 #include <stdint.h>
 #include <stdlib.h>

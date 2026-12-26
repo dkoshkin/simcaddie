@@ -24,6 +24,9 @@ report-e2e.json
 *.exe
 /simcaddie
 
+# settings and binaries of make run-dev
+/.dev/
+
 .idea/
 
 *.tar.gz

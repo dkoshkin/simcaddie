@@ -35,14 +35,18 @@ builds:
     flags:
       - -trimpath
     ldflags:
-      # The app has its own tray icon and web page, so do not open a console window.
-      - -H=windowsgui -s -w
+      # On Windows the app has its own tray icon and web page, so do not open a console window.
+      - '{{ if eq .Os "windows" }}-H=windowsgui {{ end }}-s -w'
       - -X main.version={{ .Version }}
-    # Only Windows is supported for playing. Mac and Linux builds need cgo and are for development.
     goos:
       - windows
+      - darwin
     goarch:
       - amd64
+      - arm64
+    ignore:
+      - goos: windows
+        goarch: arm64 # Vosk has no build for it
     mod_timestamp: '{{ .CommitTimestamp }}'
 
 archives:
