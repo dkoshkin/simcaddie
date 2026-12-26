@@ -10,6 +10,7 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/keys"
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
+	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
 const (
@@ -69,6 +70,10 @@ type State struct {
 	Clubs       []sayView    `json:"clubs"` // the bag, and what to say for each
 	Carry       []carryView  `json:"carry"`
 	Problem     string       `json:"problem"`
+
+	Version      string          `json:"version"`
+	Newer        *update.Release `json:"newer"` // null when there is none
+	CheckUpdates bool            `json:"checkUpdates"`
 }
 
 // state must be called with a.mu held.
@@ -79,6 +84,7 @@ func (a *App) state() *State {
 		Native: a.opts.Mic != nil, Level: a.level, Pureplay: a.linkStatus(),
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
+		Version: a.opts.Version, Newer: a.newer, CheckUpdates: a.cfg.CheckUpdates,
 	}
 	if a.handler.addr != pureplay.DefaultAddr {
 		s.PureplayCfg.Addr = pureplay.ShortAddress(a.handler.addr)

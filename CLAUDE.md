@@ -32,6 +32,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
+| Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `runUpdates` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
 | Calling Windows | `internal/winapi/` | `SystemDLL` |

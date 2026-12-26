@@ -23,6 +23,7 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/desktop"
 	"github.com/dkoshkin/simcaddie/internal/keys"
+	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
 // version is set at build time by GoReleaser.
@@ -108,6 +109,7 @@ func serve(ctx context.Context, s *settings) error {
 		Tone:         audio.PlayTone,
 		Mic:          microphone(),
 		Startup:      startup(),
+		Updates:      update.New(version),
 	})
 	if err != nil {
 		return errors.Join(err, listener.Close())

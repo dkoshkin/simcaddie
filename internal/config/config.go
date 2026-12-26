@@ -29,6 +29,8 @@ type Config struct {
 	Keys       []phrases.KeyCommand `json:"keys"`
 	Bags       []phrases.Club       `json:"clubs"` // last clubs Pureplay sent, for their names
 	Carry      map[string]int       `json:"carry"` // yards by clubId, for the clubs the player filled in
+
+	CheckUpdates bool `json:"checkUpdates"`
 }
 
 // Mic is the chosen microphone.
@@ -42,7 +44,9 @@ const DefaultWake = "hey"
 
 // Load reads the settings, or gives the defaults when there are none yet.
 func Load(path string) (Config, error) {
-	cfg := Config{Wake: DefaultWake, Carry: map[string]int{}, Sounds: true, Keys: phrases.DefaultKeys()}
+	cfg := Config{
+		Wake: DefaultWake, Carry: map[string]int{}, Sounds: true, Keys: phrases.DefaultKeys(), CheckUpdates: true,
+	}
 	data, err := os.ReadFile(path) //nolint:gosec // The app's own settings file.
 	if errors.Is(err, fs.ErrNotExist) {
 		return cfg, nil
