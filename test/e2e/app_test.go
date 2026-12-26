@@ -81,7 +81,9 @@ func (a *simcaddie) start(ctx context.Context) {
 	cmd := exec.Command(program,
 		"-background", "-addr", addr, "-pureplay", a.gameAddr, "-data", filepath.Join(a.home, "data"))
 	// Its own home, so the settings of whoever runs this are left alone.
-	cmd.Env = append(os.Environ(), "HOME="+a.home, "XDG_CONFIG_HOME="+a.home, "XDG_CACHE_HOME="+a.home)
+	cmd.Env = append(os.Environ(), "HOME="+a.home, "XDG_CONFIG_HOME="+a.home, "XDG_CACHE_HOME="+a.home,
+		"AppData="+a.home, "LocalAppData="+a.home)
+	separate(cmd)
 	var err error
 	a.session, err = gexec.Start(cmd, GinkgoWriter, GinkgoWriter)
 	Expect(err).NotTo(HaveOccurred())
@@ -91,10 +93,12 @@ func (a *simcaddie) start(ctx context.Context) {
 	))
 }
 
-// quit stops the program as Ctrl+C does.
+// quit stops the program and checks that it ends well.
 func (a *simcaddie) quit() {
 	GinkgoHelper()
-	Eventually(a.session.Interrupt()).Should(gexec.Exit(0))
+	defer a.session.Kill() // in case it does not
+	Expect(interrupt(a.session.Command.Process)).To(Succeed())
+	Eventually(a.session).Should(gexec.Exit(0))
 }
 
 // state is what the page would show now.
@@ -138,9 +142,8 @@ func (a *simcaddie) post(ctx context.Context, path string, body []byte) {
 func (a *simcaddie) say(ctx context.Context, text string) {
 	GinkgoHelper()
 	path := filepath.Join(GinkgoT().TempDir(), "say.wav")
-	//nolint:gosec // Devbox provides flite, and the text comes from these tests.
-	out, err := exec.CommandContext(ctx, "flite", "-voice", "slt", "-t", text, "-o", path).CombinedOutput()
-	Expect(err).NotTo(HaveOccurred(), "flite: %s", out)
+	out, err := speech(ctx, text, path).CombinedOutput()
+	Expect(err).NotTo(HaveOccurred(), "%s", out)
 	wav, err := os.ReadFile(path) //nolint:gosec // Made just now.
 	Expect(err).NotTo(HaveOccurred())
 	rate := binary.LittleEndian.Uint32(wav[24:])
@@ -154,7 +157,8 @@ func (a *simcaddie) say(ctx context.Context, text string) {
 		v := int16(binary.LittleEndian.Uint16(samples[i:])) //nolint:gosec // The same bits, as a signed number.
 		audio = binary.LittleEndian.AppendUint32(audio, math.Float32bits(float32(v)/32768))
 	}
-	audio = append(audio, quiet(1500)...) // the end of the sentence
+	audio = append(audio, quiet(1500)...)              // the end of the sentence
+	a.do(ctx, map[string]any{"do": "mic", "on": true}) // the page's, and not one of the PC's
 	a.post(ctx, fmt.Sprintf("/api/audio?session=1&rate=%d", rate), audio)
 }
 
@@ -220,6 +224,22 @@ var _ = Describe("SimCaddie", func() {
 		Eventually(a.game.Current).Should(Equal("9"))
 		Eventually(ctx, a.state).Should(HaveField("LastResult()", "Pureplay is on your 9 Iron."))
 		Expect(a.game.Commands()).To(Equal([]string{"9"}))
+	})
+
+	It("says why it could not press a key", func(ctx SpecContext) {
+		a := startApp(ctx)
+		a.run(ctx, "mulligan")
+		Eventually(ctx, a.state).Should(HaveField("LastResult()", keyProblem))
+	})
+
+	It("lists the PC's microphones", func(ctx SpecContext) {
+		a := startApp(ctx)
+		resp, err := request(ctx, http.MethodGet, a.url+"/api/mics", nil)
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { _ = resp.Body.Close() }()
+		Expect(resp).To(HaveHTTPStatus(http.StatusOK))
+		var names []string // there may be none
+		Expect(json.NewDecoder(resp.Body).Decode(&names)).To(Succeed())
 	})
 
 	It("keeps its settings and Pureplay's approval after a restart", func(ctx SpecContext) {

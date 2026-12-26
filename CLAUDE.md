@@ -109,7 +109,7 @@ devbox run -- make build-snapshot   # dist/simcaddie_windows_amd64_v1/simcaddie.
 
 The third command is the only one that lints `_windows.go` files. CI runs it too.
 
-The Windows code is compiled and linted here but never run. List what can only be confirmed on the sim
+CI also starts the app on Windows, without a microphone, sound or Pureplay. List what can only be confirmed on the sim
 PC, with the real mic and Pureplay, as a "Garage check" for the user.
 
 Also run, when they apply:
