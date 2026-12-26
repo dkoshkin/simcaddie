@@ -64,7 +64,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 			return "Aim is back to where Pureplay set it."
 		})
 	case phrases.SuggestClub:
-		a.want = nil
+		a.dropWant("Replaced by your next command.")
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay's suggestion." })
 	default:
 		a.wantClub(cmd, e, now)

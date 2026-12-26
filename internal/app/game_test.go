@@ -219,6 +219,10 @@ func TestNewCommandReplacesAWaitingOne(t *testing.T) {
 	if h := a.view().History; h[0].State != stateWaiting || h[1].Result != "Replaced by your next command." {
 		t.Errorf("%+v", h)
 	}
+	a.say("jupiter suggested club")
+	if h := a.view().History; h[1].State != stateFailed || h[1].Result != "Replaced by your next command." {
+		t.Errorf("%+v", h)
+	}
 }
 
 func TestReadOnly(t *testing.T) {
