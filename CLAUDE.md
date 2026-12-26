@@ -37,6 +37,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Starting up | `cmd/simcaddie/main.go` | `run`, `serve` |
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
+| Whole-program tests | `test/e2e/` | `startApp`, `say` |
 
 ## Tooling
 
@@ -108,7 +109,7 @@ devbox run -- make build-snapshot   # dist/simcaddie_windows_amd64_v1/simcaddie.
 
 The third command is the only one that lints `_windows.go` files. CI runs it too.
 
-The Windows code is compiled and linted here but never run. List what can only be confirmed on the sim
+CI also starts the app on Windows, without a microphone, sound or Pureplay. List what can only be confirmed on the sim
 PC, with the real mic and Pureplay, as a "Garage check" for the user.
 
 Also run, when they apply:
@@ -117,7 +118,7 @@ Also run, when they apply:
 | --- | --- |
 | Timing or connection | `devbox run -- go test -race -count=3 ./...` |
 | Dependencies or Go version | `devbox run -- make govulncheck` |
-| Suites in `test/e2e` | `devbox run -- make e2e-test` |
+| Starting up, the web API or `test/e2e` | `devbox run -- make e2e-test` |
 | Before a commit or PR | `devbox run -- make pre-commit` |
 
 `make pre-commit` skips untracked files, so stage new files first. On `main` its branch check fails.
