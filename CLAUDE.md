@@ -12,11 +12,9 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 
 ## Project map
 
-Check this first: if `cmd/simcaddie/main.go` still prints "nothing to run yet", the app is only partly
-ported from its original source. Say so, and ask where that source is before you spec or build on
-code that is not here. Porting is its own change: do not mix it with a feature.
-
-Rows with a path under `internal/` have been ported. The others are the original source's names.
+The app is still being ported from its original source. Rows without a path under `internal/` or `cmd/`
+are not here yet, and have the original's names. Ask where that source is before you spec or build on
+them. Porting is its own change: do not mix it with a feature.
 
 | Area | File | Look for |
 | --- | --- | --- |
@@ -36,7 +34,8 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
-| Web page | `web.go`, `web/` | `Handler`, `localOnly` |
+| Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
+| Starting up | `cmd/simcaddie/main.go` | `run`, `serve` |
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 

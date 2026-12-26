@@ -1,0 +1,119 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimCaddie</title>
+<link rel="icon" href="data:,">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">simcaddie</div>
+  <nav id="nav">
+    <a href="#/status">Status</a>
+    <a href="#/commands">Commands</a>
+    <a href="#/distances">Distances</a>
+    <a href="#/settings">Settings</a>
+  </nav>
+</header>
+<p id="alert" role="alert" hidden><span></span> <button id="alertDo" class="text" hidden></button></p>
+
+<main id="status" hidden>
+  <div class="hand" aria-live="polite">
+    <p id="lead"></p>
+    <h1 id="big"></h1>
+    <p id="line"></p>
+  </div>
+  <ol id="history" aria-label="Earlier commands"></ol>
+  <footer>
+    <dl>
+      <div><dt>Microphone</dt><dd id="micText"></dd></div>
+      <div><dt>Pureplay</dt><dd id="gameText"></dd></div>
+      <div><dt>Up now</dt><dd id="playerText"></dd></div>
+    </dl>
+    <button id="pause"></button>
+  </footer>
+</main>
+
+<main id="commands" hidden>
+  <div>
+    <h1>Say <em id="wakeTitle"></em></h1>
+    <p>Then any of these. You can pause for a moment after the first word. Select one to run it now.</p>
+  </div>
+  <section>
+    <h2>Clubs</h2>
+    <p>Say the club by itself, or put “use”, “using”, “switch to” or “give me the” in front:</p>
+    <div id="clubSay" class="says"></div>
+    <p id="bagTitle"></p>
+    <div id="bag" class="says"></div>
+  </section>
+  <section>
+    <h2>Aim</h2>
+    <p>Amounts are to the side, measured where your target is. Say “yards” or “feet”; a number by itself is yards. “Aim ten feet left” works too. Each command moves from where you are aiming now, so you can repeat them. “Move” works the same as “aim”.</p>
+    <div id="aimSay" class="says"></div>
+  </section>
+  <section>
+    <h2>Listening</h2>
+    <div id="restSay" class="says"></div>
+  </section>
+  <section>
+    <h2>Pureplay shortcuts</h2>
+    <p>These press a key in Pureplay. Change the words or the key, or add your own.</p>
+    <div id="keys"></div>
+    <form id="keyForm" hidden>
+      <label>What you say, with commas between choices <input id="keyPhrases" autocomplete="off" placeholder="heat map, show the slopes"></label>
+      <label>Key <input id="keyKey" autocomplete="off" placeholder="Y, F3 or Ctrl+M"></label>
+      <p id="keyError" class="bad" role="alert" hidden></p>
+      <div class="buttons">
+        <button class="primary">Save</button>
+        <button type="button" id="keyCancel">Cancel</button>
+        <button type="button" id="keyDelete" class="text">Delete</button>
+      </div>
+    </form>
+    <div class="buttons">
+      <button id="keyAdd">Add a command</button>
+      <button id="keyDefaults" class="text">Restore the original list</button>
+    </div>
+  </section>
+</main>
+
+<main id="distances" hidden>
+  <div>
+    <h1>Distances.</h1>
+    <p>Optional. How far each club carries, in yards. With it, “aim left ten” is right when you cannot reach the green, such as on a par 5. Leave any club empty.</p>
+  </div>
+  <div id="carries"></div>
+  <p id="carryError" class="bad" role="alert" hidden></p>
+  <p id="carryNone">Your clubs appear here once a Pureplay round starts.</p>
+</main>
+
+<main id="settings" hidden>
+  <h1>Settings.</h1>
+  <section>
+    <h2><label for="mic">Microphone</label></h2>
+    <div class="buttons">
+      <select id="mic"></select>
+      <button id="browserMic" hidden></button>
+    </div>
+    <div id="meter" role="img" aria-label="Microphone level"></div>
+    <p id="micHelp"></p>
+    <p><a href="/api/recording.wav" download>Save the last 15 seconds</a> to find out why something was not heard. Audio is otherwise never saved, and never leaves this PC.</p>
+  </section>
+  <section>
+    <h2><label for="wake">Wake word</label></h2>
+    <form id="wakeForm" class="buttons">
+      <input id="wake" autocomplete="off">
+      <button>Save</button>
+    </form>
+    <p id="wakeError" class="bad" role="alert" hidden></p>
+    <p>Two or more syllables works best. Avoid words you say while playing.</p>
+  </section>
+  <section>
+    <h2>Sounds</h2>
+    <label class="check"><input type="checkbox" id="sounds"> <span>Play a short sound when a command is understood, and a lower one when it is not</span></label>
+  </section>
+</main>
+<script type="module" src="app.js"></script>
+</body>
+</html>
