@@ -5,9 +5,9 @@
 
 # SimCaddie
 
-SimCaddie is a Go app that runs Pureplay golf software by voice. It ships for Windows and
-Mac as one file with Vosk and its model embedded, and a local web page for settings. Key presses, tones,
-the built-in microphone and the tray icon only work on Windows so far.
+SimCaddie is a Go app that runs Pureplay golf software by voice. It ships for Windows as one file and for
+Mac as one `SimCaddie.app`, with Vosk and its model embedded, and a local web page for settings. Key presses,
+tones and the built-in microphone only work on Windows so far.
 
 For a new feature, or to build or review one from a spec, use the `simcaddie-spec` skill.
 
@@ -31,7 +31,8 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Feeding it audio | `internal/app/speech.go` | `runSpeech` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
-| Tray, browser, start with Windows | `internal/desktop/` | `RunTray`, `OpenBrowser`, `startsWithWindows` |
+| Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
+| The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
 | Calling Windows | `internal/winapi/` | `SystemDLL` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
@@ -86,8 +87,9 @@ Change one of these only if the user agreed to it, and the spec says so if there
 
 ### Code
 
-- The Windows and Mac builds need no C compiler (`CGO_ENABLED=0`), build on any system, and each stay a
-  single file. The Mac one calls Vosk through purego. Linux builds use cgo and are only for development.
+- The Windows and Mac builds need no C compiler (`CGO_ENABLED=0`) and build on any system. The Windows one stays a
+  single file, and the Mac one a single `.app` with everything inside. The Mac one calls Vosk
+  and AppKit through purego. Linux builds use cgo and are only for development.
 - App state sits behind one lock. Do slow work such as key presses and network writes outside it.
 - Platform code stays in `_windows.go` files, with a stub so other systems still build.
 - Prefer the standard library. Ask before adding a dependency.

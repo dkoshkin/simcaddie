@@ -10,6 +10,11 @@ import (
 	"image/png"
 )
 
+// iconColors tell the icons apart.
+var iconColors = map[Icon]color.RGBA{
+	Good: {0xc9, 0xff, 0x4a, 255}, Idle: {0x8d, 0x93, 0x85, 255}, Problem: {0xff, 0xb4, 0x5c, 255},
+}
+
 // iconPNG draws a filled circle with a flag-like notch, readable at 16 pixels.
 func iconPNG(c color.RGBA) []byte {
 	const n = 32

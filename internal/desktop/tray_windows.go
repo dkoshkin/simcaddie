@@ -8,7 +8,6 @@ package desktop
 
 import (
 	"context"
-	"image/color"
 	"log"
 	"runtime"
 	"syscall"
@@ -108,9 +107,7 @@ func RunTray(ctx context.Context, t Tray) {
 	utf16 := func(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
 
 	icons := map[Icon]uintptr{}
-	for kind, c := range map[Icon]color.RGBA{
-		Good: {0xc9, 0xff, 0x4a, 255}, Idle: {0x8d, 0x93, 0x85, 255}, Problem: {0xff, 0xb4, 0x5c, 255},
-	} {
+	for kind, c := range iconColors {
 		data := iconPNG(c)
 		icons[kind], _, _ = createIcon.Call(
 			uintptr(unsafe.Pointer(&data[0])),

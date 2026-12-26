@@ -16,5 +16,10 @@ func OpenBrowser(url string) error {
 	if runtime.GOOS == "darwin" {
 		program = "open"
 	}
-	return exec.Command(program, url).Start() //nolint:gosec // The app's own page.
+	cmd := exec.Command(program, url) //nolint:gosec // The app's own page.
+	if err := cmd.Start(); err != nil {
+		return err
+	}
+	go func() { _ = cmd.Wait() }() // or a dead process stays behind each time
+	return nil
 }

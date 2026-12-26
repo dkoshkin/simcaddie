@@ -91,8 +91,10 @@ everything.
 - AppKit only works on the program's first thread, so the main goroutine is locked to it from the start. `RunTray` is
   already called from there.
 - Opening the app again does not start a second program: macOS tells the running one, which then opens the page.
+- macOS slows down an app without a window (App Nap), and commands would be heard late. So SimCaddie tells macOS that it
+  is busy while it runs. The Mac can still go to sleep.
 - Menu choices do not run slow work on that thread, or the menu bar icon freezes.
-- `iconPNG` moves out of `icon_windows.go`, to be used by both.
+- `iconPNG` and its colors move out of `icon_windows.go`, to be used by both.
 
 **Try this first when building:** make the signed zip on Linux, download it through a browser on a Mac so that it is
 quarantined, and open it. If macOS says it is damaged or gives no "Open Anyway", stop and revisit this spec.

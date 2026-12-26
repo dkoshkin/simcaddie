@@ -19,9 +19,10 @@ Speech is recognized on your PC. Audio never leaves it.
    is inside that one file. Its page opens at <http://127.0.0.1:8772>.
    - Windows: double-click `simcaddie.exe`. Windows may warn that the publisher is unknown, because
      the program is not signed.
-   - Mac: run `./simcaddie` in Terminal. Choose `arm64` for Apple silicon and `amd64` for Intel.
-     macOS blocks it the first time, because the program is not signed. Allow it in System Settings >
-     Privacy & Security.
+   - Mac: choose `arm64` for Apple silicon and `amd64` for Intel. Move `SimCaddie.app` to Applications and
+     open it. macOS blocks it the first time, because it is not from a paid Apple developer. Close that message,
+     then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do this again after an
+     update. SimCaddie is then in the menu bar, and not in the Dock.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
    "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
    [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
@@ -68,7 +69,8 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | Mulligans, views and other keys | Yes | Not yet |
 | Microphone | Built in, or the web page | The web page, which has to stay open |
 | Sounds | Yes | Not yet |
-| Pause, start at login and Quit | The icon next to the clock | Not yet. Press Ctrl+C in Terminal to quit |
+| Pause and Quit | The icon next to the clock | The icon in the menu bar |
+| Start at login | The icon next to the clock | Not yet |
 | Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |
 | Speech engine, unpacked on first start | `%LocalAppData%\SimCaddie` | `~/Library/Caches/SimCaddie` |
 
@@ -124,7 +126,7 @@ This runs the [Ginkgo][Ginkgo] suites in `test/e2e` that have the `e2e` build ta
 make build-snapshot
 ```
 
-This builds the Windows and Mac binaries into `./dist`. No C compiler is needed.
+This builds the Windows program and a `SimCaddie.app` for each kind of Mac into `./dist`. No C compiler is needed.
 
 ### Lint
 
