@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.2.0 (2026-12-26)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Exciting New Features 🎉
+* feat: start with Windows and listen only with Pureplay by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/31
+### Fixes 🔧
+* fix: simplify the heading of the Commands page by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/30
+### Other Changes
+* build: read the devbox update git user from variables by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/28
+* build: publish the Windows .exe by itself by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/32
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.1.0...v0.2.0
+
 ## 0.1.0 (2026-12-26)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
