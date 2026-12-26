@@ -36,8 +36,8 @@ const (
 	voice  = "Puck"
 
 	rate    = 24000 // what Gemini returns
-	seconds = 10    // of the whole demo
-	hitAt   = 5.0   // seconds
+	seconds = 10.4  // of the whole demo
+	hitAt   = 5.5   // seconds
 )
 
 // line is one command in the demo. The page has the same words and times, and a test compares them.
@@ -50,12 +50,12 @@ type line struct {
 const relaxed = "a relaxed golfer talking to a golf simulator, friendly, clear, at a normal pace"
 
 var lines = []line{
-	{"club", "Hey, use seven iron", relaxed, 0.3},
-	{"aim", "Hey, aim left", relaxed, 2.9},
+	{"club", "Hey, use seven iron", relaxed, 0.8},
+	{"aim", "Hey, aim left", relaxed, 3.4},
 	{
 		"mulligan", "Hey, take a mulligan",
 		"a golfer who just hit the ball into the water, disappointed and deflated, with a sigh in the voice, but clear",
-		7.0,
+		7.2,
 	},
 }
 
@@ -107,12 +107,13 @@ func speak(ctx context.Context, url, key string, l line) ([]byte, error) {
 	if key == "" {
 		return nil, errors.New("set GEMINI_API_KEY to make the voice")
 	}
+	text := strings.Replace(l.say, "Hey, ", "Hey, <short pause> ", 1) // or it runs into the command
 	type obj = map[string]any
 	const kind = "type"
 	body, err := json.Marshal(obj{
 		"model": model,
 		"input": []obj{{kind: "user_input", "content": []obj{{
-			kind: "text", "text": l.say,
+			kind: "text", "text": text,
 			"annotations": []obj{{kind: "speech_metadata", "style": l.style}},
 		}}}},
 		"response_format":   obj{kind: "audio"},

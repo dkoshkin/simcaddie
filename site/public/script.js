@@ -13,7 +13,7 @@ async function findDownload() {
 findDownload().catch(() => {}); // the button already opens the release's page
 
 // The demo. Everything in the drawing follows from t, the position in the sound in seconds.
-const end = 10;
+const end = 10.4;
 const flight = 1.7; // seconds
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const steps = [...$('steps').children].map((li) => ({

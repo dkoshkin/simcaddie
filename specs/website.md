@@ -68,11 +68,12 @@ from behind the tee, in the site's own style. A line shows the aim, and a label 
 
 | About | Player says | What is seen and heard |
 | --- | --- | --- |
-| 0 to 2.5 s | "Hey, use seven iron" | The label changes to 7 iron |
-| 2.5 to 5 s | "Hey, aim left" | The aim line moves 5 yards left |
+| 1 to 3 s | "Hey, use seven iron" | The label changes to 7 iron |
+| 3.5 to 5 s | "Hey, aim left" | The aim line moves 5 yards left |
 | 5 to 7 s | | The hit: the sound of a strike, and the ball curves into a pond right of the green |
 | 7 to 10 s | "Hey, take a mulligan", disappointed | The ball is back on the tee, ready to hit again |
 
+- It starts with a moment of quiet, and there is a short pause after each "hey".
 - The words appear as they are said, so it also works with the sound off.
 - It never plays by itself, and its sound does not load until play is pressed. It can be paused and played again.
 - Without JavaScript, the drawing and the text of the four steps are still there. If the sound cannot load, or
