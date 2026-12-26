@@ -42,7 +42,7 @@ func clubPhrases(bag []Club) map[string]Command {
 		}
 	}
 	for kind, common := range map[string][]int{
-		"Wood": {3, 4, 5, 7}, "Hybrid": {3, 4, 5, 6}, "Iron": {3, 4, 5, 6, 7, 8, 9},
+		"Wood": {3, 4, 5, 7, 9}, "Hybrid": {3, 4, 5, 6, 7}, "Iron": {1, 2, 3, 4, 5, 6, 7, 8, 9},
 	} {
 		for _, n := range common {
 			numbered(kind, n)

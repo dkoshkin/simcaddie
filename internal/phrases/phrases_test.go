@@ -46,6 +46,18 @@ func TestFind(t *testing.T) {
 	}
 }
 
+// TestCommonClubs has clubs that are understood without being in the bag.
+func TestCommonClubs(t *testing.T) {
+	b := New("jupiter", nil, sampleBag, anyWord)
+	for phrase, want := range map[string]string{
+		"one iron": "Iron1", "two iron": "Iron2", "nine wood": "Wood9", "seven hybrid": "Hybrid7",
+	} {
+		if cmd, _ := b.Command(phrase); cmd.Do != SelectClub || cmd.Arg != want {
+			t.Errorf("%s: got %+v, want %s", phrase, cmd, want)
+		}
+	}
+}
+
 func TestResolve(t *testing.T) {
 	b := New("jupiter", nil, sampleBag, anyWord)
 	for phrase, want := range map[string]string{
