@@ -1,0 +1,74 @@
+# Copyright 2026 Dimitri Koshkin. All rights reserved.
+# SPDX-License-Identifier: Apache-2.0
+
+name: pages
+
+on:
+  push:
+    branches:
+      - main
+    paths: &paths
+      - site/public/**
+      - hack/site/**
+      - .github/workflows/pages.yaml
+  # This runs the workflow and the script from main, never those of the pull request. It has to, because only main
+  # may publish to GitHub Pages. The pull request's files are only copied.
+  pull_request_target:
+    types:
+      - opened
+      - synchronize
+      - reopened
+      - closed
+    paths: *paths
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+jobs:
+  publish:
+    # Pull requests from forks get no preview.
+    if: github.event_name != 'pull_request_target' || github.event.pull_request.head.repo.full_name == github.repository
+    # Each run publishes main and all the previews, so only the newest one matters. This is on the job and not the
+    # workflow, or a pull request from a fork could take the place of a waiting run before it is skipped.
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    runs-on: ubuntu-24.04
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+      pull-requests: write # to comment with the link
+    environment:
+      name: github-pages
+      url: ${{ steps.publish.outputs.page_url }}
+    steps:
+      - name: Check out main
+        uses: actions/checkout@v7
+        with:
+          ref: main
+
+      - name: Put the site and the previews together
+        run: hack/site/assemble.sh _site
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+      - name: Upload
+        uses: actions/upload-pages-artifact@v5
+        with:
+          path: _site
+
+      - name: Publish
+        id: publish
+        uses: actions/deploy-pages@v5
+
+      - name: Comment with the links to new previews
+        run: hack/site/comment.sh _site "${URL}"
+        env:
+          GH_TOKEN: ${{ github.token }}
+          URL: ${{ steps.publish.outputs.page_url }}

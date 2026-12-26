@@ -32,3 +32,6 @@ report-e2e.json
 *.tar.gz
 *.tar
 .envrc.local*
+
+# voice files of the website demo, before they are joined
+/.demo/

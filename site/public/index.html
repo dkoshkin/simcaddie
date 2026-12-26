@@ -1,0 +1,128 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>SimCaddie: run Pureplay golf by voice</title>
+<meta name="description" content="A free, open source Windows app that runs Pureplay golf by voice: clubs, aim, mulligans and views.">
+<link rel="icon" href="favicon.svg">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <div class="brand">simcaddie</div>
+</header>
+
+<main>
+<section id="top">
+  <h1>Just say <em>Hey</em></h1>
+  <div class="intro">
+  <p class="lead">SimCaddie runs Pureplay golf by voice. Change your club, move your aim or take a mulligan without walking back to the keyboard.</p>
+  <div class="get">
+  <a id="download" class="primary" href="https://github.com/dkoshkin/simcaddie/releases/latest"><b>Download for Windows</b> <span id="version">Free, from GitHub</span></a>
+  <p class="soft">Not affiliated with Pureplay.</p>
+  </div>
+  </div>
+</section>
+
+<section id="demo" aria-label="Demo">
+  <div id="stage">
+    <svg id="scene" viewBox="0 0 1200 675" preserveAspectRatio="xMidYMid slice" role="img" aria-label="A drawing of a 150 yard par 3, seen from behind the tee, with a pond to the right of the green">
+      <defs>
+        <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#10160f"/><stop offset="1" stop-color="#26331f"/></linearGradient>
+        <linearGradient id="grass" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#2c4a24"/><stop offset="1" stop-color="#16260f"/></linearGradient>
+      </defs>
+      <rect width="1200" height="272" fill="url(#sky)"/>
+      <path fill="#141f10" d="M0 272V196q34-34 70-6 28-44 74-10 40-36 82 4 36-26 66 8 44-40 92-2 30-22 62 6 40-20 70 8 44-18 80 4 34-28 78-4 38-34 84 0 30-26 66 4 46-40 92 0 32-30 74 2 40-34 82 2 30-24 58 2 36-20 70 4v98z"/>
+      <rect y="262" width="1200" height="413" fill="url(#grass)"/>
+      <path fill="#35592a" d="M300 675q180-210 200-372h200q20 162 200 372z"/>
+      <ellipse cx="600" cy="300" rx="150" ry="17" fill="#6fa348"/>
+      <ellipse cx="420" cy="316" rx="46" ry="9" fill="#c9bd94"/>
+      <ellipse cx="905" cy="312" rx="135" ry="17" fill="#33586b"/>
+      <path d="M830 310h70M880 318h84" stroke="#5f8ba0" stroke-width="2"/>
+      <path d="M600 300V206" stroke="#f2f3ec" stroke-width="3"/>
+      <path d="M601 206l38 13-38 13z" fill="#ff6b4a"/>
+      <path fill="#46713a" d="M380 640l60-70h320l60 70z"/>
+      <line id="aim" x1="600" y1="596" x2="600" y2="300" stroke="#c9ff4a" stroke-width="4" stroke-dasharray="12 10"/>
+      <ellipse id="target" cx="600" cy="300" rx="20" ry="6" fill="none" stroke="#c9ff4a" stroke-width="4"/>
+      <polyline id="trail" fill="none" stroke="#f2f3ec" stroke-width="4" stroke-linecap="round" opacity=".6"/>
+      <ellipse id="splash" cx="0" cy="0" fill="none" stroke="#d8ecf5" stroke-width="3" opacity="0"/>
+      <path d="M600 604v16" stroke="#e9c46a" stroke-width="5"/>
+      <circle id="ball" cx="600" cy="596" r="9" fill="#fff"/>
+    </svg>
+    <p class="hud"><span>Club</span> <b id="club">8 iron</b></p>
+    <p class="hud right"><span>Par 3</span> <b>150 yards</b></p>
+    <p id="caption" aria-hidden="true"></p>
+  </div>
+  <button id="play" hidden>Play with sound</button>
+  <ol id="steps">
+    <li data-at="0.3" data-done="2.0"><q>Hey, use seven iron</q> The club changes to a 7 iron.</li>
+    <li data-at="2.9" data-done="4.4"><q>Hey, aim left</q> The aim moves 5 yards left.</li>
+    <li data-at="5.0" data-done="5.0">You hit it. It goes right, into the pond.</li>
+    <li data-at="7.0" data-done="9.4"><q>Hey, take a mulligan</q> The ball is back on the tee.</li>
+  </ol>
+</section>
+
+<section id="commands">
+  <h2>What to say</h2>
+  <p>Say “hey” first, then any of these. Also supports custom wake words and phrases.</p>
+  <div class="columns">
+    <div>
+      <h3>Club</h3>
+      <ul>
+        <li><q>use driver</q></li>
+        <li><q>give me the nine iron</q></li>
+        <li><q>switch to pitching wedge</q></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Aim</h3>
+      <ul>
+        <li><q>aim left</q></li>
+        <li><q>aim a little right</q></li>
+        <li><q>aim left ten feet</q></li>
+        <li><q>reset aim</q></li>
+      </ul>
+    </div>
+    <div>
+      <h3>Everything else</h3>
+      <ul>
+        <li><q>take a mulligan</q></li>
+        <li><q>show me the flyover</q></li>
+        <li><q>show me the heat map</q></li>
+        <li><q>show me the scorecard</q></li>
+      </ul>
+    </div>
+  </div>
+</section>
+
+<section id="trust">
+  <h2>It minds its own business</h2>
+  <ul>
+    <li><b>Your voice stays on your PC.</b> Speech is recognized there. Audio never leaves it.</li>
+    <li><b>Ordinary talk is ignored.</b> Without the wake word, nothing happens. Chatting about a 7 iron does not select one.</li>
+    <li><b>When unsure, it does nothing.</b> It tells you so, instead of guessing.</li>
+    <li><b>The code is open.</b> Read it, change it or build it yourself.</li>
+  </ul>
+</section>
+
+<section id="start">
+  <h2>Set it up</h2>
+  <ol>
+    <li><b>Download and open it.</b> Unzip the file and double-click <code>simcaddie.exe</code>. Windows may warn that the publisher is unknown, because the program is not signed. To go on, choose “More info” and then “Run anyway”.</li>
+    <li><b>Allow it in Pureplay.</b> Open Settings &gt; Accessories. Set “Allow apps from” to This PC, and turn on “Let Apps Change Aim and Club”. When Pureplay asks about SimCaddie, choose “Aim and club”.</li>
+    <li><b>Choose your microphone.</b> SimCaddie’s page opens in your browser. In its Settings, pick the microphone and check that the bars move when you talk.</li>
+  </ol>
+</section>
+</main>
+
+<footer>
+  <a href="https://github.com/dkoshkin/simcaddie">Source code</a>
+  <a href="https://github.com/dkoshkin/simcaddie#readme">Read me</a>
+  <a href="https://github.com/dkoshkin/simcaddie/issues">Report a problem</a>
+  <a href="https://github.com/dkoshkin/simcaddie/blob/main/LICENSE">License</a>
+  <a href="https://github.com/dkoshkin/simcaddie/tree/main/licenses">Notices</a>
+</footer>
+<script src="script.js"></script>
+</body>
+</html>

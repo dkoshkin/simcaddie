@@ -13,6 +13,8 @@ This is an unofficial app, not affiliated with Pureplay.
 
 Speech is recognized on your PC. Audio never leaves it.
 
+See <https://simcaddie.dimitrikoshkin.com> for a short demo.
+
 ## Use it
 
 1. Download the zip for your computer from the [releases][releases] and start the program. Everything
@@ -119,6 +121,14 @@ make e2e-test
 ```
 
 This runs the [Ginkgo][Ginkgo] suites in `test/e2e` that have the `e2e` build tag. There are none yet.
+
+### Website
+
+The site is plain HTML in `site/public`, so open `site/public/index.html` to see it. Merging to `main` publishes it with
+the `pages` workflow. A pull request from this repo that changes it gets a comment with a link to a preview.
+
+The voice in the demo is made with Gemini. To change what is said, edit `hack/demo/main.go` and the page, and run
+`GEMINI_API_KEY=... go run ./hack/demo`.
 
 ### Build
 
