@@ -11,7 +11,7 @@ import (
 	"strings"
 )
 
-// Action is what an order does.
+// Action is what a command does.
 type Action string
 
 // The actions a phrase can ask for.
@@ -27,8 +27,8 @@ const (
 	Wake        Action = "wake"
 )
 
-// Order is what a phrase means.
-type Order struct {
+// Command is what a phrase asks the app to do.
+type Command struct {
 	Do    Action
 	Arg   string // club type, club name, key, aimScaled or aimFeet
 	N     int    // loft, or feet to aim right
@@ -98,38 +98,38 @@ type Phrasebook struct {
 	Grammar string   // JSON list for Vosk
 	Dropped []string // phrases with a word the model does not know
 
-	orders map[string]Order
-	bare   map[string]Order // the same without small words
+	commands map[string]Command
+	bare     map[string]Command // the same without small words
 }
 
 // New makes a phrasebook. The player's own commands win over built-in phrases, and phrases with
 // a word that is not known are dropped.
 func New(wake string, keys []KeyCommand, bag []Club, known func(string) bool) *Phrasebook {
 	b := &builder{
-		book:  &Phrasebook{Wake: wake, orders: map[string]Order{}, bare: map[string]Order{}},
+		book:  &Phrasebook{Wake: wake, commands: map[string]Command{}, bare: map[string]Command{}},
 		known: known,
 		lines: []string{wake, unknown},
 	}
 	b.addKeys(keys)
 	b.addClubs(bag)
-	b.add("suggested club", Order{Do: SuggestClub, Label: "Suggested club"})
-	b.add("reset aim", Order{Do: ResetAim, Label: "Reset aim"})
+	b.add("suggested club", Command{Do: SuggestClub, Label: "Suggested club"})
+	b.add("reset aim", Command{Do: ResetAim, Label: "Reset aim"})
 	b.addAim("left", -1)
 	b.addAim("right", 1)
-	b.add("go to sleep", Order{Do: Sleep, Label: "Not listening"})
-	b.add("wake up", Order{Do: Wake, Label: "Listening"})
+	b.add("go to sleep", Command{Do: Sleep, Label: "Not listening"})
+	b.add("wake up", Command{Do: Wake, Label: "Listening"})
 	b.addTalk()
 	return b.finish()
 }
 
-// Order finds a command by its exact phrase, without the wake word.
-func (b *Phrasebook) Order(phrase string) (Order, bool) {
-	o, ok := b.orders[phrase]
-	return o, ok
+// Command finds a command by its exact phrase, without the wake word.
+func (b *Phrasebook) Command(phrase string) (Command, bool) {
+	cmd, ok := b.commands[phrase]
+	return cmd, ok
 }
 
 // Phrases lists every command's phrase, sorted.
-func (b *Phrasebook) Phrases() []string { return sortedKeys(b.orders) }
+func (b *Phrasebook) Phrases() []string { return sortedKeys(b.commands) }
 
 // builder collects a phrasebook's commands and the grammar lines for them. The lines are always
 // in the same order, so the recognizer behaves the same on every run.
@@ -140,17 +140,17 @@ type builder struct {
 }
 
 // add takes a phrase, with the words people may put in front of it.
-func (b *builder) add(phrase string, o Order, lead ...string) {
+func (b *builder) add(phrase string, cmd Command, lead ...string) {
 	if !allKnown(phrase, b.known) {
 		b.book.Dropped = append(b.book.Dropped, phrase)
 		return
 	}
-	if _, taken := b.book.orders[phrase]; taken {
+	if _, taken := b.book.commands[phrase]; taken {
 		return
 	}
-	b.book.orders[phrase] = o
-	if bare := bareText(strings.Fields(phrase)); b.book.bare[bare] == (Order{}) {
-		b.book.bare[bare] = o
+	b.book.commands[phrase] = cmd
+	if bare := bareText(strings.Fields(phrase)); b.book.bare[bare] == (Command{}) {
+		b.book.bare[bare] = cmd
 	}
 	b.lines = append(b.lines, phrase, b.book.Wake+" "+phrase)
 	for _, l := range lead {
@@ -165,7 +165,7 @@ func (b *builder) addKeys(keys []KeyCommand) {
 			if p == "mulligan" {
 				lead = takeLead
 			}
-			b.add(p, Order{Do: PressKey, Arg: k.Key, Label: Sentence(k.Phrases[0])}, lead)
+			b.add(p, Command{Do: PressKey, Arg: k.Key, Label: Sentence(k.Phrases[0])}, lead)
 		}
 	}
 }
@@ -177,7 +177,7 @@ func (b *builder) addClubs(bag []Club) {
 	}
 	for _, c := range bag {
 		if p := Clean(c.Name); len(p) > 3 && !strings.ContainsAny(p, "0123456789") {
-			b.add(p, Order{Do: SelectNamed, Arg: c.Name, Label: c.Name}, clubLeads...)
+			b.add(p, Command{Do: SelectNamed, Arg: c.Name, Label: c.Name}, clubLeads...)
 		}
 	}
 }
@@ -185,12 +185,12 @@ func (b *builder) addClubs(bag []Club) {
 // addAim adds the aim commands for one side. The sign is -1 for left and 1 for right.
 func (b *builder) addAim(side string, sign int) {
 	for _, verb := range []string{"aim", "move"} {
-		b.add(verb+" "+side, Order{Do: NudgeAim, N: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
+		b.add(verb+" "+side, Command{Do: NudgeAim, N: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
 		b.add(verb+" a little "+side,
-			Order{Do: NudgeAim, N: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
+			Command{Do: NudgeAim, N: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
 		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
-			inYards := Order{Do: NudgeAim, N: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
-			inFeet := Order{Do: NudgeAim, N: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
+			inYards := Command{Do: NudgeAim, N: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
+			inFeet := Command{Do: NudgeAim, N: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
 			yard, foot := "yards", "feet"
 			if n == 1 {
 				yard, foot = "yard", "foot"

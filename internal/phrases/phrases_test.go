@@ -39,8 +39,8 @@ func TestFind(t *testing.T) {
 	} {
 		for _, text := range texts {
 			rest, _ := b.AfterWake(words(text))
-			if o, _ := b.Find(TrimNoise(rest)); o.Label != want {
-				t.Errorf("%q: got %q, want %q", text, o.Label, want)
+			if cmd, _ := b.Find(TrimNoise(rest)); cmd.Label != want {
+				t.Errorf("%q: got %q, want %q", text, cmd.Label, want)
 			}
 		}
 	}
@@ -52,7 +52,7 @@ func TestResolve(t *testing.T) {
 		"gap wedge": "gw", "fifty two": "52", "sand wedge": "56", "pitching wedge": "pw", "four hybrid": "4h",
 		"three wood": "", "lob wedge": "",
 	} {
-		if c, _ := b.orders[phrase].Resolve(sampleBag); c.ID != want {
+		if c, _ := b.commands[phrase].Resolve(sampleBag); c.ID != want {
 			t.Errorf("%s: got %q, want %q", phrase, c.ID, want)
 		}
 	}
@@ -72,10 +72,10 @@ func TestSayFor(t *testing.T) {
 
 func TestAim(t *testing.T) {
 	// A 20 yard chip: "left" is 2 yards rather than 5, but a number is taken as said.
-	if _, y := (Order{N: -aimNormal, Arg: aimScaled}).Aim(20); y != 2 {
+	if _, y := (Command{N: -aimNormal, Arg: aimScaled}).Aim(20); y != 2 {
 		t.Error(y)
 	}
-	if deg, y := (Order{N: -15}).Aim(20); y != 5 || deg > 0 {
+	if deg, y := (Command{N: -15}).Aim(20); y != 5 || deg > 0 {
 		t.Error(deg, y)
 	}
 }
@@ -92,7 +92,7 @@ func TestSameEveryTime(t *testing.T) {
 
 func TestUnknownWordsAreDropped(t *testing.T) {
 	b := New("jupiter", nil, nil, func(w string) bool { return w != "putter" })
-	if _, ok := b.Order("putter"); ok || !slices.Contains(b.Dropped, "putter") {
+	if _, ok := b.Command("putter"); ok || !slices.Contains(b.Dropped, "putter") {
 		t.Errorf("kept a phrase the model does not know; dropped %q", b.Dropped)
 	}
 	if strings.Contains(b.Grammar, "putter") {
@@ -119,12 +119,12 @@ func TestIsTalk(t *testing.T) {
 }
 
 func TestAimResult(t *testing.T) {
-	left := Order{N: -15}
+	left := Command{N: -15}
 	deg, _ := left.Aim(150)
 	if got, want := left.AimResult(deg, 150), "Moved 5 yards left, for a target 150 yards away."; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	foot := Order{N: 1, Arg: aimFeet}
+	foot := Command{N: 1, Arg: aimFeet}
 	deg, _ = foot.Aim(100)
 	if got, want := foot.AimResult(deg, 100), "Moved 1 foot right, for a target 100 yards away."; got != want {
 		t.Errorf("got %q, want %q", got, want)

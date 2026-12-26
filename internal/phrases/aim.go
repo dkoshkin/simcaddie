@@ -17,15 +17,15 @@ const (
 	aimFeet   = "feet" // asked for in feet, so answered in feet
 )
 
-// Aim works out the angle for an order, and the yards it comes to.
-func (o Order) Aim(distance float64) (degrees, sideways float64) {
-	sideways = math.Abs(float64(o.N)) / 3
-	if o.Arg == aimScaled {
+// Aim works out the angle for a command, and the yards it comes to.
+func (cmd Command) Aim(distance float64) (degrees, sideways float64) {
+	sideways = math.Abs(float64(cmd.N)) / 3
+	if cmd.Arg == aimScaled {
 		// Without a number, a chip gets a smaller change than a full shot.
 		sideways = min(sideways, distance*sideways/50)
 	}
 	degrees = math.Atan2(sideways, max(1, distance)) * 180 / math.Pi
-	if o.N < 0 {
+	if cmd.N < 0 {
 		degrees = -degrees
 	}
 	return degrees, sideways
@@ -39,14 +39,14 @@ func count(n int, one, many string) string {
 }
 
 // AimResult says what Pureplay did, from the angle it reports.
-func (o Order) AimResult(degrees, distance float64) string {
+func (cmd Command) AimResult(degrees, distance float64) string {
 	side := "right"
 	if degrees < 0 {
 		side = "left"
 	}
 	moved := math.Tan(math.Abs(degrees)*math.Pi/180) * distance
 	amount := count(int(math.Round(moved)), "yard", "yards")
-	if o.Arg == aimFeet || moved < 1.5 {
+	if cmd.Arg == aimFeet || moved < 1.5 {
 		amount = count(int(math.Round(moved*3)), "foot", "feet")
 	}
 	away := count(int(math.Round(distance)), "yard", "yards")

@@ -61,27 +61,27 @@ func (b *Phrasebook) AfterWake(words []Word) ([]Word, bool) {
 
 // Find looks up a command. The whole sentence has to be one, apart from politeness and
 // noise around it, so talking about a club does not select it.
-func (b *Phrasebook) Find(words []Word) (Order, bool) {
+func (b *Phrasebook) Find(words []Word) (Command, bool) {
 	var said []string
 	for _, w := range words {
 		if !w.Unknown() {
 			said = append(said, w.Text)
 		} else if len(said) > 0 && w.End-w.Start > 0.35 {
-			return Order{}, false // other talk after the command
+			return Command{}, false // other talk after the command
 		}
 	}
 	text := bareText(said)
-	if o, ok := b.bare[text]; ok {
-		return o, true
+	if cmd, ok := b.bare[text]; ok {
+		return cmd, true
 	}
 	for _, lead := range leads {
 		if rest, ok := strings.CutPrefix(text, lead+" "); ok {
-			if o, ok := b.bare[rest]; ok {
-				return o, true
+			if cmd, ok := b.bare[rest]; ok {
+				return cmd, true
 			}
 		}
 	}
-	return Order{}, false
+	return Command{}, false
 }
 
 // smallWord is for words that carry no meaning here, and the recognizer adds or drops them easily.

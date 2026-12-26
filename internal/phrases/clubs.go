@@ -21,8 +21,8 @@ type Club struct {
 // clubPhrases has the clubs in the bags and the other common ones: without "five iron" to
 // choose from, the recognizer would hear it as the closest club that is there. Rare clubs
 // stay out, because every extra phrase is one more to mix up.
-func clubPhrases(bag []Club) map[string]Order {
-	out := map[string]Order{
+func clubPhrases(bag []Club) map[string]Command {
+	out := map[string]Command{
 		"driver":         {Do: SelectClub, Arg: "Driver", Label: "Driver"},
 		"putter":         {Do: SelectClub, Arg: "Putter", Label: "Putter"},
 		"pitching wedge": {Do: SelectClub, Arg: "PitchingWedge", Label: "Pitching Wedge"},
@@ -32,14 +32,14 @@ func clubPhrases(bag []Club) map[string]Order {
 	}
 	numbered := func(kind string, n int) {
 		if n > 0 && n < 20 {
-			o := Order{Do: SelectClub, Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind)}
-			out[spell(n)+" "+strings.ToLower(kind)] = o
+			cmd := Command{Do: SelectClub, Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind)}
+			out[spell(n)+" "+strings.ToLower(kind)] = cmd
 		}
 	}
 	loft := func(n int) {
 		if n >= 40 && n < 70 {
-			o := Order{Do: SelectLoft, N: n, Label: fmt.Sprint(n, "°")}
-			out[spell(n)], out[spell(n)+" degree"], out[spell(n)+" wedge"] = o, o, o
+			cmd := Command{Do: SelectLoft, N: n, Label: fmt.Sprint(n, "°")}
+			out[spell(n)], out[spell(n)+" degree"], out[spell(n)+" wedge"] = cmd, cmd, cmd
 		}
 	}
 	for kind, common := range map[string][]int{
@@ -77,25 +77,25 @@ func loftOf(c Club) int {
 	return n
 }
 
-// Resolve finds the club an order means in a bag.
-func (o Order) Resolve(bag []Club) (Club, bool) {
+// Resolve finds the club a command means in a bag.
+func (cmd Command) Resolve(bag []Club) (Club, bool) {
 	var second *Club
 	for i, c := range bag {
-		switch o.Do {
+		switch cmd.Do {
 		case SelectNamed:
-			if c.Name == o.Arg {
+			if c.Name == cmd.Arg {
 				return c, true
 			}
 		case SelectLoft:
-			if loftOf(c) == o.N {
+			if loftOf(c) == cmd.N {
 				return c, true
 			}
 		case SelectClub:
 			// "Gap wedge" means the one called that, before a "52" of the same type.
-			if c.Type == o.Arg && loftOf(c) == 0 {
+			if c.Type == cmd.Arg && loftOf(c) == 0 {
 				return c, true
 			}
-			if c.Type == o.Arg && second == nil {
+			if c.Type == cmd.Arg && second == nil {
 				second = &bag[i]
 			}
 		}
@@ -109,12 +109,12 @@ func (o Order) Resolve(bag []Club) (Club, bool) {
 // SayFor is the shortest phrase that selects this club.
 func (b *Phrasebook) SayFor(c Club, bag []Club) string {
 	best := ""
-	for _, p := range sortedKeys(b.orders) {
-		o := b.orders[p]
-		if o.Do != SelectClub && o.Do != SelectLoft && o.Do != SelectNamed {
+	for _, p := range sortedKeys(b.commands) {
+		cmd := b.commands[p]
+		if cmd.Do != SelectClub && cmd.Do != SelectLoft && cmd.Do != SelectNamed {
 			continue
 		}
-		if got, ok := o.Resolve(bag); ok && got.ID == c.ID && (best == "" || len(p) < len(best)) {
+		if got, ok := cmd.Resolve(bag); ok && got.ID == c.ID && (best == "" || len(p) < len(best)) {
 			best = p
 		}
 	}
