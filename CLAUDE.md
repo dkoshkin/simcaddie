@@ -21,9 +21,9 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Area | File | Look for |
 | --- | --- | --- |
 | State, running commands, Status page data | `app.go` | `App`, `update`, `heard`, `run`, `act`, `tick`, `State` |
-| Phrases and the Vosk grammar | `internal/phrases/phrases.go` | `New`, `builder`, `DefaultKeys`, `talk` |
+| Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
-| Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Order.Aim`, `aimYards` |
+| Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection and events | `pureplay.go`, `wsclient.go` | `onEvent`, `setReadiness`, `linkLost` |
 | Key presses | `keys.go`, `keys_windows.go` | `parseKey`, `pickGame`, `pressKey` |
 | Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
