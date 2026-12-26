@@ -1,6 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
+// Package phrases is what the app understands: the grammar for the recognizer, and what each phrase means.
 package phrases
 
 import (
