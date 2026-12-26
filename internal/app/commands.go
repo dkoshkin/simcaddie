@@ -43,10 +43,10 @@ func (a *App) add(said, label string, now time.Time) *Entry {
 	return e
 }
 
-// run carries out an order. The caller holds a.mu.
-func (a *App) run(o phrases.Order, said string, now time.Time) {
-	e := a.add(said, o.Label, now)
-	switch o.Do {
+// run carries out a command. The caller holds a.mu.
+func (a *App) run(cmd phrases.Command, said string, now time.Time) {
+	e := a.add(said, cmd.Label, now)
+	switch cmd.Do {
 	case phrases.Sleep:
 		a.paused = true
 		e.finish(true, "Say “%s, wake up” to go on.", a.cfg.Wake)
@@ -54,7 +54,7 @@ func (a *App) run(o phrases.Order, said string, now time.Time) {
 		a.paused = false
 		e.finish(true, "Ready.")
 	case phrases.PressKey:
-		a.press(o.Arg, e)
+		a.press(cmd.Arg, e)
 		return // the sound comes after the key press
 	default:
 		// TODO: Port the club and aim commands.

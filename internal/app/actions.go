@@ -60,11 +60,11 @@ func (a *App) setPaused(x *action) error {
 }
 
 func (a *App) runNamed(x *action) error {
-	o, ok := a.book.Order(x.Name)
+	cmd, ok := a.book.Command(x.Name)
 	if !ok {
 		return errors.New("no such command")
 	}
-	a.run(o, "clicked on the page", time.Now())
+	a.run(cmd, "clicked on the page", time.Now())
 	return nil
 }
 
@@ -87,7 +87,7 @@ func (a *App) setWake(x *action) error {
 	if err := a.checkPhrase(wake); err != nil {
 		return err
 	}
-	if _, taken := a.book.Order(wake); taken {
+	if _, taken := a.book.Command(wake); taken {
 		return fmt.Errorf("“%s” is already a command", wake)
 	}
 	a.cfg.Wake, a.cfg.WakeChosen = wake, true
@@ -169,7 +169,7 @@ func (a *App) checkFree(wanted []string, index int) error {
 		}
 	}
 	for _, p := range wanted {
-		if o, ok := a.book.Order(p); ok && o.Do != phrases.PressKey {
+		if cmd, ok := a.book.Command(p); ok && cmd.Do != phrases.PressKey {
 			return fmt.Errorf("“%s” is already a built-in command", p)
 		}
 	}

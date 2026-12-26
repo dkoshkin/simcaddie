@@ -99,11 +99,11 @@ func (a *App) heard(words []phrases.Word, now time.Time) {
 		}
 		return
 	}
-	order, ok := a.book.Find(rest)
+	cmd, ok := a.book.Find(rest)
 	if !ok && phrases.IsTalk(rest) {
 		return
 	}
-	if a.paused && (!ok || order.Do != phrases.Wake) {
+	if a.paused && (!ok || cmd.Do != phrases.Wake) {
 		return
 	}
 	said, sure := transcript(rest), phrases.Sureness(rest)
@@ -112,9 +112,9 @@ func (a *App) heard(words []phrases.Word, now time.Time) {
 	case !ok:
 		a.add(said, "", now).finish(false, "That is not a command I know.")
 	case sure < minConfidence:
-		a.add(said, order.Label, now).finish(false, "I was not sure enough. Say it again.")
+		a.add(said, cmd.Label, now).finish(false, "I was not sure enough. Say it again.")
 	default:
-		a.run(order, said, now)
+		a.run(cmd, said, now)
 		return
 	}
 	a.sound(false)

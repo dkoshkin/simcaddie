@@ -180,8 +180,8 @@ func TestSettings(t *testing.T) {
 	if s.Wake != "rocket" || k.Name != "Ctrl+P" || s.Sounds || s.MicCfg.Name != "USB" {
 		t.Errorf("%+v", s)
 	}
-	if o, _ := again.book.Order("show the slopes"); o.Arg != "ctrl+p" {
-		t.Errorf("%+v", o)
+	if cmd, _ := again.book.Command("show the slopes"); cmd.Arg != "ctrl+p" {
+		t.Errorf("%+v", cmd)
 	}
 }
 
@@ -196,7 +196,7 @@ func TestEditKeys(t *testing.T) {
 	if err := a.act(&action{Do: "key.delete", Index: 0}); err != nil || len(a.cfg.Keys) != count-1 {
 		t.Fatalf("%v, %+v", err, a.cfg.Keys)
 	}
-	if _, ok := a.book.Order("mulligan"); ok {
+	if _, ok := a.book.Command("mulligan"); ok {
 		t.Error("still knows a deleted command")
 	}
 	if err := a.act(&action{Do: "key.defaults"}); err != nil || a.cfg.Keys[0].Key != mulliganKey {
