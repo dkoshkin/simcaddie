@@ -39,11 +39,13 @@ func TestDownloadMatchesRelease(t *testing.T) {
 	}
 	release := read(t, "../.goreleaser.yaml")
 	const name = `'{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'`
-	if !strings.Contains(release, "name_template: &name "+name) || strings.Count(release, "- zip") != 2 {
+	if !strings.Contains(release, "name_template: &name "+name) || strings.Count(release, "- zip") != 2 ||
+		strings.Count(release, "- binary") != 1 {
 		t.Fatal("the files of a release have other names now: change the script and this test")
 	}
 	for file, want := range map[string]bool{
-		"simcaddie_v0.1.0_windows_amd64.zip": true,
+		"simcaddie_v0.1.0_windows_amd64.exe": true,
+		"simcaddie_v0.1.0_windows_amd64.zip": false,
 		"simcaddie_v0.1.0_darwin_amd64.zip":  false,
 		"simcaddie_v0.1.0_darwin_arm64.zip":  false,
 		"checksums.txt":                      false,

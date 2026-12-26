@@ -5,7 +5,7 @@ async function findDownload() {
   const res = await fetch('https://api.github.com/repos/dkoshkin/simcaddie/releases/latest');
   if (!res.ok) return;
   const release = await res.json();
-  const file = release.assets.find((a) => a.name.endsWith('_windows_amd64.zip'));
+  const file = release.assets.find((a) => a.name.endsWith('_windows_amd64.exe'));
   if (!file) return;
   $('download').href = file.browser_download_url;
   $('size').textContent = `${Math.round(file.size / 1e6)} MB`;

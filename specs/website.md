@@ -51,7 +51,7 @@ There is one: "Download for Windows". It is the same for every visitor, also on 
 
 Release files have the version in their name, so a fixed link to a file is not possible. The script asks
 `https://api.github.com/repos/dkoshkin/simcaddie/releases/latest` and finds the file whose name ends in
-`_windows_amd64.zip`. A new release needs no change to the site.
+`_windows_amd64.exe`. A new release needs no change to the site.
 
 | Case | What the button does |
 | --- | --- |
