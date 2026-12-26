@@ -1,9 +1,9 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-//go:build !windows
+//go:build !windows && !darwin
 
 package audio
 
-// PlayTone only makes a sound on Windows.
-func PlayTone(bool) {}
+// playWAV only makes a sound on Windows and Mac.
+func playWAV([]byte) error { return nil }

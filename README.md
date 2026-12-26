@@ -68,7 +68,7 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | Clubs and aim | Yes | Yes |
 | Mulligans, views and other keys | Yes | Not yet |
 | Microphone | Built in, or the web page | Built in, or the web page. The Mac stays awake while listening |
-| Sounds | Yes | Not yet |
+| Sounds | Yes | Yes |
 | Pause and Quit | Click the icon next to the clock | Click the icon in the menu bar |
 | Start at login | Click the icon next to the clock | Not yet |
 | Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |

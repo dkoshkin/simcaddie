@@ -33,7 +33,8 @@ share. Only the playing is missing on a Mac.
 | --- | --- |
 | A command is understood, also a club that waits for the next shot | The high sound |
 | Not understood after the wake word, or it cannot be done now | The low sound |
-| Pureplay refuses the command or does not answer | The high sound first, and the low one once that is known |
+| Pureplay refuses it, or does not answer an aim change | The high sound first, and the low one once that is known |
+| A club that is still waiting is dropped, as described below | No second sound. The Status page says why |
 | A key command | The high sound once the key is pressed, or the low one if it cannot be, as always on a Mac |
 | Talking without the wake word, or only the wake word | No sound |
 | Anything said while paused | No sound, except for "wake up" |
@@ -42,6 +43,9 @@ share. Only the playing is missing on a Mac.
 | Another default speaker is chosen in macOS or Windows | The next sound uses the new one |
 | The computer is muted | No sound. Commands work as before |
 | It cannot be played, such as without a speaker | It is logged, and commands work as before |
+
+A waiting club is dropped when Pureplay disconnects, when no shot is ready within a minute, when the shot is hit first,
+or when the player chooses something else.
 
 Sounds follow the Mac's normal volume, and not its alert volume. macOS asks for no permission.
 
@@ -75,6 +79,9 @@ upgrading.
 - The speaker is opened for each sound and closed after it. An open one would use power, and would not follow a change
   of speaker.
 - Closing waits until macOS no longer uses the memory of the sound.
+- macOS takes about 10 ms to say that a sound is running. It has only ended when it was running before.
+- A club that is not in the bag played the low sound twice at once, on every system. It is played once now, which sounds
+  the same.
 
 ## Acceptance criteria
 
@@ -84,7 +91,8 @@ upgrading.
 - AC2: Given sounds are turned off on the page, when a command works or fails, then nothing is played, also after a
   restart. Once they are turned on again, the next command plays one. (test: TestSoundsSetting)
 - AC3: Given the two sounds, then they differ, are 0.16 seconds long, and start and end quietly so that they do not
-  click. Windows gets the same bytes as before. (test: TestTones)
+  click. Windows gets the same bytes as before. (test: TestTones. The bytes were compared once, while
+  building)
 - AC4: Given a command that is understood or not, then the shared `PlayTone` plays the high or the low sound, and logs it
   when that fails. (test: TestPlayTone, on every system)
 - AC5: Given a speaker that is slow to open, when a sound is played, then `PlayTone` does not wait for it.

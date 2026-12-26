@@ -20,6 +20,7 @@ import (
 const (
 	systemObject   = 1     // Core Audio's own object
 	formatFloat    = 1 | 8 // kAudioFormatFlagIsFloat and IsPacked
+	formatInt      = 4 | 8 // kAudioFormatFlagIsSignedInteger and IsPacked
 	utf8           = 0x08000100
 	assertionOn    = 255
 	queueBuffers   = 8
@@ -28,16 +29,18 @@ const (
 
 // Core Audio names its properties with four letters.
 var (
-	propDevices      = fourCC("dev#")
-	propDefaultInput = fourCC("dIn ")
-	propStreams      = fourCC("stm#")
-	propName         = fourCC("lnam")
-	propUID          = fourCC("uid ")
-	propHidden       = fourCC("hidn")
-	propQueueDevice  = fourCC("aqcd")
-	scopeGlobal      = fourCC("glob")
-	scopeInput       = fourCC("inpt")
-	formatPCM        = fourCC("lpcm")
+	propDevices       = fourCC("dev#")
+	propDefaultInput  = fourCC("dIn ")
+	propDefaultOutput = fourCC("dOut")
+	propStreams       = fourCC("stm#")
+	propName          = fourCC("lnam")
+	propUID           = fourCC("uid ")
+	propHidden        = fourCC("hidn")
+	propQueueDevice   = fourCC("aqcd")
+	propQueueRunning  = fourCC("aqrn")
+	scopeGlobal       = fourCC("glob")
+	scopeInput        = fourCC("inpt")
+	formatPCM         = fourCC("lpcm")
 )
 
 func fourCC(s string) uint32 {
@@ -55,9 +58,9 @@ type streamFormat struct {
 
 // queueBuffer is the start of Apple's AudioQueueBuffer.
 type queueBuffer struct {
-	capacity uint32
-	data     *float32
-	size     uint32
+	_    uint32 // the capacity
+	data unsafe.Pointer
+	size uint32
 }
 
 // These fail to compile if Go lays the structs out differently from Apple.
@@ -72,9 +75,11 @@ type realMac struct {
 	property     func(object uint32, a *propertyAddress, _ uint32, _ uintptr, size *uint32, out unsafe.Pointer) int32
 
 	queueNew     func(f *streamFormat, callback, user, loop, mode uintptr, flags uint32, queue *uintptr) int32
+	queueNewOut  func(f *streamFormat, callback, user, loop, mode uintptr, flags uint32, queue *uintptr) int32
+	queueGet     func(queue uintptr, property uint32, value unsafe.Pointer, size *uint32) int32
 	queueSet     func(queue uintptr, property uint32, value unsafe.Pointer, size uint32) int32
-	queueBuffer  func(queue uintptr, size uint32, buffer *uintptr) int32
-	queueEnqueue func(queue, buffer uintptr, _ uint32, _ uintptr) int32
+	queueBuffer  func(queue uintptr, size uint32, buffer **queueBuffer) int32
+	queueEnqueue func(queue uintptr, buffer *queueBuffer, _ uint32, _ uintptr) int32
 	queueStart   func(queue, when uintptr) int32
 	queueStop    func(queue uintptr, now bool) int32
 	queueDispose func(queue uintptr, now bool) int32
@@ -87,6 +92,7 @@ type realMac struct {
 	release    func(object uintptr)
 
 	callback uintptr
+	played   uintptr // the callback for a sound, which has nothing to do
 	askOnce  sync.Once
 
 	mu     sync.Mutex
@@ -96,7 +102,7 @@ type realMac struct {
 
 var apple = sync.OnceValues(loadMac)
 
-func loadMac() (macOS, error) {
+func loadMac() (*realMac, error) {
 	m := &realMac{hear: map[uintptr]func([]float32){}}
 	for name, funcs := range map[string]map[string]any{
 		"CoreFoundation": {
@@ -106,7 +112,8 @@ func loadMac() (macOS, error) {
 			"AudioObjectGetPropertyDataSize": &m.propertySize, "AudioObjectGetPropertyData": &m.property,
 		},
 		"AudioToolbox": {
-			"AudioQueueNewInput": &m.queueNew, "AudioQueueSetProperty": &m.queueSet,
+			"AudioQueueNewInput": &m.queueNew, "AudioQueueNewOutput": &m.queueNewOut,
+			"AudioQueueGetProperty": &m.queueGet, "AudioQueueSetProperty": &m.queueSet,
 			"AudioQueueAllocateBuffer": &m.queueBuffer, "AudioQueueEnqueueBuffer": &m.queueEnqueue,
 			"AudioQueueStart": &m.queueStart, "AudioQueueStop": &m.queueStop, "AudioQueueDispose": &m.queueDispose,
 		},
@@ -138,10 +145,11 @@ func loadMac() (macOS, error) {
 			return // closing
 		}
 		if n := b.size / 4; n > 0 {
-			hear(unsafe.Slice(b.data, n))
+			hear(unsafe.Slice((*float32)(b.data), n))
 		}
-		m.queueEnqueue(queue, uintptr(unsafe.Pointer(b)), 0, 0)
+		m.queueEnqueue(queue, b, 0, 0)
 	})
+	m.played = purego.NewCallback(func(_, _, _ uintptr) {})
 	return m, nil
 }
 
@@ -276,7 +284,7 @@ func (m *realMac) start(queue *uintptr, id uintptr, uid string) int32 {
 		return code
 	}
 	for range queueBuffers {
-		var buffer uintptr
+		var buffer *queueBuffer
 		if code := m.queueBuffer(*queue, samplesPerRead*4, &buffer); code != 0 {
 			return code
 		}
@@ -300,4 +308,54 @@ func (m *realMac) keepAwake() (letGo func()) {
 		return func() {}
 	}
 	return func() { m.assertionFree(id) }
+}
+
+// play starts a sound on the speaker that is the default now.
+func (m *realMac) play(wav []byte) (playing func() bool, shut func(), err error) {
+	var queue uintptr
+	shut = func() {
+		if queue != 0 {
+			m.queueDispose(queue, true) // waits until macOS is done with it, and frees the buffer
+		}
+	}
+	if code := m.startTone(&queue, wav[wavHeader:]); code != 0 {
+		shut()
+		return nil, nil, fmt.Errorf("the Mac could not play it (%d)", code)
+	}
+	started := false // macOS takes a moment to say that it is running
+	playing = func() bool {
+		var running uint32
+		size := uint32(unsafe.Sizeof(running))
+		if m.queueGet(queue, propQueueRunning, unsafe.Pointer(&running), &size) != 0 {
+			return false
+		}
+		ended := started && running == 0
+		started = started || running != 0
+		return !ended
+	}
+	return playing, shut, nil
+}
+
+// startTone gives Apple's error code, or 0. The samples are copied.
+func (m *realMac) startTone(queue *uintptr, samples []byte) int32 {
+	format := streamFormat{
+		sampleRate: toneRate, formatID: formatPCM, flags: formatInt, bytesPerPacket: 2, framesPerPacket: 1,
+		bytesPerFrame: 2, channelsPerFrame: 1, bitsPerChannel: 16,
+	}
+	if code := m.queueNewOut(&format, m.played, 0, 0, 0, 0, queue); code != 0 {
+		return code
+	}
+	var buffer *queueBuffer
+	if code := m.queueBuffer(*queue, uint32(len(samples)), &buffer); code != 0 {
+		return code
+	}
+	copy(unsafe.Slice((*byte)(buffer.data), len(samples)), samples)
+	buffer.size = uint32(len(samples))
+	if code := m.queueEnqueue(*queue, buffer, 0, 0); code != 0 {
+		return code
+	}
+	if code := m.queueStart(*queue, 0); code != 0 {
+		return code
+	}
+	return m.queueStop(*queue, false) // once all of it is played
 }

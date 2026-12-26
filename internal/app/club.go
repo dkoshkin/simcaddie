@@ -28,11 +28,13 @@ type want struct {
 	done    bool
 }
 
-// wantClub asks for a club now, or as soon as the next shot is ready.
+// wantClub asks for a club now, or as soon as the next shot is ready. When it fails, it has played the
+// sound for that.
 func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
 	a.dropWant("Replaced by your next command.")
 	if problem := a.linkProblem(); problem != "" {
 		e.finish(false, "%s", problem)
+		a.sound(false)
 		return
 	}
 	e.Result = "Waiting for your shot to be ready."
