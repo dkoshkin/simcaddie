@@ -8,15 +8,6 @@ import (
 	"math"
 )
 
-// Pureplay turns the aim by an angle, but golfers think in yards at the target, so amounts
-// are yards or feet sideways at the distance being aimed at.
-const (
-	aimNormal = 15 // feet, for "aim left"
-	aimLittle = 6  // feet, for "aim a little left"
-	aimScaled = "scaled"
-	aimFeet   = "feet" // asked for in feet, so answered in feet
-)
-
 // Aim works out the angle for a command, and the yards it comes to.
 func (cmd Command) Aim(distance float64) (degrees, sideways float64) {
 	sideways = math.Abs(float64(cmd.FeetRight)) / 3

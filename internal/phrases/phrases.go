@@ -6,25 +6,8 @@ package phrases
 import (
 	"encoding/json"
 	"fmt"
-	"regexp"
 	"slices"
 	"strings"
-)
-
-// Action is what a command does.
-type Action string
-
-// The actions a phrase can ask for.
-const (
-	SelectClub  Action = "club"  // Arg is a club type
-	SelectLoft  Action = "loft"  // uses Loft
-	SelectNamed Action = "named" // Arg is a club's name in the bag
-	SuggestClub Action = "suggest"
-	NudgeAim    Action = "aim" // uses FeetRight
-	ResetAim    Action = "aimReset"
-	PressKey    Action = "key" // Arg is the key
-	Sleep       Action = "sleep"
-	Wake        Action = "wake"
 )
 
 // Command is what a phrase asks the app to do.
@@ -60,12 +43,6 @@ func DefaultKeys() []KeyCommand {
 	}
 }
 
-var (
-	ones = strings.Fields("zero one two three four five six seven eight nine ten eleven twelve thirteen fourteen " +
-		"fifteen sixteen seventeen eighteen nineteen")
-	tens = strings.Fields("- - twenty thirty forty fifty sixty")
-)
-
 func spell(n int) string {
 	if n < 20 {
 		return ones[n]
@@ -74,23 +51,6 @@ func spell(n int) string {
 		return tens[n/10]
 	}
 	return tens[n/10] + " " + ones[n%10]
-}
-
-// Politeness people put in front of a command. The recognizer gets only these:
-// with none it does not follow "give me the seven iron", and with many it mixes up more
-// commands in an echoey room.
-var clubLeads = []string{"give me the", "switch to", "use", "using"}
-
-const (
-	viewLead = "show me the"
-	takeLead = "take a"
-)
-
-// talk is how ordinary sentences start after "hey". Without these to choose from, the
-// recognizer hears "hey, did you see that seven iron" as "hey, using seven iron".
-var talk = []string{
-	"did you see that", "did you", "do you want to", "are you", "you should", "nice", "that was", "what", "how",
-	"can you", "look at that",
 }
 
 // Phrasebook is everything the app understands, for one wake word and set of bags.
@@ -237,8 +197,6 @@ func allKnown(phrase string, known func(string) bool) bool {
 	words := strings.Fields(phrase)
 	return len(words) > 0 && !slices.ContainsFunc(words, func(w string) bool { return !known(w) })
 }
-
-var notWord = regexp.MustCompile(`[^a-z0-9']+`)
 
 // Clean turns typed text into the lower-case words the recognizer uses.
 func Clean(s string) string {

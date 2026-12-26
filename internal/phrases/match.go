@@ -8,11 +8,6 @@ import (
 	"strings"
 )
 
-const (
-	unknown = "[unk]" // what the recognizer returns for a word outside the grammar
-	minWake = 0.6     // short wake words are easily imagined in other talk
-)
-
 // Word is one recognized word. Confidence goes from 0 to 1.
 type Word struct {
 	Text  string  `json:"word"`
@@ -40,9 +35,6 @@ func IsTalk(words []Word) bool {
 	}
 	return false
 }
-
-// leads are what is left of those, and of others it may hear, without the small words.
-var leads = []string{"give", "show", "take", "switch to", "use", "using", "do", "to"}
 
 // AfterWake returns what follows the last wake word, and whether there was one.
 func (b *Phrasebook) AfterWake(words []Word) ([]Word, bool) {

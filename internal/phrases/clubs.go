@@ -5,7 +5,6 @@ package phrases
 
 import (
 	"fmt"
-	"regexp"
 	"strconv"
 	"strings"
 )
@@ -65,8 +64,6 @@ func clubPhrases(bag []Club) map[string]Command {
 	}
 	return out
 }
-
-var number = regexp.MustCompile(`\d+`)
 
 // loftOf is the loft in a wedge's name, or 0.
 func loftOf(c Club) int {
