@@ -1,1 +1,40 @@
 # Changelog
+
+## 0.1.0 (2026-12-26)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Exciting New Features 🎉
+* feat: add phrases and aim by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/6
+* feat: add settings and key parsing by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/7
+* feat: add the Pureplay client by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/8
+* feat: add voice commands, settings and status by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/9
+* feat: add club and aim commands by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/10
+* feat: add speech recognition by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/11
+* feat: add the web page and start the app by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/12
+* feat: add the Windows microphone, key presses and tones by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/13
+* feat: add the tray icon and start with Windows by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/14
+* feat: connect to Pureplay on another computer by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/19
+* feat: add a Mac app with a menu bar icon by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/21
+* feat: listen with the Mac's own microphone by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/22
+* feat: play sounds on Mac by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/25
+### Fixes 🔧
+* fix: keep the typed wake word until it is saved by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/20
+* fix: open the menu with either button on the icon by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/24
+* fix: draw the icon as a golf flag by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/26
+### Other Changes
+* build: set up the repository for simcaddie by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/2
+* build: add flite to devbox by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/4
+* ai: add Claude instructions and a feature spec skill by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/5
+* test: add e2e tests that run the whole app by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/16
+* build: initial support for MacOS by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/18
+* ai: move the specs to specs/ by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/23
+
+## New Contributors
+* @dependabot[bot] made their first contribution in https://github.com/dkoshkin/simcaddie/pull/1
+* @dkoshkin made their first contribution in https://github.com/dkoshkin/simcaddie/pull/2
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/commits/v0.1.0
+
+## Changelog
