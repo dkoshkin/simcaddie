@@ -19,6 +19,7 @@ import (
 const (
 	sayMulligan, mulliganKey = "jupiter mulligan", "ctrl+m"
 	doWake, doCarry          = "wake", "carry"
+	doPureplay               = "pureplay"
 	driver, sevenIron        = "Driver", "7 Iron"
 )
 

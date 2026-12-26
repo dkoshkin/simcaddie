@@ -43,6 +43,7 @@ var actions = map[string]func(*App, *action) error{
 	"key.delete":   (*App).deleteKey,
 	"key.defaults": (*App).restoreKeys,
 	"connect":      (*App).connect,
+	"pureplay":     (*App).setPureplay,
 }
 
 // act returns an error the page can show next to what was changed.

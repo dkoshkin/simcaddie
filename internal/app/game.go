@@ -5,6 +5,7 @@ package app
 
 import (
 	"fmt"
+	"net"
 	"slices"
 	"time"
 
@@ -20,7 +21,7 @@ const (
 	linkConnected = "connected"
 )
 
-const replyWithin = 5 * time.Second // before giving up on an answer; Pureplay is on this PC
+const replyWithin = 5 * time.Second // before giving up on an answer
 
 // pendingReply is a command that Pureplay has not answered yet.
 type pendingReply struct {
@@ -39,42 +40,55 @@ type game struct {
 	blockers []string
 }
 
-// gameHandler applies what the Pureplay client reports.
-type gameHandler struct{ *App }
-
-func (a gameHandler) Approving() {
-	a.update(func() { a.game.link = linkApprove })
+// gameHandler applies what the Pureplay client for one address reports.
+type gameHandler struct {
+	*App
+	addr string
 }
 
-func (a gameHandler) Connected(token string, control bool) {
-	a.update(func() {
-		a.game.link, a.game.control = linkConnected, control
-		if a.cfg.Token != token {
-			a.cfg.Token = token
-			a.save()
+// update runs f, unless the app has moved on to another address since.
+func (h *gameHandler) update(f func()) {
+	h.mu.Lock()
+	defer h.mu.Unlock()
+	if h.handler == h {
+		f()
+		h.changed()
+	}
+}
+
+func (h *gameHandler) Approving() {
+	h.update(func() { h.game.link = linkApprove })
+}
+
+func (h *gameHandler) Connected(token string, control bool) {
+	h.update(func() {
+		h.game.link, h.game.control = linkConnected, control
+		if h.cfg.TokenFor(h.addr) != token {
+			h.cfg.SetToken(h.addr, token)
+			h.save()
 		}
 	})
 }
 
-func (a gameHandler) Event(e pureplay.Event) {
-	a.update(func() { a.onEvent(e) })
+func (h *gameHandler) Event(e pureplay.Event) {
+	h.update(func() { h.onEvent(e) })
 }
 
-func (a gameHandler) Reply(id string, r pureplay.Reply) {
-	a.update(func() { a.reply(id, &r) })
+func (h *gameHandler) Reply(id string, r pureplay.Reply) {
+	h.update(func() { h.reply(id, &r) })
 }
 
-func (a gameHandler) Disconnected(why pureplay.Disconnect) {
-	a.update(func() {
+func (h *gameHandler) Disconnected(why pureplay.Disconnect) {
+	h.update(func() {
 		if why.TokenRevoked {
-			a.cfg.Token = ""
-			a.save()
+			h.cfg.SetToken(h.addr, "")
+			h.save()
 		}
-		a.game = game{link: linkSearching}
+		h.game = game{link: linkSearching}
 		if why.Refused {
-			a.game.link = linkRefused
+			h.game.link = linkRefused
 		}
-		a.linkLost()
+		h.linkLost()
 	})
 }
 
@@ -222,6 +236,9 @@ func (a *App) linkStatus() status {
 		s.Text = "Not approved"
 	default:
 		s.Text = "Not connected"
+		if host, _, err := net.SplitHostPort(a.handler.addr); err != nil || !isLoopback(host) {
+			s.Text += " to " + pureplay.ShortAddress(a.handler.addr)
+		}
 	}
 	return s
 }

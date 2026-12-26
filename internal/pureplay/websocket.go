@@ -51,6 +51,7 @@ func wsDial(ctx context.Context, addr, protocol string) (*wsConn, error) {
 	if err != nil {
 		return nil, err
 	}
+	defer context.AfterFunc(ctx, func() { _ = conn.Close() })() // or the handshake would go on after ctx is done
 	raw := make([]byte, 16)
 	rand.Read(raw)
 	key := base64.StdEncoding.EncodeToString(raw)

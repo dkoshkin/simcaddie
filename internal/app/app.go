@@ -6,6 +6,7 @@ package app
 
 import (
 	"context"
+	"fmt"
 	"log"
 	"sync"
 	"time"
@@ -23,8 +24,8 @@ const (
 // Options are the parts that depend on the PC.
 type Options struct {
 	SettingsPath string
-	Version      string // of this app
-	PureplayAddr string
+	Version      string     // of this app
+	PureplayAddr string     // instead of the one in the settings, or ""
 	CacheDir     string     // where the speech engine is unpacked
 	Mic          Microphone // nil when only the web page can read one
 	Press        func(key string) error
@@ -39,9 +40,11 @@ type App struct {
 	cfg    config.Config
 	game   game
 	client *pureplay.Client
-	book   *phrases.Phrasebook
-	known  func(string) bool // whether the model has a word; nil until it is loaded
-	paused bool
+	// handler is what the client reports to. It is replaced along with the client.
+	handler *gameHandler
+	book    *phrases.Phrasebook
+	known   func(string) bool // whether the model has a word; nil until it is loaded
+	paused  bool
 
 	want      *want
 	pending   map[string]pendingReply // by command id
@@ -62,6 +65,7 @@ type App struct {
 	audioIn     chan audioChunk
 	newBook     chan struct{}
 	micChanged  chan struct{} // the chosen microphone changed
+	gameChanged chan struct{} // the client was replaced
 	watchers    chan struct{} // closed and replaced on every change
 }
 
@@ -71,19 +75,29 @@ func New(opts *Options) (*App, error) {
 	if err != nil {
 		return nil, err
 	}
+	addr, err := pureplay.Address(cfg.Pureplay)
+	if err != nil {
+		log.Printf("settings: %v", err)
+		addr = cfg.Pureplay // it cannot connect, and the page shows why
+	}
+	if opts.PureplayAddr != "" {
+		if addr, err = pureplay.Address(opts.PureplayAddr); err != nil {
+			return nil, fmt.Errorf("-pureplay: %w", err)
+		}
+	}
 	a := &App{
 		opts: *opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
 		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
-		micChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
+		micChanged: make(chan struct{}, 1), gameChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
 	}
-	a.client = pureplay.NewClient(opts.PureplayAddr, opts.Version, cfg.Token, gameHandler{a})
+	a.useGame(addr)
 	a.rebuild()
 	return a, nil
 }
 
 // Run connects to Pureplay and listens, until ctx is done.
 func (a *App) Run(ctx context.Context) {
-	go a.client.Run(ctx)
+	go a.runGame(ctx)
 	go a.runMic(ctx)
 	go a.runSpeech(ctx)
 	ticker := time.NewTicker(tickEvery)

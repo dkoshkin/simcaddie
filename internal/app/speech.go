@@ -59,6 +59,7 @@ func (a *App) runSpeech(ctx context.Context) {
 			from = chunk
 		}
 		if words := rec.Push(chunk.samples); len(words) > 0 {
+			//nolint:contextcheck // A key press goes on by itself, with its own time limit.
 			a.update(func() { a.heard(words, time.Now()) })
 		}
 	}

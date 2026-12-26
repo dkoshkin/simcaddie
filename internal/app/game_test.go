@@ -17,16 +17,45 @@ import (
 
 func play(t *testing.T) (*App, *pureplaytest.Game) {
 	t.Helper()
-	g := pureplaytest.New()
-	server := httptest.NewServer(g)
+	g, addr := serveGame(t)
 	a, _ := newTestApp(t)
-	a.client = pureplay.NewClient(strings.TrimPrefix(server.URL, "http://"), "test", "", gameHandler{a})
-	ctx, stop := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { a.client.Run(ctx); close(done) }()
-	t.Cleanup(func() { stop(); <-done; server.Close() })
-	until(t, "connected", func() bool { return a.view().Pureplay.Link == linkConnected })
+	setAddress(t, a, addr)
+	runGame(t, a)
+	connected(t, a)
 	return a, g
+}
+
+// serveGame starts a fake game and gives its address.
+func serveGame(t *testing.T) (g *pureplaytest.Game, addr string) {
+	t.Helper()
+	g = pureplaytest.New()
+	server := httptest.NewServer(g)
+	t.Cleanup(func() { g.Disconnect(); server.Close() })
+	return g, server.Listener.Addr().String()
+}
+
+// setAddress is the player saving an address on the page.
+func setAddress(t *testing.T, a *App, addr string) {
+	t.Helper()
+	if err := a.act(&action{Do: doPureplay, Name: addr}); err != nil {
+		t.Fatal(err)
+	}
+}
+
+// runGame keeps the app connected until the test ends, or until stop is called.
+func runGame(t *testing.T, a *App) (stop func()) {
+	t.Helper()
+	ctx, cancel := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { a.runGame(ctx); close(done) }()
+	stop = func() { cancel(); <-done }
+	t.Cleanup(stop)
+	return stop
+}
+
+func connected(t *testing.T, a *App) {
+	t.Helper()
+	until(t, "connected", func() bool { return a.view().Pureplay.Link == linkConnected })
 }
 
 // ready waits until Pureplay accepts commands.
@@ -227,7 +256,7 @@ func TestNewCommandReplacesAWaitingOne(t *testing.T) {
 
 func TestReadOnly(t *testing.T) {
 	a, _ := newTestApp(t)
-	h := gameHandler{a}
+	h := a.handler
 	h.Connected("token", false)
 	for _, said := range []string{"jupiter seven iron", "jupiter aim left"} {
 		a.say(said)
@@ -243,7 +272,7 @@ func TestReadOnly(t *testing.T) {
 // TestApproval goes through what the page has to tell the player to do.
 func TestApproval(t *testing.T) {
 	a, _ := newTestApp(t)
-	h := gameHandler{a}
+	h := a.handler
 	is := func(link string) {
 		t.Helper()
 		if got := a.view().Pureplay.Link; got != link {

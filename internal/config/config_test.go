@@ -10,6 +10,7 @@ import (
 	"testing"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
 func TestDefaultWakeWord(t *testing.T) {
@@ -100,6 +101,9 @@ func TestOldSettings(t *testing.T) {
 	}
 	if !reflect.DeepEqual(got, want) {
 		t.Errorf("got %+v, want %+v", got, want)
+	}
+	if token := got.TokenFor(pureplay.DefaultAddr); token != "PPA-1" {
+		t.Errorf("would ask for approval again: %q", token)
 	}
 	if err := got.Save(path); err != nil {
 		t.Fatal(err)
