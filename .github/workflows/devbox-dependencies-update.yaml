@@ -68,8 +68,8 @@ jobs:
           git config gpg.format ssh
           git config user.signingkey "${HOME}/.ssh/signing_key"
 
-          git config user.name "${{ secrets.GIT_USER_NAME }}"
-          git config user.email "${{ secrets.GIT_USER_EMAIL }}"
+          git config user.name "${{ vars.GIT_USER_NAME }}"
+          git config user.email "${{ vars.GIT_USER_EMAIL }}"
 
       - name: Commit changes
         if: steps.changes.outputs.changed == 'true'
