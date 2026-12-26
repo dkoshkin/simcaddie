@@ -95,6 +95,7 @@
     <div class="buttons">
       <select id="mic"></select>
       <button id="browserMic" hidden></button>
+      <button id="testMic" hidden></button>
     </div>
     <div id="meter" role="img" aria-label="Microphone level"></div>
     <p id="micHelp"></p>
@@ -123,6 +124,12 @@
   <section>
     <h2>Sounds</h2>
     <label class="check"><input type="checkbox" id="sounds"> <span>Play a short sound when a command is understood, and a lower one when it is not</span></label>
+  </section>
+  <section id="startupSection" hidden>
+    <h2>Startup</h2>
+    <label class="check"><input type="checkbox" id="startup"> <span>Start with Windows</span></label>
+    <p id="startupError" class="bad" role="alert" hidden></p>
+    <p>SimCaddie then waits next to the clock, with the microphone off, until Pureplay connects.</p>
   </section>
 </main>
 <script type="module" src="app.js"></script>

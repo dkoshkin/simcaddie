@@ -17,12 +17,12 @@ func (a *App) TrayStatus() (tip string, icon desktop.Icon) {
 		return a.speechProblem, desktop.Problem
 	case a.paused:
 		return "Paused", desktop.Idle
-	case !mic.OK && mic.Text != micStarting:
+	case !mic.OK && mic.Text != micStarting && !a.waitsForPureplay():
 		return "Microphone: " + mic.Text, desktop.Problem
 	case a.game.link == linkApprove || a.game.link == linkRefused:
 		return "Pureplay: " + a.linkStatus().Text, desktop.Problem
 	case a.game.link != linkConnected:
-		return "Waiting for Pureplay", desktop.Idle
+		return micWaiting, desktop.Idle
 	}
 	return "Say “" + a.cfg.Wake + "”, then a command", desktop.Good
 }

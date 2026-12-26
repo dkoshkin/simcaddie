@@ -36,7 +36,7 @@ Nothing new. No phrases are added.
 | `-background` | The web page does not open. The icon does appear |
 | The menu bar cannot be used, such as over SSH | It is logged, and SimCaddie runs without the icon |
 
-The menu is the same as on Windows, from the same code. Only Windows adds "Start with Windows", after Pause:
+The menu is the same as on Windows, from the same code:
 
 - The status in gray, such as "Waiting for Pureplay"
 - Open status

@@ -36,7 +36,8 @@ microphone". The level bars, the last 15 seconds and the silence warning work as
 
 | Case | What happens |
 | --- | --- |
-| First start | Listening starts right away, so macOS asks to allow the microphone for SimCaddie |
+| Pureplay not connected | The microphone is closed. See [Start with Windows](start-with-windows.md) |
+| First connection or microphone test | Listening starts, so macOS asks to allow the microphone for SimCaddie |
 | Not answered yet | The status says "Allow the microphone when macOS asks". Listening starts once it is allowed |
 | Refused, or blocked by a policy | The status says to allow it, as below |
 | Allowed later | SimCaddie tries every 3 seconds, as now. macOS may want SimCaddie to be restarted first |
@@ -89,7 +90,7 @@ records. If macOS does not ask, or stops the program, stop and revisit this spec
 
 ## Acceptance criteria
 
-- AC1: Given a Mac `config.json` from before this change, when SimCaddie starts, then the default microphone is opened
+- AC1: Given a Mac `config.json` from before this change, when Pureplay connects, then the default microphone is opened
   without the web page. (tests: TestOldSettingsUseNativeMic, TestHasMicrophone)
 - AC2: Given a list of microphones, when one is looked up by name, then that one is used, an empty name gives the
   default, and a missing one gives "... is unplugged". (test: TestFindMic)
@@ -120,8 +121,8 @@ The README's "Differences between Windows and Mac" table and the first-start ste
 
 On the Mac, with the release binary:
 
-- Open SimCaddie from Finder for the first time. macOS asks for the microphone for SimCaddie, and after allowing
-  it the bars move.
+- Open SimCaddie from Finder for the first time, and connect to Pureplay. macOS asks for the microphone
+  for SimCaddie, and after allowing it the bars move.
 - Close the web page, say "hey, use driver" from where you stand, and check that the club changes.
 - Refuse the permission (`tccutil reset Microphone com.dimitrikoshkin.simcaddie` asks again). The status says what to
   do, and allowing it in System Settings works. Note whether SimCaddie has to be restarted.

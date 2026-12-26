@@ -107,6 +107,7 @@ func serve(ctx context.Context, s *settings) error {
 		Press:        keys.Press,
 		Tone:         audio.PlayTone,
 		Mic:          microphone(),
+		Startup:      startup(),
 	})
 	if err != nil {
 		return errors.Join(err, listener.Close())

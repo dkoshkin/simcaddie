@@ -43,7 +43,7 @@ const usesBrowserMic = () => state.micChoice.browser || !state.nativeMic;
 
 /** One line for the most important thing that needs doing. */
 function renderAlert() {
-  const micOff = !state.mic.ok && state.mic.text !== 'Starting';
+  const micOff = !state.mic.ok && !state.micWaiting && state.mic.text !== 'Starting';
   const link = state.pureplay.link;
   const toSettings = ['Settings', () => { location.hash = '/settings'; }];
   const [text, label, go] =
@@ -70,10 +70,11 @@ function renderStatus() {
   const wake = cap(state.wake);
   const last = state.history[0];
   const [kind, lead, big, line] =
-    state.paused ? ['paused', 'Not listening', 'Paused', `Say “${wake}, wake up”, or select Resume.`] :
+    state.paused ? ['paused', 'Not listening', 'Paused', state.micWaiting || state.micTest ? 'Select Resume to go on.' : `Say “${wake}, wake up”, or select Resume.`] :
     !state.speech.ok && !state.speech.text ? ['none', 'One moment', 'Starting', 'Loading speech recognition.'] :
     state.followUp ? ['none', 'Go on', `${wake}…`, 'Say a command, such as “driver”.'] :
     last ? [last.state, last.said === 'clicked on the page' ? 'You chose' : `I heard “${last.said}”`, last.label || 'Sorry?', last.result] :
+    state.micWaiting || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'You can say commands once Pureplay is connected.'] :
     ['none', 'Say', `${wake}, use driver`, 'Or “mulligan”, “heat map”, “aim left”. The Commands page has them all.'];
   $('status').dataset.kind = kind;
   set($('lead'), lead);
@@ -83,7 +84,7 @@ function renderStatus() {
   const longest = Math.max(...big.split(' ').map((w) => w.length));
   $('big').style.setProperty('--size', `${Math.min(21, 150 / longest, big.length > 9 ? 13 : 21)}vw`);
   set($('micText'), state.mic.text);
-  $('micText').className = state.mic.ok ? '' : 'bad';
+  $('micText').className = state.mic.ok || state.micWaiting ? '' : 'bad';
   set($('gameText'), state.pureplay.text);
   $('gameText').className = state.pureplay.ok ? '' : 'bad';
   set($('playerText'), state.player ? `${state.player}${state.club ? `, ${state.club}` : ''}` : 'Nobody yet');
@@ -231,7 +232,13 @@ function renderSettings() {
   }
   $('browserMic').hidden = !usesBrowserMic();
   set($('browserMic'), mic.isLive() ? 'Stop listening' : 'Start listening');
-  set($('micHelp'), usesBrowserMic() ? 'Keep this page open while you play. In the background, the microphone stops with the page.' : 'Runs in the background. The bars should move when you speak.');
+  $('testMic').hidden = usesBrowserMic() || state.pureplay.link === 'connected';
+  set($('testMic'), state.micTest ? 'Stop test' : 'Test microphone');
+  set($('micHelp'),
+    usesBrowserMic() ? 'Keep this page open while you play. In the background, the microphone stops with the page.' :
+    state.micTest ? 'The bars should move when you speak. Commands are ignored during the test, which ends by itself after 30 seconds.' :
+    state.micWaiting ? 'The microphone is off until Pureplay connects. Test it to see whether the bars move when you speak.' :
+    'Runs in the background while Pureplay is connected. The bars should move when you speak.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
   if (!wakeTyped) $('wake').value = cap(state.wake);
   const { addr, fixed } = state.pureplayChoice;
@@ -257,6 +264,7 @@ $('browserMic').onclick = () => {
   mic.stop();
   render();
 };
+$('testMic').onclick = () => act('mic.test', { on: !state.micTest });
 $('wakeForm').onsubmit = async (e) => {
   e.preventDefault();
   const name = $('wake').value;
@@ -276,6 +284,28 @@ $('pureplayForm').onsubmit = async (e) => {
 };
 $('pureplay').oninput = () => { addressTyped = true; };
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
+
+async function loadStartup() {
+  const { supported, on, problem } = await (await fetch('/api/startup')).json();
+  $('startupSection').hidden = !supported;
+  $('startup').checked = on;
+  return problem;
+}
+const openStartup = async () => showError('startupError', await loadStartup());
+$('startup').onchange = async () => {
+  const box = $('startup');
+  box.disabled = true;
+  let problem = 'SimCaddie is not running.';
+  try {
+    const res = await fetch('/api/startup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: box.checked }) });
+    problem = res.ok ? '' : (await res.text()).trim();
+    problem = await loadStartup() || problem;
+  } catch {
+    box.checked = !box.checked;
+  }
+  box.disabled = false;
+  showError('startupError', problem);
+};
 
 async function startBrowserMic() {
   micError = '';
@@ -299,6 +329,7 @@ async function startBrowserMic() {
 const events = new EventSource('/api/events');
 events.onmessage = ({ data }) => { state = JSON.parse(data); online = true; render(); };
 events.onerror = () => { online = false; render(); };
-addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') loadMics(); render(); });
+addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') { loadMics(); openStartup(); } render(); });
 navigator.mediaDevices?.addEventListener('devicechange', loadMics);
 loadMics();
+openStartup();

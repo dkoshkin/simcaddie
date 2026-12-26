@@ -15,6 +15,7 @@ import (
 const (
 	silentAfter = 2 * time.Second // of pure zeros, before saying that the microphone is silent
 	micStarting = "Starting"      // the page looks for this text
+	micWaiting  = "Waiting for Pureplay"
 )
 
 type status struct {
@@ -55,6 +56,8 @@ type State struct {
 	Club        string       `json:"club"` // what Pureplay is on now
 	Player      string       `json:"player"`
 	Mic         status       `json:"mic"`
+	MicWaiting  bool         `json:"micWaiting"` // closed until Pureplay connects, which is not a problem
+	MicTest     bool         `json:"micTest"`
 	MicCfg      config.Mic   `json:"micChoice"`
 	Native      bool         `json:"nativeMic"`
 	Level       int          `json:"level"`
@@ -72,7 +75,8 @@ type State struct {
 func (a *App) state() *State {
 	s := &State{
 		Wake: a.cfg.Wake, Paused: a.paused, FollowUp: !a.followBy.IsZero(), History: []Entry{},
-		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.Mic != nil, Level: a.level, Pureplay: a.linkStatus(),
+		Mic: a.micStatus(), MicWaiting: a.waitsForPureplay(), MicTest: !a.testUntil.IsZero(), MicCfg: a.cfg.Mic,
+		Native: a.opts.Mic != nil, Level: a.level, Pureplay: a.linkStatus(),
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
 	}
@@ -104,8 +108,13 @@ func (a *App) state() *State {
 	return s
 }
 
+// waitsForPureplay is whether the PC's own microphone is closed until Pureplay connects.
+func (a *App) waitsForPureplay() bool { return a.usesOwnMic() && !a.micOn }
+
 func (a *App) micStatus() status {
 	switch {
+	case a.waitsForPureplay():
+		return status{Text: micWaiting}
 	case a.micProblem != "":
 		return status{Text: a.micProblem}
 	case a.micSource != "" && a.micHeardAt.Sub(a.soundAt) > silentAfter:

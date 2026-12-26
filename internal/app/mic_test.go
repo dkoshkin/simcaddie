@@ -4,6 +4,7 @@
 package app
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"os"
@@ -15,13 +16,19 @@ import (
 	"time"
 )
 
-const headset = "Headset"
+const (
+	headset   = "Headset"
+	unplugged = "Headset is unplugged"
+)
 
-// fakeMic has two microphones, and only ever hears silence.
+// fakeMic has two microphones, and only ever hears the same sound.
 type fakeMic struct {
 	mu     sync.Mutex
 	broken error
 	opened []string
+	open   []string // now
+	sound  float32
+	ending error // what closing one gives
 }
 
 func (*fakeMic) List() []string { return []string{"Desk", headset} }
@@ -30,17 +37,25 @@ func (m *fakeMic) Record(ctx context.Context, name string, heard func(int, []flo
 	m.mu.Lock()
 	m.opened = append(m.opened, name)
 	broken := m.broken
+	if broken == nil {
+		m.open = append(m.open, cmp.Or(name, defaultMic))
+	}
 	m.mu.Unlock()
 	if broken != nil {
 		return broken
 	}
+	defer func() {
+		m.mu.Lock()
+		defer m.mu.Unlock()
+		m.open = m.open[:len(m.open)-1]
+	}()
 	for ctx.Err() == nil {
-		if err := heard(48000, make([]float32, 2400)); err != nil {
+		if err := heard(48000, slices.Repeat([]float32{m.sound}, 2400)); err != nil {
 			return err
 		}
 		time.Sleep(50 * time.Millisecond)
 	}
-	return nil
+	return m.ending
 }
 
 func (m *fakeMic) setBroken(err error) {
@@ -71,11 +86,12 @@ func TestNativeMic(t *testing.T) {
 		}
 		choose := func(x action) {
 			t.Helper()
-			x.Do = "mic"
+			x.Do = doMic
 			if err := a.act(&x); err != nil {
 				t.Fatal(err)
 			}
 		}
+		a.handler.Connected("token", true)
 		is(micStarting)
 		ctx, stop := context.WithCancel(t.Context())
 		done := make(chan struct{})
@@ -86,10 +102,10 @@ func TestNativeMic(t *testing.T) {
 		choose(action{Name: headset})
 		opened("", headset)
 
-		mic.setBroken(errors.New("Headset is unplugged"))
+		mic.setBroken(errors.New(unplugged))
 		choose(action{Name: headset}) // opens it again
 		opened("", headset, headset)
-		is("Headset is unplugged")
+		is(unplugged)
 
 		mic.setBroken(nil)
 		time.Sleep(micRetry) // it is plugged in again
@@ -98,8 +114,6 @@ func TestNativeMic(t *testing.T) {
 
 		choose(action{On: true}) // the page's microphone
 		opened("", headset, headset, headset)
-		time.Sleep(micTimeout) // the last bit of audio may have come in after the change
-		a.tick(time.Now())
 		is("Off")
 
 		choose(action{})
@@ -125,6 +139,7 @@ func TestOldSettingsUseNativeMic(t *testing.T) {
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() { a.runMic(ctx); close(done) }()
+	a.handler.Connected("PPA-1", true)
 	until(t, "listening", func() bool { return a.view().Mic.OK })
 	stop()
 	<-done

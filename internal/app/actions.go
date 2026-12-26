@@ -36,6 +36,7 @@ var actions = map[string]func(*App, *action) error{
 	"pause":        (*App).setPaused,
 	"run":          (*App).runNamed,
 	"mic":          (*App).setMic,
+	"mic.test":     (*App).testMic,
 	"sounds":       (*App).setSounds,
 	"wake":         (*App).setWake,
 	"carry":        (*App).setCarry,
@@ -72,8 +73,13 @@ func (a *App) runNamed(x *action) error {
 
 func (a *App) setMic(x *action) error {
 	a.cfg.Mic = config.Mic{Browser: x.On, Name: x.Name}
-	a.micSource, a.micProblem = "", ""
+	a.micSource, a.micProblem, a.level = "", "", 0
+	if x.On {
+		a.testUntil = time.Time{}
+	}
+	a.micOn = a.micWanted()
 	a.save()
+	poke(a.newBook) // the rest of a sentence would come from another microphone
 	poke(a.micChanged)
 	return nil
 }

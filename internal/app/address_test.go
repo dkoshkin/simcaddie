@@ -81,7 +81,7 @@ func TestChangePureplayAddress(t *testing.T) {
 	until(t, "the first connection closed", func() bool { return !first.Connected() })
 	second.NewShot(1, "d")
 	ready(t, a)
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	until(t, "7 iron", func() bool { return second.Current() == "7" && a.last().State == stateDone })
 	if got := first.Commands(); len(got) != 0 {
 		t.Errorf("the first game was sent %v", got)
@@ -142,7 +142,7 @@ func TestChangeAddressAnswersEverything(t *testing.T) {
 		defer a.mu.Unlock()
 		return len(a.game.allowed) == 0
 	})
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	for _, e := range a.view().History {
 		if e.State != stateWaiting {
 			t.Fatalf("%+v", e)

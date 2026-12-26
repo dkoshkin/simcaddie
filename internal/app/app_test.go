@@ -21,6 +21,8 @@ const (
 	doWake, doCarry          = "wake", "carry"
 	doRun                    = "run"
 	doPureplay               = "pureplay"
+	doMic                    = "mic"
+	wake, saySevenIron       = "jupiter", "jupiter seven iron"
 	driver, sevenIron        = "Driver", "7 Iron"
 )
 
@@ -35,7 +37,7 @@ func newTestApp(t *testing.T) (a *App, pressed chan string) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	a.cfg.Wake = "jupiter"
+	a.cfg.Wake = wake
 	a.rebuild()
 	a.known = func(w string) bool { return w != "zorblax" }
 	return a, pressed
@@ -88,12 +90,12 @@ func TestTalkIsIgnored(t *testing.T) {
 	a.say("jupiter did you see that seven iron")
 	a.say("jupiter are you using my driver")
 	a.say("jupiter do you want to jupiter mulligan")
-	a.say("jupiter")
+	a.say(wake)
 	a.update(func() { a.followBy = time.Time{} })
 	if a.last().Said != "" {
 		t.Fatalf("answered talk: %+v", a.last())
 	}
-	a.say("jupiter") // and then a pause
+	a.say(wake) // and then a pause
 	a.say("mulligan")
 	if got := <-pressed; got != mulliganKey {
 		t.Fatal(got)
@@ -102,7 +104,7 @@ func TestTalkIsIgnored(t *testing.T) {
 	if len(pressed) != 0 {
 		t.Fatal("the wake word only covers one command")
 	}
-	a.update(func() { a.heard(words("jupiter"), time.Now().Add(-time.Minute)) })
+	a.update(func() { a.heard(words(wake), time.Now().Add(-time.Minute)) })
 	a.say("mulligan")
 	if len(pressed) != 0 {
 		t.Fatal("the wake word was too long ago")
@@ -230,7 +232,7 @@ func TestCarry(t *testing.T) {
 
 func TestWithoutPureplay(t *testing.T) {
 	a, _ := newTestApp(t)
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	if e := a.last(); e.Label != sevenIron || !strings.Contains(e.Result, "not connected") {
 		t.Fatalf("%+v", e)
 	}

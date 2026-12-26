@@ -36,7 +36,7 @@ func TestTrayStatus(t *testing.T) {
 	}
 	a.SetPaused(false)
 
-	a.update(func() { a.micProblem = "Headset is unplugged" })
+	a.update(func() { a.micProblem = unplugged })
 	is("Microphone: Headset is unplugged", desktop.Problem)
 	if err := a.hear("pc", 48000, []float32{0.1}, time.Now()); err != nil {
 		t.Fatal(err)
@@ -44,4 +44,9 @@ func TestTrayStatus(t *testing.T) {
 	is("Say “jupiter”, then a command", desktop.Good)
 	a.update(func() { a.speechProblem = "Speech recognition could not start" })
 	is("Speech recognition could not start", desktop.Problem)
+	a.update(func() { a.speechProblem = "" })
+
+	a.update(func() { a.micProblem = unplugged })
+	h.Disconnected(pureplay.Disconnect{})
+	is("Waiting for Pureplay", desktop.Idle)
 }

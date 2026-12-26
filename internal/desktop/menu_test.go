@@ -27,7 +27,7 @@ func (a *fakeApp) SetPaused(on bool)                   { a.paused = on }
 func TestMenu(t *testing.T) {
 	for _, app := range []*fakeApp{{tip: "Waiting for Pureplay"}, {tip: "Paused", paused: true}} {
 		tray := Tray{App: app, Quit: func() {}}
-		lines := tray.menuLines(menuLine{text: "Extra", choose: func() {}})
+		lines := tray.menuLines()
 		got := make([]string, 0, len(lines))
 		for _, l := range lines {
 			got = append(got, l.text)
@@ -38,7 +38,7 @@ func TestMenu(t *testing.T) {
 				t.Errorf("%s: %q can be chosen: %v", app.tip, l.text, l.choose != nil)
 			}
 		}
-		want := []string{app.tip, "", "Open status", "Pause", "Extra", "", "Quit"}
+		want := []string{app.tip, "", "Open status", "Pause", "", "Quit"}
 		if !slices.Equal(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}

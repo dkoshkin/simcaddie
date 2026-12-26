@@ -95,7 +95,6 @@ var (
 
 // RunTray shows the icon until ctx ends. Its window and menu must stay on one thread.
 func RunTray(ctx context.Context, t Tray) {
-	go renameStartup()
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
 	utf16 := func(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
@@ -208,7 +207,7 @@ func (t *Tray) showMenu(wnd uintptr) {
 		return
 	}
 	defer func() { _, _, _ = destroyMenu.Call(menu) }()
-	lines := t.menuLines(startupLine())
+	lines := t.menuLines()
 	for i, line := range lines {
 		var flags uintptr
 		switch {
@@ -231,14 +230,4 @@ func (t *Tray) showMenu(wnd uintptr) {
 	if i := int(choice) - 1; i >= 0 && i < len(lines) && lines[i].choose != nil {
 		lines[i].choose()
 	}
-}
-
-// startupLine is only in the menu on Windows.
-func startupLine() menuLine {
-	on := startsWithWindows()
-	return menuLine{text: "Start with Windows", checked: on, choose: func() {
-		if err := setStartsWithWindows(!on); err != nil {
-			log.Printf("start with Windows: %v", err)
-		}
-	}}
 }

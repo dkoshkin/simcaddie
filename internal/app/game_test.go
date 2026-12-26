@@ -78,7 +78,7 @@ func TestRound(t *testing.T) {
 	g.NewShot(1, "d")
 	ready(t, a)
 
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	until(t, "7 iron", func() bool { return g.Current() == "7" && a.last().State == stateDone })
 
 	// Changing your mind, by voice and then in Pureplay.
@@ -174,7 +174,7 @@ func TestAimDistance(t *testing.T) {
 
 func TestDisconnectAnswersEverything(t *testing.T) {
 	a, g := play(t)
-	a.say("jupiter seven iron") // no shot yet
+	a.say(saySevenIron) // no shot yet
 	g.Disconnect()
 	until(t, "told about it", func() bool { return strings.Contains(a.last().Result, "disconnected") })
 }
@@ -201,7 +201,7 @@ func TestOtherPlayersTurn(t *testing.T) {
 	if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "cannot do that right now") {
 		t.Errorf("%+v", e)
 	}
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	if e := a.last(); e.State != stateWaiting {
 		t.Errorf("%+v", e)
 	}
@@ -215,7 +215,7 @@ func TestOtherPlayersTurn(t *testing.T) {
 
 func TestForgetsAClubAfterAWhile(t *testing.T) {
 	a, _ := play(t)
-	a.say("jupiter seven iron") // no shot yet
+	a.say(saySevenIron) // no shot yet
 	a.tick(time.Now().Add(wantFor + time.Second))
 	if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "within a minute") {
 		t.Errorf("%+v", e)
@@ -243,7 +243,7 @@ func TestNoAnswerFromPureplay(t *testing.T) {
 
 func TestNewCommandReplacesAWaitingOne(t *testing.T) {
 	a, _ := play(t)
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	a.say("jupiter eight iron")
 	if h := a.view().History; h[0].State != stateWaiting || h[1].Result != "Replaced by your next command." {
 		t.Errorf("%+v", h)
@@ -258,7 +258,7 @@ func TestReadOnly(t *testing.T) {
 	a, _ := newTestApp(t)
 	h := a.handler
 	h.Connected("token", false)
-	for _, said := range []string{"jupiter seven iron", "jupiter aim left"} {
+	for _, said := range []string{saySevenIron, "jupiter aim left"} {
 		a.say(said)
 		if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "only lets this app read") {
 			t.Errorf("%s: %+v", said, e)

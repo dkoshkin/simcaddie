@@ -52,6 +52,7 @@ func (h *gameHandler) update(f func()) {
 	defer h.mu.Unlock()
 	if h.handler == h {
 		f()
+		h.followPureplay()
 		h.changed()
 	}
 }
