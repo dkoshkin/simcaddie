@@ -8,7 +8,7 @@ async function findDownload() {
   const file = release.assets.find((a) => a.name.endsWith('_windows_amd64.zip'));
   if (!file) return;
   $('download').href = file.browser_download_url;
-  $('version').textContent = `${release.tag_name}, ${Math.round(file.size / 1e6)} MB`;
+  $('size').textContent = `${Math.round(file.size / 1e6)} MB`;
 }
 findDownload().catch(() => {}); // the button already opens the release's page
 

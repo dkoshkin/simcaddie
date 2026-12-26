@@ -55,7 +55,7 @@ Release files have the version in their name, so a fixed link to a file is not p
 
 | Case | What the button does |
 | --- | --- |
-| Normal | Downloads the file directly, and shows the version and size |
+| Normal | Downloads the file directly, and shows the size |
 | No JavaScript, GitHub is down, or its limit of requests is reached | Opens the latest release's page on GitHub |
 | The release has no Windows file | Opens the latest release's page on GitHub |
 
