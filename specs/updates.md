@@ -23,7 +23,7 @@ It is built in two steps, each its own pull request:
 - Choosing a version, going back to an older one, or prereleases.
 - Showing the release notes in the app. The link opens them.
 - A "Check now" button.
-- Updating the README and licenses that came in the zip. Only the program is replaced.
+- Updating the README and licenses, for someone who used the zip. Only the program is replaced.
 
 ## What you say
 
@@ -67,17 +67,18 @@ The button is in the "Updates" section, next to the link, when a newer version i
 
 What a click does:
 
-1. It downloads the zip for this system. The page shows the progress as a percentage.
+1. It downloads the `.exe` of the release, next to the running program under a temporary name. The page shows the
+   progress as a percentage.
 2. It checks the file's size and SHA-256 against what GitHub lists for that release.
-3. It takes `simcaddie.exe` out of the zip, and puts it next to the running program under a temporary name.
-4. It runs the new program with `-version`. This must print the expected version within 10 seconds. It catches a
+3. It runs the new program with `-version`. This must print the expected version within 10 seconds. It catches a
    program that Windows or an antivirus blocks, before anything is replaced.
-5. It renames the running program to a backup name, and gives the new one the original name. The path is unchanged, so
-   "Start with Windows" and shortcuts keep working, also when the player renamed the file.
-6. SimCaddie closes as it does with Quit. Once the address of the web page is free, it starts the new program with the
+4. It renames the running program to a backup name, and gives the new one the original name. The path is unchanged, so
+   "Start with Windows" and shortcuts keep working, also when the player renamed the file. A name with an old version in
+   it, such as `simcaddie_v0.2.0_windows_amd64.exe`, therefore stays too.
+5. SimCaddie closes as it does with Quit. Once the address of the web page is free, it starts the new program with the
    same options as before, plus `-background`, so no second page opens.
-7. The open page connects again by itself, and reloads when it sees another version. Settings then shows the new one.
-8. The new program deletes the backup once its web page is up and speech recognition is ready. If it crashes before
+6. The open page connects again by itself, and reloads when it sees another version. Settings then shows the new one.
+7. The new program deletes the backup once its web page is up and speech recognition is ready. If it crashes before
    that, the backup stays, and the player can go back by renaming it. If deleting fails, it tries again at the next
    start.
 
@@ -100,10 +101,10 @@ that crashes when it starts: the player then has to go back by hand.
 | The new program cannot take the old one's name | The old one gets its name back |
 | The new program cannot be started after closing | The old one gets its name back and is started |
 
-Temporary files left over from a crash or a power cut are deleted at the next start, and the backup as in step 8. Only
+Temporary files left over from a crash or a power cut are deleted at the next start, and the backup as in step 7. Only
 the exact temporary and backup names are deleted, and only next to the program.
 
-A power cut between the two renames in step 5 leaves the program under its backup name only. That is a very short time.
+A power cut between the two renames in step 4 leaves the program under its backup name only. That is a very short time.
 The player can rename it back, or download it again. The README says so.
 
 ### What this trusts
@@ -138,9 +139,11 @@ One new field in `config.json`:
 - The latest release comes from `https://api.github.com/repos/dkoshkin/simcaddie/releases/latest`. It leaves out drafts
   and prereleases, needs no token, and lists the size and `digest` of each file. A release without a digest is not
   offered.
-- The file is found by the name that `.goreleaser.yaml` gives it, `simcaddie_v<version>_<os>_<arch>.zip`. A comment
-  there says that the app depends on it.
-- The download and the unpacked program have a size limit of 200 MB each. The program is now 63 MB.
+- The file is found by the name that `.goreleaser.yaml` gives it, `simcaddie_v<version>_<os>_<arch>`, with
+  `.exe` for Windows and `.zip` for a Mac. The Windows release also has a zip with the licenses, which SimCaddie does
+  not use. A comment there says that the app depends on the names.
+- The download has a size limit of 200 MB. The program is now 63 MB. It is not unpacked, because it is the program
+  itself.
 - `App` keeps the found version and the progress behind its lock. Requests, files and starting programs happen outside
   it. The click is an ordinary entry in `actions` that only wakes the background work, and checks for a round. The
   round is checked again right before the replacing.
@@ -216,6 +219,8 @@ Step 1, after a release newer than the installed one:
 
 Step 2 can only be tried from a version that has the button to a newer one, so it takes two releases:
 
+- Start from the `.exe` that was downloaded by itself, and update. It keeps its name, and the page shows the new
+  version.
 - Open `simcaddie.exe` from inside the zip without unzipping it. The button says to unzip it first.
 - Update on the sim PC. Note whether Windows or the antivirus warns about it or blocks it.
 - Afterwards the page shows the new version without being opened again, and "hey, use driver" works without a new
@@ -239,6 +244,7 @@ Step 2 can only be tried from a version that has the button to a newer one, so i
 8. Checking is on by default, with a checkbox to turn it off. The README says that SimCaddie contacts GitHub.
 9. Trusting GitHub is enough for now, so releases are not signed. Signing would protect players if the GitHub account
    is taken over, but only with a key kept outside GitHub, and each release would need a step by hand.
+10. The update uses the `.exe` that is published by itself, and not the zip, so nothing has to be unpacked.
 
 ## Open questions
 

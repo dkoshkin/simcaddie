@@ -88,13 +88,23 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 		return nil, nil
 	}
 	version := strings.TrimPrefix(latest.Tag, "v")
-	file := fmt.Sprintf("simcaddie_v%s_%s_%s.zip", version, c.os, c.arch) // as in .goreleaser.yaml
+	file := fileName(version, c.os, c.arch)
 	for _, a := range latest.Assets {
 		if a.Name == file && digestForm.MatchString(a.Digest) {
 			return &Release{Version: version, URL: latest.URL}, nil
 		}
 	}
 	return nil, nil // GoReleaser is still adding the files
+}
+
+// fileName is what .goreleaser.yaml calls the file for a system: the program itself for Windows, and
+// a zip with the .app for a Mac.
+func fileName(version, system, arch string) string {
+	kind := "zip"
+	if system == "windows" {
+		kind = "exe"
+	}
+	return fmt.Sprintf("simcaddie_v%s_%s_%s.%s", version, system, arch, kind)
 }
 
 // newer is whether one version comes after another. It is false when either is not a release.

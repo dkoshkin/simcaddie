@@ -15,6 +15,7 @@ import (
 const (
 	digest            = "sha256:66a5e562088e25aab241ca7b0ac9b613b07f54e61e0afa58da8f4fbfe6bc4856"
 	installed, latest = "0.1.0", "0.2.0"
+	amd64             = "amd64"
 )
 
 // github answers every request in the same way, and gives a Windows checker that asks it.
@@ -23,14 +24,14 @@ func github(t *testing.T, version string, answer http.HandlerFunc) *Checker {
 	server := httptest.NewServer(answer)
 	t.Cleanup(server.Close)
 	c := New(version)
-	c.url, c.os, c.arch = server.URL+"/latest", "windows", "amd64"
+	c.url, c.os, c.arch = server.URL+"/latest", "windows", amd64
 	return c
 }
 
 func release(page, digest string) string {
 	return fmt.Sprintf(`{"tag_name": "v0.2.0", "html_url": %q, "assets": [
 		{"name": "checksums.txt", "digest": %q},
-		{"name": "simcaddie_v0.2.0_windows_amd64.zip", "digest": %s}]}`, page, digest, digest)
+		{"name": "simcaddie_v0.2.0_windows_amd64.exe", "digest": %s}]}`, page, digest, digest)
 }
 
 func TestLatest(t *testing.T) {
@@ -46,6 +47,7 @@ func TestLatest(t *testing.T) {
 		"same":              {latest, good, http.StatusOK, false, false},
 		"older":             {"0.3.0", good, http.StatusOK, false, false},
 		"no file for this":  {installed, strings.ReplaceAll(good, "windows", "darwin"), http.StatusOK, false, false},
+		"only the zip":      {installed, strings.ReplaceAll(good, ".exe", ".zip"), http.StatusOK, false, false},
 		"no files yet":      {installed, `{"tag_name": "v0.2.0", "html_url": "` + page + `"}`, http.StatusOK, false, false},
 		"no digest":         {installed, release(page, "null"), http.StatusOK, false, false},
 		"strange digest":    {installed, release(page, `"md5:1"`), http.StatusOK, false, false},
@@ -71,6 +73,18 @@ func TestLatest(t *testing.T) {
 				t.Errorf("got %+v", got)
 			}
 		})
+	}
+}
+
+func TestFileName(t *testing.T) {
+	for _, x := range []struct{ system, arch, want string }{
+		{"windows", amd64, "simcaddie_v0.2.0_windows_amd64.exe"},
+		{"darwin", amd64, "simcaddie_v0.2.0_darwin_amd64.zip"},
+		{"darwin", "arm64", "simcaddie_v0.2.0_darwin_arm64.zip"},
+	} {
+		if got := fileName(latest, x.system, x.arch); got != x.want {
+			t.Errorf("got %s, want %s", got, x.want)
+		}
 	}
 }
 
