@@ -100,29 +100,16 @@ func TestReopen(t *testing.T) {
 	wait(t, "stop", done)
 }
 
-func TestLeftClick(t *testing.T) {
-	ctx, cancel := context.WithCancel(t.Context())
-	defer cancel()
-	opened := make(chan string, 1)
-	done := startTray(ctx, t, Tray{
-		App: &fakeApp{}, URL: appURL, Quit: cancel,
-		openURL: func(url string) error { opened <- url; return nil },
-	})
-	onAppKit(func() { send(send(statusItem, "button"), "performClick:", objc.ID(0)) })
-	select {
-	case url := <-opened:
-		if url != statusPage {
-			t.Errorf("opened %q", url)
-		}
-	case <-time.After(10 * time.Second):
-		t.Error("the page was not opened")
-	}
-	cancel()
-	wait(t, "stop", done)
-}
-
-func TestRightClick(t *testing.T) {
-	for name, click := range map[string][2]uint{"right": {eventRightMouseUp, 0}, "control": {2, controlKey}} {
+func TestClick(t *testing.T) {
+	const leftDown, rightDown, controlKey = 1, 3, 1 << 18
+	for name, click := range map[string]struct {
+		method           string
+		event, modifiers uint
+	}{
+		"left":    {"mouseDown:", leftDown, 0},
+		"right":   {"rightMouseDown:", rightDown, 0},
+		"control": {"mouseDown:", leftDown, controlKey},
+	} {
 		t.Run(name, func(t *testing.T) {
 			ctx, cancel := context.WithCancel(t.Context())
 			defer cancel()
@@ -131,7 +118,24 @@ func TestRightClick(t *testing.T) {
 				openURL: func(url string) error { t.Errorf("opened %q", url); return nil },
 			})
 			onAppKit(func() { menuChoices = nil })
-			onAppKit(func() { clicked(click[0], click[1]) }) // returns when the menu closes
+			onAppKit(func() { // returns when the menu closes
+				button := send(statusItem, "button")
+				window := objc.Send[int](send(button, "window"), objc.RegisterName("windowNumber"))
+				event := send(
+					class("NSEvent"),
+					"mouseEventWithType:location:modifierFlags:timestamp:windowNumber:context:eventNumber:clickCount:pressure:",
+					click.event,
+					cgPoint{5, 5},
+					click.modifiers,
+					0.0,
+					window,
+					objc.ID(0),
+					0,
+					1,
+					float32(1),
+				)
+				send(button, click.method, event)
+			})
 			isOpen := func() bool {
 				open := make(chan bool, 1)
 				onAppKit(func() { open <- len(menuChoices) > 0 })

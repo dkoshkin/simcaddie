@@ -38,7 +38,7 @@ func TestMenu(t *testing.T) {
 				t.Errorf("%s: %q can be chosen: %v", app.tip, l.text, l.choose != nil)
 			}
 		}
-		want := []string{app.tip, "", "Open status", "Commands", "Pause", "Extra", "", "Quit"}
+		want := []string{app.tip, "", "Open status", "Pause", "Extra", "", "Quit"}
 		if !slices.Equal(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -63,9 +63,8 @@ func TestMenuChoices(t *testing.T) {
 		lines[i].choose()
 	}
 	choose("Open status")
-	choose("Commands")
 	choose("Quit")
-	if want := []string{statusPage, "http://app/#/commands", "quit"}; !slices.Equal(did, want) {
+	if want := []string{statusPage, "quit"}; !slices.Equal(did, want) {
 		t.Errorf("got %q, want %q", did, want)
 	}
 	for _, want := range []bool{true, false} {
