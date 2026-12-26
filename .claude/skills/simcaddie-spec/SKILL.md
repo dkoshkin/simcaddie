@@ -42,7 +42,7 @@ Do not write code in this stage.
    - What should the Status page show, and which sound plays?
    - Is a wrong trigger harmless, or does it cost a shot?
    - What is out of scope?
-4. Write `docs/specs/<feature>.md` using the template, show the user the open questions, and stop.
+4. Write `specs/<feature>.md` using the template, show the user the open questions, and stop.
    Tell them to edit it, commit it, and start a fresh session to build.
 
 ### Template
