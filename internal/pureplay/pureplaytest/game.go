@@ -18,6 +18,7 @@ import (
 	"net/http"
 	"slices"
 	"sync"
+	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
@@ -120,8 +121,12 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 			return
 		}
 		if !g.answer(&m) {
-			return
+			break
 		}
+	}
+	// Wait for the client to close too. Otherwise Windows can drop the last messages to it.
+	if conn.SetReadDeadline(time.Now().Add(time.Second)) == nil {
+		_, _ = io.Copy(io.Discard, rw)
 	}
 }
 

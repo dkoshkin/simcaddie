@@ -119,9 +119,7 @@ func (c *wsConn) Read() ([]byte, error) {
 		}
 		switch op {
 		case wsPing:
-			if err := c.write(wsPong, body); err != nil {
-				return nil, err
-			}
+			_ = c.write(wsPong, body) // if this fails, why it was closed may still be there to read
 		case wsPong:
 		case wsClose:
 			code := 1005
