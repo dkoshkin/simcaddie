@@ -30,6 +30,7 @@ type Options struct {
 	Mic          Microphone // nil when only the web page can read one
 	Press        func(key string) error
 	Tone         func(good bool)
+	Startup      Startup // nil when the app cannot start with the PC
 }
 
 // App holds all state behind one lock. The microphone, Pureplay and the web page each
@@ -53,7 +54,9 @@ type App struct {
 	history   []*Entry // newest first
 
 	speechProblem string
-	micSource     string // who is feeding audio: "pc" for its own microphone, a browser session, or ""
+	micOn         bool      // whether the PC's own microphone should be open
+	testUntil     time.Time // when the microphone test ends, or zero
+	micSource     string    // who is feeding audio: "pc" for its own microphone, a browser session, or ""
 	micProblem    string
 	micHeardAt    time.Time
 	soundAt       time.Time // last time the audio was not pure zeros
@@ -64,7 +67,7 @@ type App struct {
 	saveProblem string
 	audioIn     chan audioChunk
 	newBook     chan struct{}
-	micChanged  chan struct{} // the chosen microphone changed
+	micChanged  chan struct{} // another microphone was chosen, or micOn changed
 	gameChanged chan struct{} // the client was replaced
 	watchers    chan struct{} // closed and replaced on every change
 }
@@ -100,6 +103,7 @@ func (a *App) Run(ctx context.Context) {
 	go a.runGame(ctx)
 	go a.runMic(ctx)
 	go a.runSpeech(ctx)
+	go a.refreshStartup()
 	ticker := time.NewTicker(tickEvery)
 	defer ticker.Stop()
 	for {
@@ -117,6 +121,7 @@ func (a *App) update(f func()) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	f()
+	a.followPureplay()
 	a.changed()
 }
 
@@ -159,6 +164,11 @@ func (a *App) tick(now time.Time) {
 	defer a.mu.Unlock()
 	if a.micSource != "" && now.Sub(a.micHeardAt) > micTimeout {
 		a.micSource, a.level = "", 0
+		a.changed()
+	}
+	if !a.testUntil.IsZero() && !now.Before(a.testUntil) {
+		a.testUntil = time.Time{}
+		a.followPureplay()
 		a.changed()
 	}
 	if !a.followBy.IsZero() && now.After(a.followBy) {

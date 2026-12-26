@@ -11,6 +11,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"net"
 	"slices"
 	"sync"
 	"time"
@@ -18,6 +19,7 @@ import (
 
 const (
 	maxWait      = 30 * time.Second // between attempts to connect
+	maxWaitHere  = 5 * time.Second  // the same, while Pureplay is not running on this computer
 	steadyAfter  = 10 * time.Second // a connection that lasted this long starts the wait over
 	apiVersion   = 1
 	tokenRevoked = 4401 // close codes from here to lastRefusal mean the player has to act
@@ -88,7 +90,7 @@ func (c *Client) Send(id, command string, data map[string]any) {
 
 // Run connects, and connects again whenever that ends, until ctx is done.
 func (c *Client) Run(ctx context.Context) {
-	wait := time.Second
+	wait := newBackoff(c.addr)
 	for ctx.Err() == nil {
 		began := time.Now()
 		s := &session{client: c}
@@ -97,11 +99,7 @@ func (c *Client) Run(ctx context.Context) {
 		if s.paired || why.Refused {
 			log.Printf("pureplay: %v", err)
 		}
-		if time.Since(began) > steadyAfter {
-			wait = time.Second
-		}
-		pause := max(wait, s.retryAfter)
-		wait = min(wait*2, maxWait)
+		pause := wait.after(err, time.Since(began), s.retryAfter)
 		var timer <-chan time.Time
 		if !why.Refused {
 			timer = time.After(pause)
@@ -110,9 +108,36 @@ func (c *Client) Run(ctx context.Context) {
 		case <-ctx.Done():
 		case <-timer:
 		case <-c.reconnect:
-			wait = time.Second
+			wait.next = time.Second
 		}
 	}
+}
+
+// backoff is how long to wait between attempts to connect.
+type backoff struct {
+	here bool // Pureplay is on this computer
+	next time.Duration
+}
+
+func newBackoff(addr string) *backoff {
+	host, _, _ := net.SplitHostPort(addr)
+	ip := net.ParseIP(host)
+	return &backoff{here: ip != nil && ip.IsLoopback(), next: time.Second}
+}
+
+// after is the wait after an attempt that ended with err and lasted this long. Trying often is
+// only fine while nothing accepts the connection, because Pureplay then never sees it. It is never
+// less than asked, which is what Pureplay said to wait.
+func (b *backoff) after(err error, lasted, asked time.Duration) time.Duration {
+	if lasted > steadyAfter {
+		b.next = time.Second
+	}
+	if failed, ok := errors.AsType[*net.OpError](err); ok && failed.Op == "dial" && b.here {
+		b.next = min(b.next, maxWaitHere)
+	}
+	wait := max(b.next, asked)
+	b.next = min(b.next*2, maxWait)
+	return wait
 }
 
 // disconnected works out why a session ended and tells the handler.

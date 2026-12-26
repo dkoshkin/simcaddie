@@ -36,6 +36,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/events", a.getEvents)
 	mux.HandleFunc("POST /api/do", a.postDo)
 	mux.HandleFunc("GET /api/mics", a.getMics)
+	mux.HandleFunc("GET /api/startup", a.getStartup)
+	mux.HandleFunc("POST /api/startup", a.postStartup)
 	mux.HandleFunc("GET /api/recording.wav", a.getRecording)
 	mux.HandleFunc("POST /api/audio", a.postAudio)
 	return localOnly(http.NewCrossOriginProtection().Handler(mux))

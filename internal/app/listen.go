@@ -40,6 +40,9 @@ func (a *App) hear(source string, rate int, samples []float32, now time.Time) er
 	}
 	a.mu.Lock()
 	defer a.mu.Unlock()
+	if source == ownMic && !a.micOn {
+		return nil // the last bit before it closed
+	}
 	if a.micSource != source || a.rate != rate {
 		a.micSource, a.rate, a.audio, a.soundAt = source, rate, nil, now
 		a.changed()
@@ -74,6 +77,9 @@ func (a *App) hear(source string, rate int, samples []float32, now time.Time) er
 
 // heard takes one recognized sentence. The caller holds a.mu.
 func (a *App) heard(words []phrases.Word, now time.Time) {
+	if a.usesOwnMic() && a.game.link != linkConnected {
+		return // a microphone test, or audio from just before Pureplay disconnected
+	}
 	if a.startsTalk(words) {
 		return
 	}

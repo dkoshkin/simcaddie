@@ -14,18 +14,18 @@ type menuLine struct {
 	choose  func() // nil for a line that is only there to read
 }
 
-// menuLines is what the menu shows now. The extra lines are those that only one system has.
-func (t *Tray) menuLines(extra ...menuLine) []menuLine {
+// menuLines is what the menu shows now.
+func (t *Tray) menuLines() []menuLine {
 	tip, _ := t.App.TrayStatus()
 	paused := t.App.Paused()
-	lines := []menuLine{
+	return []menuLine{
 		{text: tip},
 		{},
 		{text: "Open status", choose: t.openStatus},
 		{text: "Pause", checked: paused, choose: func() { t.App.SetPaused(!paused) }},
+		{},
+		{text: "Quit", choose: t.Quit},
 	}
-	lines = append(lines, extra...)
-	return append(lines, menuLine{}, menuLine{text: "Quit", choose: t.Quit})
 }
 
 func (t *Tray) openStatus() {

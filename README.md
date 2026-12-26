@@ -22,11 +22,15 @@ Speech is recognized on your PC. Audio never leaves it.
    - Mac: choose `arm64` for Apple silicon and `amd64` for Intel. Move `SimCaddie.app` to Applications and
      open it. macOS blocks it the first time, because it is not from a paid Apple developer. Close that message,
      then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do this again after an
-     update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone when macOS asks.
+     update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone when macOS asks,
+     which is when it is first used.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
    "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
    [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
-3. Choose your microphone in Settings and check that the bars move when you talk.
+3. Choose your microphone in Settings and check that the bars move when you talk. The microphone is only on while
+   Pureplay is connected. Before that, choose "Test microphone" to try it.
+4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. After an
+   update, quit the old SimCaddie and open the new one once.
 
 ## What to say
 
@@ -67,10 +71,10 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | --- | --- | --- |
 | Clubs and aim | Yes | Yes |
 | Mulligans, views and other keys | Yes | Not yet |
-| Microphone | Built in, or the web page | Built in, or the web page. The Mac stays awake while listening |
+| Microphone | Built in, or the web page | Built in, or the web page. The Mac stays awake while it is on |
 | Sounds | Yes | Yes |
 | Pause and Quit | Click the icon next to the clock | Click the icon in the menu bar |
-| Start at login | Click the icon next to the clock | Not yet |
+| Start at login | In Settings | Not yet |
 | Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |
 | Speech engine, unpacked on first start | `%LocalAppData%\SimCaddie` | `~/Library/Caches/SimCaddie` |
 

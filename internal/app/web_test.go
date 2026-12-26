@@ -119,7 +119,7 @@ func TestEvents(t *testing.T) {
 		t.Fatal("the stream ended")
 		return s
 	}
-	if s := next(); s.Wake != "jupiter" || s.Paused {
+	if s := next(); s.Wake != wake || s.Paused {
 		t.Errorf("%+v", s)
 	}
 	a.say("jupiter go to sleep")

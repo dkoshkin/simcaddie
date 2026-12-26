@@ -48,7 +48,7 @@ func TestSounds(t *testing.T) {
 		}
 	}
 
-	a.say("jupiter seven iron")
+	a.say(saySevenIron)
 	until(t, "7 iron", func() bool { return g.Current() == "7" && a.last().State == stateDone })
 	is("a club", high)
 	a.say("jupiter five hybrid")
@@ -56,7 +56,7 @@ func TestSounds(t *testing.T) {
 	a.say("jupiter dance")
 	is("not a command", low)
 	a.say("seven iron")
-	a.say("jupiter")
+	a.say(wake)
 	is("without the wake word, or only the wake word")
 
 	a.opts.Press = func(string) error { return errors.New("no window") }
@@ -101,7 +101,7 @@ func TestSounds(t *testing.T) {
 	g.Disconnect()
 	until(t, "no answer", func() bool { return a.last().State == stateFailed })
 	is("Pureplay did not answer", low)
-	for _, say := range []string{"jupiter aim left", "jupiter seven iron"} {
+	for _, say := range []string{"jupiter aim left", saySevenIron} {
 		a.say(say)
 		is("not connected: "+say, low)
 	}
