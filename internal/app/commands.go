@@ -69,6 +69,9 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay's suggestion." })
 	default:
 		a.wantClub(cmd, e, now)
+		if e.State == stateFailed {
+			return
+		}
 	}
 	a.sound(e.State != stateFailed)
 }

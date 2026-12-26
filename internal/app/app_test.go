@@ -19,6 +19,7 @@ import (
 const (
 	sayMulligan, mulliganKey = "jupiter mulligan", "ctrl+m"
 	doWake, doCarry          = "wake", "carry"
+	doRun                    = "run"
 	doPureplay               = "pureplay"
 	driver, sevenIron        = "Driver", "7 Iron"
 )
@@ -158,7 +159,7 @@ func TestSettings(t *testing.T) {
 	bad(action{Do: doWake, Name: "Zorblax"}, "does not know")
 	bad(action{Do: doWake, Name: "driver"}, "already a command")
 	bad(action{Do: doWake, Name: " "}, "between one")
-	bad(action{Do: "run", Name: "dance"}, "no such command")
+	bad(action{Do: doRun, Name: "dance"}, "no such command")
 	bad(action{Do: "dance"}, "unknown action")
 	newKey := func(key string, said ...string) action {
 		return action{Do: "key.save", Index: -1, Phrases: said, Key: key}
@@ -240,7 +241,7 @@ func TestRunFromThePage(t *testing.T) {
 	if err := a.act(&action{Do: "pause", On: true}); err != nil {
 		t.Fatal(err)
 	}
-	if err := a.act(&action{Do: "run", Name: "mulligan"}); err != nil {
+	if err := a.act(&action{Do: doRun, Name: "mulligan"}); err != nil {
 		t.Fatal(err)
 	}
 	if got := <-pressed; got != mulliganKey { // a click works even while not listening
