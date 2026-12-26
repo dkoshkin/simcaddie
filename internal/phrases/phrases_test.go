@@ -72,10 +72,10 @@ func TestSayFor(t *testing.T) {
 
 func TestAim(t *testing.T) {
 	// A 20 yard chip: "left" is 2 yards rather than 5, but a number is taken as said.
-	if _, y := (Command{N: -aimNormal, Arg: aimScaled}).Aim(20); y != 2 {
+	if _, y := (Command{FeetRight: -aimNormal, Arg: aimScaled}).Aim(20); y != 2 {
 		t.Error(y)
 	}
-	if deg, y := (Command{N: -15}).Aim(20); y != 5 || deg > 0 {
+	if deg, y := (Command{FeetRight: -15}).Aim(20); y != 5 || deg > 0 {
 		t.Error(deg, y)
 	}
 }
@@ -119,12 +119,12 @@ func TestIsTalk(t *testing.T) {
 }
 
 func TestAimResult(t *testing.T) {
-	left := Command{N: -15}
+	left := Command{FeetRight: -15}
 	deg, _ := left.Aim(150)
 	if got, want := left.AimResult(deg, 150), "Moved 5 yards left, for a target 150 yards away."; got != want {
 		t.Errorf("got %q, want %q", got, want)
 	}
-	foot := Command{N: 1, Arg: aimFeet}
+	foot := Command{FeetRight: 1, Arg: aimFeet}
 	deg, _ = foot.Aim(100)
 	if got, want := foot.AimResult(deg, 100), "Moved 1 foot right, for a target 100 yards away."; got != want {
 		t.Errorf("got %q, want %q", got, want)

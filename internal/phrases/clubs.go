@@ -38,7 +38,7 @@ func clubPhrases(bag []Club) map[string]Command {
 	}
 	loft := func(n int) {
 		if n >= 40 && n < 70 {
-			cmd := Command{Do: SelectLoft, N: n, Label: fmt.Sprint(n, "°")}
+			cmd := Command{Do: SelectLoft, Loft: n, Label: fmt.Sprint(n, "°")}
 			out[spell(n)], out[spell(n)+" degree"], out[spell(n)+" wedge"] = cmd, cmd, cmd
 		}
 	}
@@ -87,7 +87,7 @@ func (cmd Command) Resolve(bag []Club) (Club, bool) {
 				return c, true
 			}
 		case SelectLoft:
-			if loftOf(c) == cmd.N {
+			if loftOf(c) == cmd.Loft {
 				return c, true
 			}
 		case SelectClub:

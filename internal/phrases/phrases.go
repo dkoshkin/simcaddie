@@ -17,10 +17,10 @@ type Action string
 // The actions a phrase can ask for.
 const (
 	SelectClub  Action = "club"  // Arg is a club type
-	SelectLoft  Action = "loft"  // N is a wedge's loft
+	SelectLoft  Action = "loft"  // uses Loft
 	SelectNamed Action = "named" // Arg is a club's name in the bag
 	SuggestClub Action = "suggest"
-	NudgeAim    Action = "aim" // N is feet to the right
+	NudgeAim    Action = "aim" // uses FeetRight
 	ResetAim    Action = "aimReset"
 	PressKey    Action = "key" // Arg is the key
 	Sleep       Action = "sleep"
@@ -29,10 +29,11 @@ const (
 
 // Command is what a phrase asks the app to do.
 type Command struct {
-	Do    Action
-	Arg   string // club type, club name, key, aimScaled or aimFeet
-	N     int    // loft, or feet to aim right
-	Label string // what the page shows
+	Do        Action
+	Arg       string // club type, club name, key, aimScaled or aimFeet
+	Loft      int    // of the wedge to select, in degrees
+	FeetRight int    // how far to move the aim; negative is left
+	Label     string // what the page shows
 }
 
 // KeyCommand is a phrase that presses a Pureplay shortcut.
@@ -185,12 +186,17 @@ func (b *builder) addClubs(bag []Club) {
 // addAim adds the aim commands for one side. The sign is -1 for left and 1 for right.
 func (b *builder) addAim(side string, sign int) {
 	for _, verb := range []string{"aim", "move"} {
-		b.add(verb+" "+side, Command{Do: NudgeAim, N: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
+		b.add(verb+" "+side, Command{Do: NudgeAim, FeetRight: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
 		b.add(verb+" a little "+side,
-			Command{Do: NudgeAim, N: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
+			Command{Do: NudgeAim, FeetRight: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
 		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
-			inYards := Command{Do: NudgeAim, N: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
-			inFeet := Command{Do: NudgeAim, N: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
+			inYards := Command{Do: NudgeAim, FeetRight: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
+			inFeet := Command{
+				Do:        NudgeAim,
+				FeetRight: sign * n,
+				Arg:       aimFeet,
+				Label:     fmt.Sprintf("Aim %s %d ft", side, n),
+			}
 			yard, foot := "yards", "feet"
 			if n == 1 {
 				yard, foot = "yard", "foot"

@@ -19,13 +19,13 @@ const (
 
 // Aim works out the angle for a command, and the yards it comes to.
 func (cmd Command) Aim(distance float64) (degrees, sideways float64) {
-	sideways = math.Abs(float64(cmd.N)) / 3
+	sideways = math.Abs(float64(cmd.FeetRight)) / 3
 	if cmd.Arg == aimScaled {
 		// Without a number, a chip gets a smaller change than a full shot.
 		sideways = min(sideways, distance*sideways/50)
 	}
 	degrees = math.Atan2(sideways, max(1, distance)) * 180 / math.Pi
-	if cmd.N < 0 {
+	if cmd.FeetRight < 0 {
 		degrees = -degrees
 	}
 	return degrees, sideways
