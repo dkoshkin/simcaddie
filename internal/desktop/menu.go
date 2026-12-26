@@ -22,21 +22,18 @@ func (t *Tray) menuLines(extra ...menuLine) []menuLine {
 		{text: tip},
 		{},
 		{text: "Open status", choose: t.openStatus},
-		{text: "Commands", choose: func() { t.open("#/commands") }},
 		{text: "Pause", checked: paused, choose: func() { t.App.SetPaused(!paused) }},
 	}
 	lines = append(lines, extra...)
 	return append(lines, menuLine{}, menuLine{text: "Quit", choose: t.Quit})
 }
 
-func (t *Tray) openStatus() { t.open("#/status") }
-
-func (t *Tray) open(page string) {
+func (t *Tray) openStatus() {
 	open := t.openURL
 	if open == nil {
 		open = OpenBrowser
 	}
-	if err := open(t.URL + page); err != nil {
+	if err := open(t.URL + "#/status"); err != nil {
 		log.Printf("open page: %v", err)
 	}
 }

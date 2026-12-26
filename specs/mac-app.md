@@ -28,8 +28,7 @@ Nothing new. No phrases are added.
 | --- | --- |
 | Opened from Finder | The icon appears in the menu bar and the web page opens. No Terminal window and no Dock icon |
 | Opened again while running | The web page opens again. There is no second SimCaddie |
-| Icon clicked | The status page opens, as on Windows |
-| Icon right-clicked, or clicked with Control held down | The menu opens |
+| Icon clicked with either button | The menu opens, as on Windows |
 | "Quit" chosen | SimCaddie stops: the icon goes away, Pureplay is disconnected and the web page says it is offline |
 | Web page closed | SimCaddie keeps running, as on Windows |
 | Logging out or shutting down | SimCaddie stops and does not hold it up |
@@ -41,7 +40,6 @@ The menu is the same as on Windows, from the same code. Only Windows adds "Start
 
 - The status in gray, such as "Waiting for Pureplay"
 - Open status
-- Commands
 - Pause, with a check mark while paused
 - Quit
 
@@ -118,8 +116,8 @@ In `CLAUDE.md`, "each stay a single file" becomes: the Windows build stays a sin
 - AC6: Given the three icon states, then each gives a different image that can be decoded. (test: TestIcon)
 - AC7: Given `make release-snapshot`, then each Mac zip has a `SimCaddie.app` with the version in its `Info.plist`, the
   program can be executed, and `codesign --verify --strict` accepts it. (check: on a Mac)
-- AC8: Given the icon, when it is clicked, then the status page opens, and when it is right-clicked or clicked with
-  Control held down, then the menu opens. (tests: TestLeftClick, TestRightClick)
+- AC8: Given the icon, when it is clicked, right-clicked or clicked with Control held down, then the menu opens and no
+  page does. (test: TestClick)
 - AC9: Given the change, then the Windows build and its tests are as before. (check: CI)
 
 The menu lines and choices are plain Go, tested on every system. The tests in `_darwin_test.go` files only run on a

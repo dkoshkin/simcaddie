@@ -130,9 +130,7 @@ func RunTray(ctx context.Context, t Tray) {
 		switch msg {
 		case wmTray:
 			switch lp & 0xffff {
-			case wmLButtonUp:
-				t.openStatus()
-			case wmRButtonUp:
+			case wmLButtonUp, wmRButtonUp:
 				t.showMenu(h)
 			}
 			return 0
