@@ -16,7 +16,7 @@ is needed. The [Mac microphone](mac-microphone.md) needs this, because macOS giv
 - An Apple Developer ID, notarizing, the App Store, a `.dmg` or updating by itself.
 - One download for both kinds of Mac. There is still one zip for Apple silicon and one for Intel.
 - An icon in the Dock, or a window. The web page stays the only one.
-- Any change on Windows.
+- Any change to what the icon does on Windows. Only its code is shared with the Mac now.
 
 ## What you say
 
@@ -28,7 +28,8 @@ Nothing new. No phrases are added.
 | --- | --- |
 | Opened from Finder | The icon appears in the menu bar and the web page opens. No Terminal window and no Dock icon |
 | Opened again while running | The web page opens again. There is no second SimCaddie |
-| Icon clicked | The menu opens |
+| Icon clicked | The status page opens, as on Windows |
+| Icon right-clicked, or clicked with Control held down | The menu opens |
 | "Quit" chosen | SimCaddie stops: the icon goes away, Pureplay is disconnected and the web page says it is offline |
 | Web page closed | SimCaddie keeps running, as on Windows |
 | Logging out or shutting down | SimCaddie stops and does not hold it up |
@@ -36,7 +37,7 @@ Nothing new. No phrases are added.
 | `-background` | The web page does not open. The icon does appear |
 | The menu bar cannot be used, such as over SSH | It is logged, and SimCaddie runs without the icon |
 
-The menu is the one from Windows, without "Start with Windows":
+The menu is the same as on Windows, from the same code. Only Windows adds "Start with Windows", after Pause:
 
 - The status in gray, such as "Waiting for Pureplay"
 - Open status
@@ -117,7 +118,9 @@ In `CLAUDE.md`, "each stay a single file" becomes: the Windows build stays a sin
 - AC6: Given the three icon states, then each gives a different image that can be decoded. (test: TestIcon)
 - AC7: Given `make release-snapshot`, then each Mac zip has a `SimCaddie.app` with the version in its `Info.plist`, the
   program can be executed, and `codesign --verify --strict` accepts it. (check: on a Mac)
-- AC8: Given the change, then the Windows build and its tests are as before. (check: CI)
+- AC8: Given the icon, when it is clicked, then the status page opens, and when it is right-clicked or clicked with
+  Control held down, then the menu opens. (tests: TestLeftClick, TestRightClick)
+- AC9: Given the change, then the Windows build and its tests are as before. (check: CI)
 
 The menu lines and choices are plain Go, tested on every system. The tests in `_darwin_test.go` files only run on a
 Mac, and CI has none, so they have to be run locally.
@@ -128,6 +131,8 @@ On a Mac, with a zip downloaded through a browser:
 
 - Follow the README's steps for the first start, exactly as written.
 - Check that the icon is readable on a light and a dark menu bar, and that it changes when Pureplay connects.
+- Click the icon, right-click it, and click it with Control held down.
+- On the sim PC, do the same with the icon next to the clock, and choose each menu line there too.
 - Choose each menu line. After "Quit", Activity Monitor no longer lists SimCaddie.
 - Close the page, open SimCaddie from Finder again, and check that the page comes back.
 - Log out while it runs, and check that nothing holds it up.

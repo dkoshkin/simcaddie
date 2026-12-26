@@ -21,6 +21,10 @@ const (
 	variableLength  = -1.0
 	eventAppDefined = 15
 
+	eventRightMouseUp = 4
+	controlKey        = 1 << 18
+	onEitherMouseUp   = 1<<2 | 1<<eventRightMouseUp
+
 	// Work that the user asked for, while the Mac may still go to sleep.
 	activityUserInitiated = 0x00EFFFFF
 )
@@ -41,6 +45,7 @@ var (
 var (
 	selRunWork = objc.RegisterName("runWork:")
 	selChoose  = objc.RegisterName("choose:")
+	selClicked = objc.RegisterName("clicked:")
 
 	work = make(chan func(), 16) // for the first thread
 
@@ -93,6 +98,11 @@ func loadAppKit() (objc.ID, error) {
 	}
 	delegate, err := objc.RegisterClass("SimCaddieDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: selRunWork, Fn: func(objc.ID, objc.SEL, objc.ID) { runWork() }},
+		{Cmd: selClicked, Fn: func(objc.ID, objc.SEL, objc.ID) {
+			event := send(send(class("NSApplication"), "sharedApplication"), "currentEvent")
+			clicked(objc.Send[uint](event, objc.RegisterName("type")),
+				objc.Send[uint](event, objc.RegisterName("modifierFlags")))
+		}},
 		{Cmd: selChoose, Fn: func(_ objc.ID, _ objc.SEL, line objc.ID) {
 			// Not on this thread, so that the icon never freezes.
 			go menuChoices[objc.Send[int](line, objc.RegisterName("tag"))]()
@@ -182,7 +192,10 @@ func RunTray(ctx context.Context, t Tray) {
 	send(statusMenu, "setDelegate:", appKitDelegate)
 	bar := send(class("NSStatusBar"), "systemStatusBar")
 	statusItem = send(send(bar, "statusItemWithLength:", variableLength), "retain")
-	send(statusItem, "setMenu:", statusMenu)
+	button := send(statusItem, "button")
+	send(button, "setTarget:", appKitDelegate)
+	send(button, "setAction:", selClicked)
+	send(button, "sendActionOn:", onEitherMouseUp)
 	tip, icon := t.App.TrayStatus()
 	showStatus(tip, icon)
 	defer func() {
@@ -228,6 +241,24 @@ func showStatus(tip string, icon Icon) {
 	send(button, "setImage:", image)
 	send(button, "setToolTip:", nsString(tip))
 	send(image, "release")
+}
+
+// clicked does the same as on Windows: a left click opens the page, and a right click the menu. On a
+// Mac, a click with Control held down is a right click too.
+func clicked(event, modifiers uint) {
+	if event == eventRightMouseUp || modifiers&controlKey != 0 {
+		showMenu()
+		return
+	}
+	t := tray
+	go t.openStatus()
+}
+
+// showMenu returns when the menu closes. The icon only has a menu meanwhile, or a left click would open it too.
+func showMenu() {
+	send(statusItem, "setMenu:", statusMenu)
+	send(send(statusItem, "button"), "performClick:", objc.ID(0))
+	send(statusItem, "setMenu:", objc.ID(0))
 }
 
 // fillMenu runs each time the menu opens.

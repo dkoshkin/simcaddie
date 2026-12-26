@@ -69,8 +69,8 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | Mulligans, views and other keys | Yes | Not yet |
 | Microphone | Built in, or the web page | The web page, which has to stay open |
 | Sounds | Yes | Not yet |
-| Pause and Quit | The icon next to the clock | The icon in the menu bar |
-| Start at login | The icon next to the clock | Not yet |
+| Pause and Quit | Right-click the icon next to the clock | Right-click the icon in the menu bar |
+| Start at login | Right-click the icon next to the clock | Not yet |
 | Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |
 | Speech engine, unpacked on first start | `%LocalAppData%\SimCaddie` | `~/Library/Caches/SimCaddie` |
 

@@ -80,7 +80,7 @@ func TestReopen(t *testing.T) {
 	defer cancel()
 	opened := make(chan string, 1)
 	done := startTray(ctx, t, Tray{
-		App: &fakeApp{}, URL: "http://app/", Quit: cancel,
+		App: &fakeApp{}, URL: appURL, Quit: cancel,
 		openURL: func(url string) error { opened <- url; return nil },
 	})
 	onAppKit(func() {
@@ -90,7 +90,7 @@ func TestReopen(t *testing.T) {
 	})
 	select {
 	case url := <-opened:
-		if url != "http://app/#/status" {
+		if url != statusPage {
 			t.Errorf("opened %q", url)
 		}
 	case <-time.After(10 * time.Second):
@@ -98,4 +98,52 @@ func TestReopen(t *testing.T) {
 	}
 	cancel() // as Ctrl+C does
 	wait(t, "stop", done)
+}
+
+func TestLeftClick(t *testing.T) {
+	ctx, cancel := context.WithCancel(t.Context())
+	defer cancel()
+	opened := make(chan string, 1)
+	done := startTray(ctx, t, Tray{
+		App: &fakeApp{}, URL: appURL, Quit: cancel,
+		openURL: func(url string) error { opened <- url; return nil },
+	})
+	onAppKit(func() { send(send(statusItem, "button"), "performClick:", objc.ID(0)) })
+	select {
+	case url := <-opened:
+		if url != statusPage {
+			t.Errorf("opened %q", url)
+		}
+	case <-time.After(10 * time.Second):
+		t.Error("the page was not opened")
+	}
+	cancel()
+	wait(t, "stop", done)
+}
+
+func TestRightClick(t *testing.T) {
+	for name, click := range map[string][2]uint{"right": {eventRightMouseUp, 0}, "control": {2, controlKey}} {
+		t.Run(name, func(t *testing.T) {
+			ctx, cancel := context.WithCancel(t.Context())
+			defer cancel()
+			done := startTray(ctx, t, Tray{
+				App: &fakeApp{}, Quit: cancel,
+				openURL: func(url string) error { t.Errorf("opened %q", url); return nil },
+			})
+			onAppKit(func() { menuChoices = nil })
+			onAppKit(func() { clicked(click[0], click[1]) }) // returns when the menu closes
+			isOpen := func() bool {
+				open := make(chan bool, 1)
+				onAppKit(func() { open <- len(menuChoices) > 0 })
+				return <-open
+			}
+			for end := time.Now().Add(5 * time.Second); !isOpen(); time.Sleep(20 * time.Millisecond) {
+				if time.Now().After(end) {
+					t.Fatal("the menu did not open")
+				}
+			}
+			cancel() // also closes the menu
+			wait(t, "stop", done)
+		})
+	}
 }
