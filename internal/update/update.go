@@ -1,0 +1,117 @@
+// Copyright 2026 Dimitri Koshkin. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+// Package update finds newer versions of the app on GitHub.
+package update
+
+import (
+	"context"
+	"encoding/json"
+	"fmt"
+	"io"
+	"net/http"
+	"regexp"
+	"runtime"
+	"slices"
+	"strconv"
+	"strings"
+	"time"
+)
+
+const (
+	latestURL = "https://api.github.com/repos/dkoshkin/simcaddie/releases/latest"
+	pages     = "https://github.com/dkoshkin/simcaddie/releases/tag/"
+
+	timeout   = 30 * time.Second
+	maxAnswer = 4 << 20
+)
+
+var (
+	versionForm = regexp.MustCompile(`^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})$`)
+	digestForm  = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+)
+
+// Release is a version that can be downloaded.
+type Release struct {
+	Version string `json:"version"` // such as 0.2.0
+	URL     string `json:"url"`     // its page on GitHub
+}
+
+// Checker asks GitHub for releases.
+type Checker struct {
+	version  string // of the running app
+	url      string
+	os, arch string
+	client   *http.Client
+}
+
+// New is for the running version of the app, on this computer.
+func New(version string) *Checker {
+	return &Checker{
+		version: version, url: latestURL, os: runtime.GOOS, arch: runtime.GOARCH,
+		client: &http.Client{Timeout: timeout},
+	}
+}
+
+// Latest gives the latest release when it is newer than the running app and has a file for this
+// computer, and otherwise nil. Development builds never ask.
+func (c *Checker) Latest(ctx context.Context) (*Release, error) {
+	if parse(c.version) == nil {
+		return nil, nil
+	}
+	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, http.NoBody)
+	if err != nil {
+		return nil, err
+	}
+	req.Header.Set("Accept", "application/vnd.github+json")
+	req.Header.Set("User-Agent", "SimCaddie") // GitHub refuses requests without one
+	resp, err := c.client.Do(req)
+	if err != nil {
+		return nil, err
+	}
+	defer func() { _ = resp.Body.Close() }()
+	if resp.StatusCode != http.StatusOK {
+		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
+	}
+	var latest struct {
+		Tag    string `json:"tag_name"`
+		URL    string `json:"html_url"`
+		Assets []struct {
+			Name   string `json:"name"`
+			Digest string `json:"digest"`
+		} `json:"assets"`
+	}
+	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(&latest); err != nil {
+		return nil, fmt.Errorf("read GitHub's answer: %w", err)
+	}
+	if !newer(latest.Tag, c.version) || latest.URL != pages+latest.Tag {
+		return nil, nil
+	}
+	version := strings.TrimPrefix(latest.Tag, "v")
+	file := fmt.Sprintf("simcaddie_v%s_%s_%s.zip", version, c.os, c.arch) // as in .goreleaser.yaml
+	for _, a := range latest.Assets {
+		if a.Name == file && digestForm.MatchString(a.Digest) {
+			return &Release{Version: version, URL: latest.URL}, nil
+		}
+	}
+	return nil, nil // GoReleaser is still adding the files
+}
+
+// newer is whether one version comes after another. It is false when either is not a release.
+func newer(version, than string) bool {
+	a, b := parse(version), parse(than)
+	return a != nil && b != nil && slices.Compare(a, b) > 0
+}
+
+// parse gives the numbers of a release, or nil for anything else.
+func parse(version string) []int {
+	parts := versionForm.FindStringSubmatch(version)
+	if parts == nil {
+		return nil
+	}
+	numbers := make([]int, 3)
+	for i := range numbers {
+		numbers[i], _ = strconv.Atoi(parts[i+1]) // the pattern only has numbers that fit
+	}
+	return numbers
+}

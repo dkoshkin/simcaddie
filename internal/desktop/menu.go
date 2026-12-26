@@ -18,22 +18,26 @@ type menuLine struct {
 func (t *Tray) menuLines() []menuLine {
 	tip, _ := t.App.TrayStatus()
 	paused := t.App.Paused()
-	return []menuLine{
+	lines := []menuLine{
 		{text: tip},
 		{},
-		{text: "Open status", choose: t.openStatus},
+		{text: "Open status", choose: func() { t.open("status") }},
 		{text: "Pause", checked: paused, choose: func() { t.App.SetPaused(!paused) }},
-		{},
-		{text: "Quit", choose: t.Quit},
 	}
+	if version := t.App.NewVersion(); version != "" {
+		lines = append(lines, menuLine{},
+			menuLine{text: "Version " + version + " is available", choose: func() { t.open("settings") }})
+	}
+	return append(lines, menuLine{}, menuLine{text: "Quit", choose: t.Quit})
 }
 
-func (t *Tray) openStatus() {
+// open shows one of the pages.
+func (t *Tray) open(page string) {
 	open := t.openURL
 	if open == nil {
 		open = OpenBrowser
 	}
-	if err := open(t.URL + "#/status"); err != nil {
+	if err := open(t.URL + "#/" + page); err != nil {
 		log.Printf("open page: %v", err)
 	}
 }

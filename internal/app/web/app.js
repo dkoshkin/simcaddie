@@ -64,6 +64,16 @@ function renderAlert() {
   $('alertDo').onclick = go;
 }
 
+/** A quiet line about a newer version, with a link to it. */
+function renderNewer(el) {
+  const newer = state.newer;
+  el.hidden = !newer;
+  if (!newer || el.dataset.version === newer.version) return; // keep focus on the link
+  el.dataset.version = newer.version;
+  el.replaceChildren(`Version ${newer.version} is available. `,
+    make('a', { href: newer.url, target: '_blank', rel: 'noopener', textContent: 'See it on GitHub' }));
+}
+
 // ---- Status --------------------------------------------------------------
 
 function renderStatus() {
@@ -89,6 +99,7 @@ function renderStatus() {
   $('gameText').className = state.pureplay.ok ? '' : 'bad';
   set($('playerText'), state.player ? `${state.player}${state.club ? `, ${state.club}` : ''}` : 'Nobody yet');
   set($('pause'), state.paused ? 'Resume' : 'Pause');
+  renderNewer($('statusNewer'));
   const earlier = state.history.slice(state.paused || state.followUp ? 0 : 1, 5);
   const key = JSON.stringify(earlier);
   if ($('history').dataset.key !== key) {
@@ -247,6 +258,9 @@ function renderSettings() {
   $('pureplayFixed').hidden = !fixed;
   set($('pureplayText'), `${state.pureplay.text}.`);
   $('sounds').checked = state.sounds;
+  set($('version'), state.version === 'dev' ? 'This is a development version.' : `This is version ${state.version}.`);
+  renderNewer($('settingsNewer'));
+  $('checkUpdates').checked = state.checkUpdates;
 }
 $('mic').onchange = async () => {
   const v = $('mic').value;
@@ -284,6 +298,7 @@ $('pureplayForm').onsubmit = async (e) => {
 };
 $('pureplay').oninput = () => { addressTyped = true; };
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
+$('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
 
 async function loadStartup() {
   const { supported, on, problem } = await (await fetch('/api/startup')).json();

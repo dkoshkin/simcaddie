@@ -106,7 +106,7 @@ func loadAppKit() (objc.ID, error) {
 			Cmd: objc.RegisterName("applicationShouldHandleReopen:hasVisibleWindows:"),
 			Fn: func(objc.ID, objc.SEL, objc.ID, bool) bool {
 				t := tray
-				go t.openStatus()
+				go t.open("status")
 				return false
 			},
 		},

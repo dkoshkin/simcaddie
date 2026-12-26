@@ -65,6 +65,7 @@ builds:
 
 archives:
   - id: windows
+    # internal/update looks for files with this name.
     name_template: &name '{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'
     ids:
       - windows
