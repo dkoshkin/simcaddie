@@ -112,7 +112,7 @@ function says(id, rows) {
 let editing = null; // index into state.keys, -1 for a new one
 
 function renderCommands() {
-  set($('wakeTitle'), `“${cap(state.wake)}”`);
+  set($('wakeTitle'), cap(state.wake));
   const bag = state.clubs;
   says('clubSay', [
     ['driver', 'Driver'],
