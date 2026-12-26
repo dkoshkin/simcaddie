@@ -39,7 +39,7 @@ type App struct {
 	paused bool
 
 	want      *want
-	pending   map[string]func(pureplay.Reply) // replies we are waiting for
+	pending   map[string]pendingReply // by command id
 	commandNo int
 	followBy  time.Time
 	history   []*Entry // newest first
@@ -67,7 +67,7 @@ func New(opts Options) (*App, error) {
 		return nil, err
 	}
 	a := &App{
-		opts: opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]func(pureplay.Reply){},
+		opts: opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
 		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
 		micChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
 	}
@@ -128,6 +128,13 @@ func (a *App) tick(now time.Time) {
 	if !a.followBy.IsZero() && now.After(a.followBy) {
 		a.followBy = time.Time{}
 		a.changed()
+	}
+	for id, p := range a.pending {
+		if now.After(p.until) {
+			log.Printf("pureplay: no answer to command %s", id)
+			a.reply(id, nil)
+			a.changed()
+		}
 	}
 	if w := a.want; w != nil && !w.done && now.After(w.until) {
 		a.dropWant("No shot was ready within a minute, so this was dropped.")

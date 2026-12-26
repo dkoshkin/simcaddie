@@ -80,13 +80,13 @@ func (a *App) apply() {
 	w.sending = true
 	w.tries++
 	log.Printf("pureplay: selecting %s", club.Name)
-	a.send(pureplay.SetClub, map[string]any{"clubId": club.ID}, func(reply pureplay.Reply) {
+	a.send(pureplay.SetClub, map[string]any{"clubId": club.ID}, func(reply *pureplay.Reply) {
 		w.sending = false
 		var r struct {
 			PlayerID int     `json:"playerId"`
 			ClubID   *string `json:"clubId"`
 		}
-		if reply.OK && json.Unmarshal(reply.Data, &r) == nil {
+		if reply != nil && reply.OK && json.Unmarshal(reply.Data, &r) == nil {
 			if p := a.player(r.PlayerID); p != nil {
 				p.ClubID = r.ClubID
 			}

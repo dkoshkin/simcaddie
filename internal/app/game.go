@@ -6,6 +6,7 @@ package app
 import (
 	"fmt"
 	"slices"
+	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
@@ -18,6 +19,14 @@ const (
 	linkRefused   = "refused"   // needs a click before we ask again
 	linkConnected = "connected"
 )
+
+const replyWithin = 5 * time.Second // before giving up on an answer; Pureplay is on this PC
+
+// pendingReply is a command that Pureplay has not answered yet.
+type pendingReply struct {
+	done  func(*pureplay.Reply) // gets nil when there will be no answer
+	until time.Time
+}
 
 // game is what Pureplay last told us.
 type game struct {
@@ -52,7 +61,7 @@ func (a gameHandler) Event(e pureplay.Event) {
 }
 
 func (a gameHandler) Reply(id string, r pureplay.Reply) {
-	a.update(func() { a.reply(id, r) })
+	a.update(func() { a.reply(id, &r) })
 }
 
 func (a gameHandler) Disconnected(why pureplay.Disconnect) {
@@ -145,38 +154,43 @@ func (a *App) command(name string, data map[string]any, e *Entry, done func(pure
 		e.finish(false, "Pureplay cannot do that right now.")
 		return
 	}
-	a.send(name, data, func(r pureplay.Reply) {
-		if r.OK {
-			e.finish(true, "%s", done(r))
+	a.send(name, data, func(r *pureplay.Reply) {
+		switch {
+		case r == nil:
+			e.finish(false, "Pureplay did not answer.")
+		case !r.OK:
+			e.finish(false, "Pureplay did not accept it.")
+		default:
+			e.finish(true, "%s", done(*r))
 			return
 		}
-		e.finish(false, "Pureplay did not accept it.")
 		a.sound(false)
 	})
 }
 
-func (a *App) send(name string, data map[string]any, reply func(pureplay.Reply)) {
+func (a *App) send(name string, data map[string]any, done func(*pureplay.Reply)) {
 	if data == nil {
 		data = map[string]any{}
 	}
 	data["playerId"] = a.game.active
 	a.commandNo++
 	id := fmt.Sprint("c-", a.commandNo)
-	a.pending[id] = reply
+	a.pending[id] = pendingReply{done: done, until: time.Now().Add(replyWithin)}
 	a.client.Send(id, name, data)
 }
 
-func (a *App) reply(id string, r pureplay.Reply) {
-	if f := a.pending[id]; f != nil {
+// reply gives a command its answer, or nil if there is none. An answer that comes too late is ignored.
+func (a *App) reply(id string, r *pureplay.Reply) {
+	if p, ok := a.pending[id]; ok {
 		delete(a.pending, id)
-		f(r)
+		p.done(r)
 	}
 }
 
 // linkLost answers everything that was waiting for Pureplay.
 func (a *App) linkLost() {
 	for id := range a.pending {
-		a.reply(id, pureplay.Reply{})
+		a.reply(id, nil)
 	}
 	a.dropWant("Pureplay disconnected.")
 }

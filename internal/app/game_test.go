@@ -193,6 +193,25 @@ func TestForgetsAClubAfterAWhile(t *testing.T) {
 	}
 }
 
+func TestNoAnswerFromPureplay(t *testing.T) {
+	a, g := play(t)
+	g.NewShot(1, "d")
+	ready(t, a)
+	g.Mute()
+	a.say("jupiter aim left")
+	a.tick(time.Now())
+	if e := a.last(); e.State != stateWaiting {
+		t.Fatalf("gave up at once: %+v", e)
+	}
+	a.tick(time.Now().Add(replyWithin + time.Second))
+	if e := a.last(); e.State != stateFailed || e.Result != "Pureplay did not answer." {
+		t.Errorf("%+v", e)
+	}
+	if len(a.pending) != 0 {
+		t.Error("still waiting for the answer")
+	}
+}
+
 func TestNewCommandReplacesAWaitingOne(t *testing.T) {
 	a, _ := play(t)
 	a.say("jupiter seven iron")
