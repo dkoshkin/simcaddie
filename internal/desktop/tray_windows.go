@@ -8,7 +8,6 @@ package desktop
 
 import (
 	"context"
-	"image/color"
 	"log"
 	"runtime"
 	"syscall"
@@ -49,12 +48,6 @@ const (
 	nifMessage, nifIcon, nifTip    = 1, 2, 4
 	mfGrayed, mfChecked, mfDivider = 0x1, 0x8, 0x800
 	tpmReturnCmd, tpmRightButton   = 0x100, 0x2
-
-	menuStatus = 1 + iota
-	menuCommands
-	menuPause
-	menuStartup
-	menuQuit
 )
 
 type wndClass struct {
@@ -108,9 +101,7 @@ func RunTray(ctx context.Context, t Tray) {
 	utf16 := func(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
 
 	icons := map[Icon]uintptr{}
-	for kind, c := range map[Icon]color.RGBA{
-		Good: {0xc9, 0xff, 0x4a, 255}, Idle: {0x8d, 0x93, 0x85, 255}, Problem: {0xff, 0xb4, 0x5c, 255},
-	} {
+	for kind, c := range iconColors {
 		data := iconPNG(c)
 		icons[kind], _, _ = createIcon.Call(
 			uintptr(unsafe.Pointer(&data[0])),
@@ -135,19 +126,14 @@ func RunTray(ctx context.Context, t Tray) {
 		r, _, _ := shellNotifyIcon.Call(op, uintptr(unsafe.Pointer(&icon)))
 		return r != 0
 	}
-	open := func(page string) {
-		if err := OpenBrowser(t.URL + page); err != nil {
-			log.Printf("open page: %v", err)
-		}
-	}
 	proc := syscall.NewCallback(func(h, msg, wp, lp uintptr) uintptr {
 		switch msg {
 		case wmTray:
 			switch lp & 0xffff {
 			case wmLButtonUp:
-				open("#/status")
+				t.openStatus()
 			case wmRButtonUp:
-				t.menu(h, open)
+				t.showMenu(h)
 			}
 			return 0
 		case wmRefresh:
@@ -217,51 +203,44 @@ func RunTray(ctx context.Context, t Tray) {
 	}
 }
 
-func (t Tray) menu(wnd uintptr, open func(string)) {
+// showMenu shows the menu where the mouse is, and does what is chosen.
+func (t *Tray) showMenu(wnd uintptr) {
 	menu, _, _ := createPopupMenu.Call()
 	if menu == 0 {
 		return
 	}
 	defer func() { _, _, _ = destroyMenu.Call(menu) }()
-	add := func(flags, id uintptr, text string) {
-		p, _ := syscall.UTF16PtrFromString(text)
-		_, _, _ = appendMenu.Call(menu, flags, id, uintptr(unsafe.Pointer(p)))
-	}
-	check := func(on bool) uintptr {
-		if on {
-			return mfChecked
+	lines := t.menuLines(startupLine())
+	for i, line := range lines {
+		var flags uintptr
+		switch {
+		case line.text == "":
+			flags = mfDivider
+		case line.choose == nil:
+			flags = mfGrayed
+		case line.checked:
+			flags = mfChecked
 		}
-		return 0
+		text, _ := syscall.UTF16PtrFromString(line.text)
+		_, _, _ = appendMenu.Call(menu, flags, uintptr(i+1), uintptr(unsafe.Pointer(text))) // 0 is for no choice
 	}
-	tip, _ := t.App.TrayStatus()
-	paused := t.App.Paused()
-	startup := startsWithWindows()
-	add(mfGrayed, 0, tip)
-	add(mfDivider, 0, "")
-	add(0, menuStatus, "Open status")
-	add(0, menuCommands, "Commands")
-	add(check(paused), menuPause, "Pause")
-	add(check(startup), menuStartup, "Start with Windows")
-	add(mfDivider, 0, "")
-	add(0, menuQuit, "Quit")
 
 	var at point
 	_, _, _ = getCursorPos.Call(uintptr(unsafe.Pointer(&at)))
 	_, _, _ = setForegroundWindow.Call(wnd) // or the menu stays open when you click elsewhere
 	choice, _, _ := trackPopupMenu.Call(menu, tpmReturnCmd|tpmRightButton, uintptr(at.X), uintptr(at.Y), 0, wnd, 0)
 	_, _, _ = postMessage.Call(wnd, wmNull, 0, 0)
-	switch choice {
-	case menuStatus:
-		open("#/status")
-	case menuCommands:
-		open("#/commands")
-	case menuPause:
-		t.App.SetPaused(!paused)
-	case menuStartup:
-		if err := setStartsWithWindows(!startup); err != nil {
+	if i := int(choice) - 1; i >= 0 && i < len(lines) && lines[i].choose != nil {
+		lines[i].choose()
+	}
+}
+
+// startupLine is only in the menu on Windows.
+func startupLine() menuLine {
+	on := startsWithWindows()
+	return menuLine{text: "Start with Windows", checked: on, choose: func() {
+		if err := setStartsWithWindows(!on); err != nil {
 			log.Printf("start with Windows: %v", err)
 		}
-	case menuQuit:
-		t.Quit()
-	}
+	}}
 }

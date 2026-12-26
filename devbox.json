@@ -16,6 +16,7 @@
     "govulncheck":                       "latest",
     "pre-commit":                        "latest",
     "shfmt":                             "latest",
-    "path:./hack/flakes#release-please": ""
+    "path:./hack/flakes#release-please": "",
+    "rcodesign":                         "latest"
   }
 }

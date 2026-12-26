@@ -1,0 +1,38 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE plist PUBLIC "-//Apple//DTD PLIST 1.0//EN" "http://www.apple.com/DTDs/PropertyList-1.0.dtd">
+<!--
+ Copyright 2026 Dimitri Koshkin. All rights reserved.
+ SPDX-License-Identifier: Apache-2.0
+ -->
+<plist version="1.0">
+<dict>
+  <key>CFBundleIdentifier</key>
+  <string>com.dimitrikoshkin.simcaddie</string>
+  <key>CFBundleName</key>
+  <string>SimCaddie</string>
+  <key>CFBundleExecutable</key>
+  <string>simcaddie</string>
+  <key>CFBundleIconFile</key>
+  <string>SimCaddie</string>
+  <key>CFBundlePackageType</key>
+  <string>APPL</string>
+  <key>CFBundleInfoDictionaryVersion</key>
+  <string>6.0</string>
+  <key>CFBundleShortVersionString</key>
+  <string>@VERSION@</string>
+  <key>CFBundleVersion</key>
+  <string>@BUILD@</string>
+  <!-- The oldest one that Go supports. -->
+  <key>LSMinimumSystemVersion</key>
+  <string>13.0</string>
+  <!-- No Dock icon, because the app is in the menu bar. -->
+  <key>LSUIElement</key>
+  <true/>
+  <key>NSHighResolutionCapable</key>
+  <true/>
+  <key>NSMicrophoneUsageDescription</key>
+  <string>SimCaddie listens for your commands. Audio never leaves this Mac.</string>
+  <key>NSLocalNetworkUsageDescription</key>
+  <string>SimCaddie connects to Pureplay when it runs on another computer.</string>
+</dict>
+</plist>

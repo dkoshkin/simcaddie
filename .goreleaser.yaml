@@ -28,37 +28,71 @@ release:
   extra_files: []
 
 builds:
-  - id: simcaddie
+  - id: windows
     dir: ./cmd/simcaddie
-    env:
+    binary: simcaddie
+    env: &env
       - CGO_ENABLED=0
-    flags:
+    flags: &flags
       - -trimpath
     ldflags:
       # On Windows the app has its own tray icon and web page, so do not open a console window.
-      - '{{ if eq .Os "windows" }}-H=windowsgui {{ end }}-s -w'
+      - -H=windowsgui -s -w
       - -X main.version={{ .Version }}
     goos:
       - windows
+    goarch:
+      - amd64 # Vosk has no build for arm64
+    mod_timestamp: '{{ .CommitTimestamp }}'
+  - id: mac
+    dir: ./cmd/simcaddie
+    binary: SimCaddie.app/Contents/MacOS/simcaddie
+    env: *env
+    flags: *flags
+    ldflags:
+      - -s -w
+      - -X main.version={{ .Version }}
+    goos:
       - darwin
     goarch:
       - amd64
       - arm64
-    ignore:
-      - goos: windows
-        goarch: arm64 # Vosk has no build for it
     mod_timestamp: '{{ .CommitTimestamp }}'
+    hooks:
+      post:
+        - hack/macos/bundle.sh "{{ .Path }}" "{{ .Version }}" "dist/bundle_{{ .Arch }}"
 
 archives:
-  - name_template: '{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'
+  - id: windows
+    name_template: &name '{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'
     ids:
-      - simcaddie
+      - windows
     formats:
       - zip
     files:
       - LICENSE
       - README.md
       - licenses/*
+  - id: mac
+    name_template: *name
+    ids:
+      - mac
+    formats:
+      - zip
+    files:
+      - LICENSE
+      - README.md
+      - licenses/*
+      # The rest of the bundle. GoReleaser adds the program itself.
+      - src: 'dist/bundle_{{ .Arch }}/Info.plist'
+        dst: SimCaddie.app/Contents
+        strip_parent: true
+      - src: 'dist/bundle_{{ .Arch }}/Resources/*'
+        dst: SimCaddie.app/Contents/Resources
+        strip_parent: true
+      - src: 'dist/bundle_{{ .Arch }}/_CodeSignature/*'
+        dst: SimCaddie.app/Contents/_CodeSignature
+        strip_parent: true
 
 checksum:
   name_template: 'checksums.txt'

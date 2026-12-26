@@ -23,9 +23,11 @@ type TrayApp interface {
 	SetPaused(on bool)
 }
 
-// Tray is the icon next to the clock.
+// Tray is the icon next to the clock, or in a Mac's menu bar.
 type Tray struct {
 	App  TrayApp
 	URL  string // of the web page
 	Quit func()
+
+	openURL func(url string) error // OpenBrowser, except in tests
 }
