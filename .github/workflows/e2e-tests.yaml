@@ -51,7 +51,7 @@ jobs:
           check_name: 'e2e test report'
           detailed_summary: true
 
-  # The app ships only for Windows, and the job above cannot run any of its Windows code.
+  # The job above cannot run any of the Windows code.
   # Devbox does not work on Windows, so this installs the tools that the make target needs.
   e2e-tests-windows:
     runs-on: windows-2025

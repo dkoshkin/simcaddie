@@ -5,8 +5,9 @@
 
 # SimCaddie
 
-SimCaddie is a Go app that runs Pureplay golf software by voice. It ships as one Windows .exe with
-Vosk and its model embedded, a local web page for settings, and a tray icon.
+SimCaddie is a Go app that runs Pureplay golf software by voice. It ships for Windows and
+Mac as one file with Vosk and its model embedded, and a local web page for settings. Key presses, tones,
+the built-in microphone and the tray icon only work on Windows so far.
 
 For a new feature, or to build or review one from a spec, use the `simcaddie-spec` skill.
 
@@ -84,8 +85,8 @@ Change one of these only if the user agreed to it, and the spec says so if there
 
 ### Code
 
-- The Windows build needs no C compiler (`CGO_ENABLED=0`) and stays a single .exe. Mac and Linux
-  builds use cgo and are only for development.
+- The Windows and Mac builds need no C compiler (`CGO_ENABLED=0`), build on any system, and each stay a
+  single file. The Mac one calls Vosk through purego. Linux builds use cgo and are only for development.
 - App state sits behind one lock. Do slow work such as key presses and network writes outside it.
 - Platform code stays in `_windows.go` files, with a stub so other systems still build.
 - Prefer the standard library. Ask before adding a dependency.
@@ -104,7 +105,7 @@ Run these for every code change:
 devbox run -- make lint
 devbox run -- make test             # race detector on, all packages
 devbox run -- env GOOS=windows GOARCH=amd64 golangci-lint run
-devbox run -- make build-snapshot   # dist/simcaddie_windows_amd64_v1/simcaddie.exe
+devbox run -- make build-snapshot   # Windows and Mac binaries in dist/
 ```
 
 The third command is the only one that lints `_windows.go` files. CI runs it too.
@@ -136,11 +137,10 @@ output: compare the right, missed and WRONG counts, and the phrases on the WRONG
 result, or any trigger from chatter, fails the change. Devbox provides flite. If `FLITE` is not set the
 test skips: report that as not run, never as passed.
 
-To try the app without Pureplay, start the fake game and then the app, each in its own terminal:
+To try the app without Pureplay, start it with the fake game. Ctrl+C stops both:
 
 ```bash
-devbox run -- env FAKE_GAME=127.0.0.1:9770 go test -run TestServeFakeGame -timeout 0 ./...
-devbox run -- go run ./cmd/simcaddie
+devbox run -- make run-dev
 ```
 
 ## Commits and PRs

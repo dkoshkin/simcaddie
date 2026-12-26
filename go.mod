@@ -8,6 +8,7 @@ go 1.27.0
 toolchain go1.27.5
 
 require (
+	github.com/ebitengine/purego v0.11.3
 	github.com/onsi/ginkgo/v2 v2.36.0
 	github.com/onsi/gomega v1.47.5
 )
