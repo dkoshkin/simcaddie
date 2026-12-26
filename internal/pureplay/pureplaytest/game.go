@@ -49,6 +49,7 @@ type Game struct {
 	token    string // given out by the last approval
 	prompts  int
 	refuse   uint16 // close code to answer pairing with
+	mute     bool   // leave commands unanswered
 	paired   bool
 	shot     int
 	ready    bool
@@ -165,6 +166,9 @@ func (g *Game) pair(m *request) bool {
 }
 
 func (g *Game) command(m *request) {
+	if g.mute {
+		return
+	}
 	if m.Command != "club.set" {
 		g.commands = append(g.commands, fmt.Sprintf("%s %.2f", m.Command, m.Data.DeltaDeg))
 		g.respond(m, g.ready, object{keyPlayer: g.active, "deltaDeg": m.Data.DeltaDeg})
@@ -326,6 +330,13 @@ func (g *Game) Refuse(code uint16) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
 	g.refuse = code
+}
+
+// Mute makes the game stop answering commands, and doing them.
+func (g *Game) Mute() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.mute = true
 }
 
 // Disconnect drops the connection.

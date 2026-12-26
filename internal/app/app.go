@@ -11,6 +11,7 @@ import (
 
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
 const micTimeout = 3 * time.Second // without audio, before the microphone counts as off
@@ -18,6 +19,8 @@ const micTimeout = 3 * time.Second // without audio, before the microphone count
 // Options are the parts that depend on the PC.
 type Options struct {
 	SettingsPath string
+	Version      string // of this app
+	PureplayAddr string
 	NativeMic    bool // this build can read a microphone without the web page
 	Press        func(key string) error
 	Tone         func(good bool)
@@ -29,12 +32,17 @@ type App struct {
 	mu     sync.Mutex
 	opts   Options
 	cfg    config.Config
+	game   game
+	client *pureplay.Client
 	book   *phrases.Phrasebook
 	known  func(string) bool // whether the model has a word; nil until it is loaded
 	paused bool
 
-	followBy time.Time
-	history  []*Entry // newest first
+	want      *want
+	pending   map[string]pendingReply // by command id
+	commandNo int
+	followBy  time.Time
+	history   []*Entry // newest first
 
 	speechProblem string
 	micSource     string // who is feeding audio: "windows", a browser session, or ""
@@ -59,10 +67,11 @@ func New(opts Options) (*App, error) {
 		return nil, err
 	}
 	a := &App{
-		opts: opts, cfg: cfg,
+		opts: opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
 		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
 		micChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
 	}
+	a.client = pureplay.NewClient(opts.PureplayAddr, opts.Version, cfg.Token, gameHandler{a})
 	a.rebuild()
 	return a, nil
 }
@@ -118,6 +127,17 @@ func (a *App) tick(now time.Time) {
 	}
 	if !a.followBy.IsZero() && now.After(a.followBy) {
 		a.followBy = time.Time{}
+		a.changed()
+	}
+	for id, p := range a.pending {
+		if now.After(p.until) {
+			log.Printf("pureplay: no answer to command %s", id)
+			a.reply(id, nil)
+			a.changed()
+		}
+	}
+	if w := a.want; w != nil && !w.done && now.After(w.until) {
+		a.dropWant("No shot was ready within a minute, so this was dropped.")
 		a.changed()
 	}
 }

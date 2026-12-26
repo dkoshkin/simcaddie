@@ -10,6 +10,7 @@ import (
 
 	"github.com/dkoshkin/simcaddie/internal/keys"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
 const historyLength = 8
@@ -56,9 +57,17 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 	case phrases.PressKey:
 		a.press(cmd.Arg, e)
 		return // the sound comes after the key press
+	case phrases.NudgeAim:
+		a.nudgeAim(cmd, e)
+	case phrases.ResetAim:
+		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string {
+			return "Aim is back to where Pureplay set it."
+		})
+	case phrases.SuggestClub:
+		a.dropWant("Replaced by your next command.")
+		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay's suggestion." })
 	default:
-		// TODO: Port the club and aim commands.
-		e.finish(false, "I understood you, but Pureplay is not connected.")
+		a.wantClub(cmd, e, now)
 	}
 	a.sound(e.State != stateFailed)
 }

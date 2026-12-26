@@ -16,6 +16,7 @@ const silentAfter = 2 * time.Second // of pure zeros, before saying that the mic
 type status struct {
 	OK   bool   `json:"ok"`
 	Text string `json:"text"`
+	Link string `json:"link,omitempty"` // for Pureplay, one of the link... constants
 }
 
 type keyView struct {
@@ -42,10 +43,13 @@ type State struct {
 	Paused   bool        `json:"paused"`
 	FollowUp bool        `json:"followUp"` // heard the wake word, waiting for the rest
 	History  []Entry     `json:"history"`
+	Club     string      `json:"club"` // what Pureplay is on now
+	Player   string      `json:"player"`
 	Mic      status      `json:"mic"`
 	MicCfg   config.Mic  `json:"micChoice"`
 	Native   bool        `json:"nativeMic"`
 	Level    int         `json:"level"`
+	Pureplay status      `json:"pureplay"`
 	Speech   status      `json:"speech"`
 	Sounds   bool        `json:"sounds"`
 	Keys     []keyView   `json:"keys"`
@@ -58,7 +62,7 @@ type State struct {
 func (a *App) state() *State {
 	s := &State{
 		Wake: a.cfg.Wake, Paused: a.paused, FollowUp: !a.followBy.IsZero(), History: []Entry{},
-		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.NativeMic, Level: a.level,
+		Mic: a.micStatus(), MicCfg: a.cfg.Mic, Native: a.opts.NativeMic, Level: a.level, Pureplay: a.linkStatus(),
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
 	}
@@ -75,6 +79,12 @@ func (a *App) state() *State {
 		say := a.book.SayFor(c, a.cfg.Bags)
 		if view := (sayView{c.Name, say}); say != "" && !slices.Contains(s.Clubs, view) {
 			s.Clubs = append(s.Clubs, view)
+		}
+	}
+	if p := a.active(); p != nil {
+		s.Player = p.Name
+		if c := p.Club(); c != nil {
+			s.Club = c.Name
 		}
 	}
 	return s
