@@ -6,8 +6,8 @@
 # SimCaddie
 
 SimCaddie is a Go app that runs Pureplay golf software by voice. It ships for Windows as one file and for
-Mac as one `SimCaddie.app`, with Vosk and its model embedded, and a local web page for settings. Key presses,
-tones and the built-in microphone only work on Windows so far.
+Mac as one `SimCaddie.app`, with Vosk and its model embedded, and a local web page for settings. Key presses
+and tones only work on Windows so far.
 
 For a new feature, or to build or review one from a spec, use the `simcaddie-spec` skill.
 

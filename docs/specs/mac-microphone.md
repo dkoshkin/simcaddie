@@ -90,7 +90,7 @@ records. If macOS does not ask, or stops the program, stop and revisit this spec
 ## Acceptance criteria
 
 - AC1: Given a Mac `config.json` from before this change, when SimCaddie starts, then the default microphone is opened
-  without the web page. (test: TestOldSettingsUseNativeMic)
+  without the web page. (tests: TestOldSettingsUseNativeMic, TestHasMicrophone)
 - AC2: Given a list of microphones, when one is looked up by name, then that one is used, an empty name gives the
   default, and a missing one gives "... is unplugged". (test: TestFindMic)
 - AC3: Given each answer to the permission, then not answered and refused give their own message, and allowed gives

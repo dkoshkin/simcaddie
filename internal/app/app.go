@@ -53,7 +53,7 @@ type App struct {
 	history   []*Entry // newest first
 
 	speechProblem string
-	micSource     string // who is feeding audio: "windows", a browser session, or ""
+	micSource     string // who is feeding audio: "pc" for its own microphone, a browser session, or ""
 	micProblem    string
 	micHeardAt    time.Time
 	soundAt       time.Time // last time the audio was not pure zeros

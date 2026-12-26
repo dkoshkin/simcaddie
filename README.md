@@ -22,7 +22,7 @@ Speech is recognized on your PC. Audio never leaves it.
    - Mac: choose `arm64` for Apple silicon and `amd64` for Intel. Move `SimCaddie.app` to Applications and
      open it. macOS blocks it the first time, because it is not from a paid Apple developer. Close that message,
      then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do this again after an
-     update. SimCaddie is then in the menu bar, and not in the Dock.
+     update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone when macOS asks.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
    "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
    [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
@@ -67,7 +67,7 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | --- | --- | --- |
 | Clubs and aim | Yes | Yes |
 | Mulligans, views and other keys | Yes | Not yet |
-| Microphone | Built in, or the web page | The web page, which has to stay open |
+| Microphone | Built in, or the web page | Built in, or the web page. The Mac stays awake while listening |
 | Sounds | Yes | Not yet |
 | Pause and Quit | Right-click the icon next to the clock | Right-click the icon in the menu bar |
 | Start at login | Right-click the icon next to the clock | Not yet |
