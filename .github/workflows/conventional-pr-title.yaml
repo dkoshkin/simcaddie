@@ -32,5 +32,6 @@ jobs:
             style
             test
             ai
+            site
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

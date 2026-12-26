@@ -19,3 +19,6 @@ jobs:
     runs-on: ubuntu-24.04
     steps:
       - uses: bcoe/conventional-release-labels@v1
+        with:
+          # The website is not part of a release, so it stays out of the app's release notes.
+          ignored_types: '["chore", "site"]'

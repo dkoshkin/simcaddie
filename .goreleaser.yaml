@@ -18,6 +18,7 @@ changelog:
   filters:
     exclude:
       - '^docs:'
+      - '^site:'
       - '^chore:'
       - '^build:'
 
