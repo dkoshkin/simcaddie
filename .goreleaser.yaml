@@ -51,6 +51,10 @@ archives:
       - simcaddie
     formats:
       - zip
+    files:
+      - LICENSE
+      - README.md
+      - licenses/*
 
 checksum:
   name_template: 'checksums.txt'

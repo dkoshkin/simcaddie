@@ -155,7 +155,7 @@ func TestStatusShowsTheGame(t *testing.T) {
 	g.NewShot(1, "d")
 	ready(t, a)
 	s := a.view()
-	if s.Player != "Dimitri" || s.Club != "Driver" || !s.Pureplay.OK || len(s.Clubs) != 9 || len(s.Carry) != 8 {
+	if s.Player != "Dimitri" || s.Club != driver || !s.Pureplay.OK || len(s.Clubs) != 9 || len(s.Carry) != 8 {
 		t.Errorf("%+v", s)
 	}
 }
@@ -255,7 +255,7 @@ func TestApproval(t *testing.T) {
 	is(linkApprove)
 	h.Connected("token", true)
 	is(linkConnected)
-	if again, err := New(a.opts); err != nil || again.cfg.Token != "token" {
+	if again, err := New(&a.opts); err != nil || again.cfg.Token != "token" {
 		t.Errorf("did not keep the token: %v", err)
 	}
 	h.Disconnected(pureplay.Disconnect{})

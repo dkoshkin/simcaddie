@@ -31,7 +31,9 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `decodeEvent`, `subscriptions` |
 | Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
 | Key presses | `internal/keys/keys.go`, `keys_windows.go` | `parse`, `Check`, `pickGame`, `pressKey` |
-| Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
+| Speech engine | `internal/speech/` | `Start`, `Model`, `Recognizer` |
+| Feeding it audio | `internal/app/speech.go` | `runSpeech` |
+| Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `web.go`, `web/` | `Handler`, `localOnly` |
@@ -130,7 +132,9 @@ For any change to phrases, the wake word or recognition, run this on `main` and 
 devbox run -- env FLITE=flite go test -v -count=1 -run TestVoices -timeout 30m ./...
 ```
 
-Run it in the background, because it is slow. The test passes whatever the scores are, so read its
+Run it in the background, because it takes a minute or more. For one voice, use
+`-run TestVoices/slt`. Compare runs of the same command only: the engine adds random noise, so the scores
+depend on what ran before in the same process. The test passes whatever the scores are, so read its
 output: compare the right, missed and WRONG counts, and the phrases on the WRONG lines. Any new WRONG
 result, or any trigger from chatter, fails the change. Devbox provides flite. If `FLITE` is not set the
 test skips: report that as not run, never as passed.

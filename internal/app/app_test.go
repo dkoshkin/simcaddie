@@ -4,7 +4,9 @@
 package app
 
 import (
+	"context"
 	"errors"
+	"os"
 	"path/filepath"
 	"strings"
 	"testing"
@@ -17,12 +19,13 @@ import (
 const (
 	sayMulligan, mulliganKey = "jupiter mulligan", "ctrl+m"
 	doWake, doCarry          = "wake", "carry"
+	driver, sevenIron        = "Driver", "7 Iron"
 )
 
 func newTestApp(t *testing.T) (a *App, pressed chan string) {
 	t.Helper()
 	pressed = make(chan string, 10)
-	a, err := New(Options{
+	a, err := New(&Options{
 		SettingsPath: filepath.Join(t.TempDir(), "config.json"),
 		Press:        func(key string) error { pressed <- key; return nil },
 		Tone:         func(bool) {},
@@ -171,7 +174,7 @@ func TestSettings(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
-	again, err := New(a.opts)
+	again, err := New(&a.opts)
 	if err != nil {
 		t.Fatal(err)
 	}
@@ -212,7 +215,7 @@ func TestCarry(t *testing.T) {
 	if err := a.act(&action{Do: doCarry, Name: "7", Yards: 140}); err != nil {
 		t.Fatal(err)
 	}
-	if again, err := New(a.opts); err != nil || again.cfg.Carry["7"] != 140 {
+	if again, err := New(&a.opts); err != nil || again.cfg.Carry["7"] != 140 {
 		t.Fatalf("%v", err)
 	}
 	if err := a.act(&action{Do: doCarry, Name: "7"}); err != nil {
@@ -226,7 +229,7 @@ func TestCarry(t *testing.T) {
 func TestWithoutPureplay(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.say("jupiter seven iron")
-	if e := a.last(); e.Label != "7 Iron" || !strings.Contains(e.Result, "not connected") {
+	if e := a.last(); e.Label != sevenIron || !strings.Contains(e.Result, "not connected") {
 		t.Fatalf("%+v", e)
 	}
 }
@@ -292,7 +295,46 @@ func TestHearKeepsTheLastSeconds(t *testing.T) {
 	if len(a.audioIn) != recordSeconds+5 {
 		t.Errorf("passed on %d stretches", len(a.audioIn))
 	}
+	if err := a.hear("browser 2", rate, make([]float32, rate), time.Now()); err != nil || len(a.audio) != rate {
+		t.Errorf("mixed up two microphones: %v", err)
+	}
 	if err := a.hear("browser 1", 1, nil, time.Now()); err == nil {
 		t.Error("accepted a rate of 1")
+	}
+}
+
+// TestSpeechStarts runs the real engine on silence. TestVoices is the one that talks to it.
+func TestSpeechStarts(t *testing.T) {
+	loadModel(t) // unpacks it, away from the other tests' folder
+	home, err := os.Getwd()
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Chdir(home) // starting the engine changes folder, and this puts it back
+	a, _ := newTestApp(t)
+	a.known = nil
+	a.opts.CacheDir = filepath.Join(os.TempDir(), "simcaddie-test")
+	if err := a.act(
+		&action{Do: doWake, Name: "rocket"},
+	); err == nil ||
+		!strings.Contains(err.Error(), "still starting") {
+		t.Errorf("got %v", err)
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { a.runSpeech(ctx); close(done) }()
+	defer func() { stop(); <-done }()
+	until(t, "ready", func() bool { return a.view().Speech.OK })
+	for range 20 {
+		if err := a.hear("browser 1", 16000, make([]float32, 800), time.Now()); err != nil {
+			t.Fatal(err)
+		}
+	}
+	until(t, "listened", func() bool { return len(a.audioIn) == 0 })
+	if err := a.act(&action{Do: doWake, Name: "zorblax"}); err == nil {
+		t.Error("took a word that the model does not have")
+	}
+	if s := a.view(); !s.Speech.OK || len(s.History) != 0 {
+		t.Errorf("%+v", s)
 	}
 }
