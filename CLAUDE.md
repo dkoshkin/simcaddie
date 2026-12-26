@@ -12,17 +12,18 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 
 ## Project map
 
-Check this first: if `cmd/simcaddie/main.go` still prints "nothing to run yet", the app has not been
+Check this first: if `cmd/simcaddie/main.go` still prints "nothing to run yet", the app is only partly
 ported from its original source. Say so, and ask where that source is before you spec or build on
 code that is not here. Porting is its own change: do not mix it with a feature.
 
-These are the original source's names. Files may move in the port, so search for the identifier.
+Rows with a path under `internal/` have been ported. The others are the original source's names.
 
 | Area | File | Look for |
 | --- | --- | --- |
 | State, running commands, Status page data | `app.go` | `App`, `update`, `heard`, `run`, `act`, `tick`, `State` |
-| Phrases and the Vosk grammar | `phrases.go` | `newPhrasebook`, `clubPhrases`, `defaultKeys`, `talk`, `Find` |
-| Aim amounts | `aim.go` | `aimYards`, `Order.Aim` |
+| Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
+| Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
+| Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection and events | `pureplay.go`, `wsclient.go` | `onEvent`, `setReadiness`, `linkLost` |
 | Key presses | `keys.go`, `keys_windows.go` | `parseKey`, `pickGame`, `pressKey` |
 | Speech engine | `speech*.go`, `speech/*.zip` | `startSpeech`, `Recognizer` |
