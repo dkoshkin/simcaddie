@@ -86,8 +86,11 @@ func (a *App) onEvent(e pureplay.Event) {
 		}
 		a.startShot(e.ShotID)
 	case *pureplay.ShotLaunched:
-		// A club asked for from here on is for the next shot.
-		a.dropWant("The shot was hit first.")
+		// A club asked for from here on is for the next shot. When someone on another PC hits,
+		// a club that is waiting is still for this PC's next shot.
+		if a.active() != nil {
+			a.dropWant("The shot was hit first.")
+		}
 	case *pureplay.ClubChanged:
 		if p := a.player(e.PlayerID); p != nil {
 			p.ClubID = e.ClubID

@@ -179,8 +179,9 @@ func TestOtherPlayersTurn(t *testing.T) {
 	if len(g.Commands()) != before {
 		t.Errorf("sent %v on another player's turn", g.Commands()[before:])
 	}
-	g.Hit() // the original app drops it here too, though it was not your shot
-	until(t, "an answer", func() bool { return a.last().Result == "The shot was hit first." })
+	g.Hit() // it was not your shot, so your club is still for your next one
+	g.NewShot(1, "d")
+	until(t, "7 iron on your own shot", func() bool { return g.Current() == "7" && a.last().State == stateDone })
 }
 
 func TestForgetsAClubAfterAWhile(t *testing.T) {
