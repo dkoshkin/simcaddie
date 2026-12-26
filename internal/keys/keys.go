@@ -17,6 +17,8 @@ type scanKey struct {
 	extended bool
 }
 
+// scanKeys has the name of every key a command can press. Neither the standard library nor
+// golang.org/x/sys can read a shortcut like "ctrl+m" or give a key's scan code.
 var scanKeys = func() map[string]scanKey {
 	keys := map[string]scanKey{
 		"esc": {0x01, false}, "tab": {0x0f, false}, "enter": {0x1c, false}, "ctrl": {0x1d, false},
