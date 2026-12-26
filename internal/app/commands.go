@@ -58,7 +58,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 		a.press(cmd.Arg, e)
 		return // the sound comes after the key press
 	case phrases.NudgeAim:
-		a.nudgeAim(o, e)
+		a.nudgeAim(cmd, e)
 	case phrases.ResetAim:
 		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string {
 			return "Aim is back to where Pureplay set it."
@@ -67,7 +67,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 		a.want = nil
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay's suggestion." })
 	default:
-		a.wantClub(o, e, now)
+		a.wantClub(cmd, e, now)
 	}
 	a.sound(e.State != stateFailed)
 }

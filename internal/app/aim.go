@@ -18,12 +18,12 @@ const (
 	usualAim      = 150 // yards, when Pureplay has not said how far it is
 )
 
-func (a *App) nudgeAim(o phrases.Order, e *Entry) {
+func (a *App) nudgeAim(cmd phrases.Command, e *Entry) {
 	distance := float64(usualAim)
 	if p := a.active(); p != nil {
 		distance = aimYards(p, a.cfg.Carry)
 	}
-	degrees, _ := o.Aim(distance)
+	degrees, _ := cmd.Aim(distance)
 	a.command(pureplay.NudgeAim, map[string]any{"deltaDeg": degrees}, e, func(reply pureplay.Reply) string {
 		var r struct {
 			DeltaDeg *float64 `json:"deltaDeg"`
@@ -32,7 +32,7 @@ func (a *App) nudgeAim(o phrases.Order, e *Entry) {
 			degrees = *r.DeltaDeg
 		}
 		log.Printf("aim: %.2f degrees at %.0f yards", degrees, distance)
-		return o.AimResult(degrees, distance)
+		return cmd.AimResult(degrees, distance)
 	})
 }
 

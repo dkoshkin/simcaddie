@@ -20,7 +20,7 @@ const (
 
 // want is a club that was asked for. It is kept until that shot is hit.
 type want struct {
-	order   phrases.Order
+	cmd     phrases.Command
 	entry   *Entry
 	until   time.Time
 	tries   int
@@ -29,14 +29,14 @@ type want struct {
 }
 
 // wantClub asks for a club now, or as soon as the next shot is ready.
-func (a *App) wantClub(o phrases.Order, e *Entry, now time.Time) {
+func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
 	a.dropWant("Replaced by your next command.")
 	if problem := a.linkProblem(); problem != "" {
 		e.finish(false, "%s", problem)
 		return
 	}
 	e.Result = "Waiting for your shot to be ready."
-	a.want = &want{order: o, entry: e, until: now.Add(wantFor)}
+	a.want = &want{cmd: cmd, entry: e, until: now.Add(wantFor)}
 	a.apply()
 }
 
@@ -54,9 +54,9 @@ func (a *App) apply() {
 	if w == nil || w.sending || p == nil || !slices.Contains(a.game.allowed, pureplay.SetClub) {
 		return
 	}
-	club, ok := w.order.Resolve(p.Bag)
+	club, ok := w.cmd.Resolve(p.Bag)
 	if !ok {
-		w.entry.finish(false, "There is no %s in %s's bag.", w.order.Label, p.Name)
+		w.entry.finish(false, "There is no %s in %s's bag.", w.cmd.Label, p.Name)
 		a.want = nil
 		a.sound(false)
 		return
