@@ -1,5 +1,4 @@
-// The browser's microphone. Used on a Mac, and on Windows when the built-in reader
-// does not suit a microphone. It only works while this page is open.
+// The browser's microphone. Used when the built-in reader does not suit a microphone. It only works while this page is open.
 let live = null; // {ctx, stream, session, queue, busy}
 
 export const isLive = () => !!live;

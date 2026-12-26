@@ -38,7 +38,7 @@ func TestTrayStatus(t *testing.T) {
 
 	a.update(func() { a.micProblem = "Headset is unplugged" })
 	is("Microphone: Headset is unplugged", desktop.Problem)
-	if err := a.hear("windows", 48000, []float32{0.1}, time.Now()); err != nil {
+	if err := a.hear("pc", 48000, []float32{0.1}, time.Now()); err != nil {
 		t.Fatal(err)
 	}
 	is("Say “jupiter”, then a command", desktop.Good)

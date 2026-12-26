@@ -66,7 +66,7 @@ func (a *App) record(ctx context.Context, name string) (changed bool, err error)
 		}
 	}()
 	err = a.opts.Mic.Record(ctx, name, func(rate int, samples []float32) error {
-		return a.hear("windows", rate, samples, time.Now())
+		return a.hear("pc", rate, samples, time.Now())
 	})
 	stop()
 	<-watching

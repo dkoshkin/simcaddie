@@ -6,6 +6,8 @@ package app
 import (
 	"context"
 	"errors"
+	"os"
+	"path/filepath"
 	"slices"
 	"sync"
 	"testing"
@@ -105,4 +107,28 @@ func TestNativeMic(t *testing.T) {
 		stop()
 		<-done
 	})
+}
+
+// TestOldSettingsUseNativeMic has settings from a Mac without its own microphone, which kept the
+// choice in the browser.
+func TestOldSettingsUseNativeMic(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "config.json")
+	old := `{"token": "PPA-1", "wake": "hey", "mic": {"browser": false, "name": ""}, "sounds": true}`
+	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {
+		t.Fatal(err)
+	}
+	mic := &fakeMic{}
+	a, err := New(&Options{SettingsPath: path, Mic: mic})
+	if err != nil {
+		t.Fatal(err)
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	done := make(chan struct{})
+	go func() { a.runMic(ctx); close(done) }()
+	until(t, "listening", func() bool { return a.view().Mic.OK })
+	stop()
+	<-done
+	if !slices.Equal(mic.opened, []string{""}) {
+		t.Errorf("opened %q, want only the default microphone", mic.opened)
+	}
 }

@@ -33,7 +33,7 @@ type Config struct {
 
 // Mic is the chosen microphone.
 type Mic struct {
-	Browser bool   `json:"browser"` // use the web page's microphone, not Windows'
+	Browser bool   `json:"browser"` // use the web page's microphone, not the PC's own
 	Name    string `json:"name"`    // "" is the default microphone
 }
 
