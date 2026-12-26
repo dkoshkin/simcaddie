@@ -172,7 +172,7 @@ func TestVoices(t *testing.T) {
 		wake = config.DefaultWake
 	}
 	book := phrases.New(wake, phrases.DefaultKeys(), sampleBag, model.Knows)
-	t.Logf("dropped: %q; %d orders", book.Dropped, len(book.Phrases()))
+	t.Logf("dropped: %q; %d commands", book.Dropped, len(book.Phrases()))
 	dir := filepath.Join(os.TempDir(), "simcaddie-wavs")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
@@ -190,13 +190,13 @@ func TestVoices(t *testing.T) {
 func (v *voiceTest) run(t *testing.T) {
 	t.Helper()
 	for i, p := range v.book.Phrases() {
-		o, _ := v.book.Order(p)
-		if o.Do == phrases.NudgeAim && i%7 != 0 && isAmount(p) {
+		cmd, _ := v.book.Command(p)
+		if cmd.Do == phrases.NudgeAim && i%7 != 0 && isAmount(p) {
 			continue
 		}
 		rate, x := v.say(t, v.wake+" "+p)
-		v.check(t, "clean", p, x, rate, o.Label)
-		v.check(t, "garage", p, garage(x, rate, uint64(i)), rate, o.Label)
+		v.check(t, "clean", p, x, rate, cmd.Label)
+		v.check(t, "garage", p, garage(x, rate, uint64(i)), rate, cmd.Label)
 	}
 	for _, p := range polite {
 		rate, x := v.say(t, v.wake+" "+p.say)
