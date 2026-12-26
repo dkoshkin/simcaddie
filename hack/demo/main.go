@@ -36,8 +36,8 @@ const (
 	voice  = "Puck"
 
 	rate    = 24000 // what Gemini returns
-	seconds = 10.4  // of the whole demo
-	hitAt   = 5.5   // seconds
+	seconds = 10.2  // of the sound; the page goes on a little longer
+	hitAt   = 6.1   // seconds
 )
 
 // line is one command in the demo. The page has the same words and times, and a test compares them.
@@ -55,7 +55,7 @@ var lines = []line{
 	{
 		"mulligan", "Hey, take a mulligan",
 		"a golfer who just hit the ball into the water, disappointed and deflated, with a sigh in the voice, but clear",
-		7.2,
+		7.9,
 	},
 }
 

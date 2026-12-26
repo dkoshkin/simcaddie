@@ -13,7 +13,7 @@ async function findDownload() {
 findDownload().catch(() => {}); // the button already opens the release's page
 
 // The demo. Everything in the drawing follows from t, the position in the sound in seconds.
-const end = 10.4;
+const end = 11;
 const flight = 1.7; // seconds
 const calm = matchMedia('(prefers-reduced-motion: reduce)');
 const steps = [...$('steps').children].map((li) => ({
@@ -72,7 +72,7 @@ function draw(t) {
 }
 
 let sound = null;
-let silent = false; // the sound does not load or got stuck, so a clock takes its place
+let silent = false; // the sound is over, does not load or got stuck, so a clock takes its place
 let playing = false;
 let t = 0;
 let last = 0; // when t last moved, in milliseconds
@@ -86,10 +86,10 @@ function frame() {
   } else if (sound.currentTime !== t) {
     t = sound.currentTime;
     last = ms;
-  } else if (ms - last > 2000) {
+  } else if (sound.ended || ms - last > 2000) {
     goSilent();
   }
-  if (t >= end || (!silent && sound.ended)) return stop(end);
+  if (t >= end) return stop(end);
   draw(t);
   requestAnimationFrame(frame);
 }
@@ -110,7 +110,10 @@ function stop(at) {
 
 function play() {
   sound ??= new Audio('demo.wav');
-  if (t >= end) t = sound.currentTime = 0;
+  if (t >= end) {
+    t = sound.currentTime = 0;
+    silent = false;
+  }
   playing = true;
   last = performance.now();
   $('play').textContent = 'Pause';

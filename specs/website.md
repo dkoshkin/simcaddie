@@ -63,15 +63,15 @@ The plain link is in the HTML, and the script only improves it. So the button is
 
 ### The demo
 
-One drawn scene that plays as a single story, about 10 seconds long and 12 at most. It is a made-up 150 yard par 3, seen
+One drawn scene that plays as a single story, about 11 seconds long and 12 at most. It is a made-up 150 yard par 3, seen
 from behind the tee, in the site's own style. A line shows the aim, and a label shows the club.
 
 | About | Player says | What is seen and heard |
 | --- | --- | --- |
 | 1 to 3 s | "Hey, use seven iron" | The label changes to 7 iron |
 | 3.5 to 5 s | "Hey, aim left" | The aim line moves 5 yards left |
-| 5 to 7 s | | The hit: the sound of a strike, and the ball curves into a pond right of the green |
-| 7 to 10 s | "Hey, take a mulligan", disappointed | The ball is back on the tee, ready to hit again |
+| 6 to 8 s | | The hit: the sound of a strike, and the ball curves into a pond right of the green |
+| 8 to 11 s | "Hey, take a mulligan", disappointed | The ball is back on the tee, ready to hit again |
 
 - It starts with a moment of quiet, and there is a short pause after each "hey".
 - The words appear as they are said, so it also works with the sound off.
