@@ -1,0 +1,123 @@
+// Copyright 2026 Dimitri Koshkin. All rights reserved.
+// SPDX-License-Identifier: Apache-2.0
+
+// Package app is SimCaddie itself: what was heard, what to do about it, and what to show.
+package app
+
+import (
+	"log"
+	"sync"
+	"time"
+
+	"github.com/dkoshkin/simcaddie/internal/config"
+	"github.com/dkoshkin/simcaddie/internal/phrases"
+)
+
+const micTimeout = 3 * time.Second // without audio, before the microphone counts as off
+
+// Options are the parts that depend on the PC.
+type Options struct {
+	SettingsPath string
+	NativeMic    bool // this build can read a microphone without the web page
+	Press        func(key string) error
+	Tone         func(good bool)
+}
+
+// App holds all state behind one lock. The microphone, Pureplay and the web page each
+// change it, and everything on screen is worked out from it.
+type App struct {
+	mu     sync.Mutex
+	opts   Options
+	cfg    config.Config
+	book   *phrases.Phrasebook
+	known  func(string) bool // whether the model has a word; nil until it is loaded
+	paused bool
+
+	followBy time.Time
+	history  []*Entry // newest first
+
+	speechProblem string
+	micSource     string // who is feeding audio: "windows", a browser session, or ""
+	micProblem    string
+	micHeardAt    time.Time
+	soundAt       time.Time // last time the audio was not pure zeros
+	rate          int
+	audio         []int16
+	level         int // what the page shows, 0 to 10
+
+	saveProblem string
+	audioIn     chan audioChunk
+	newBook     chan struct{}
+	micChanged  chan struct{} // the chosen microphone changed
+	watchers    chan struct{} // closed and replaced on every change
+}
+
+// New loads the settings and makes an app that is not listening yet.
+func New(opts Options) (*App, error) {
+	cfg, err := config.Load(opts.SettingsPath)
+	if err != nil {
+		return nil, err
+	}
+	a := &App{
+		opts: opts, cfg: cfg,
+		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
+		micChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
+	}
+	a.rebuild()
+	return a, nil
+}
+
+// update runs f with the lock held and tells everyone watching.
+func (a *App) update(f func()) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	f()
+	a.changed()
+}
+
+func (a *App) changed() {
+	close(a.watchers)
+	a.watchers = make(chan struct{})
+}
+
+func (a *App) save() {
+	a.saveProblem = ""
+	if err := a.cfg.Save(a.opts.SettingsPath); err != nil {
+		log.Printf("save: %v", err)
+		a.saveProblem = "Changes could not be saved: " + err.Error()
+	}
+}
+
+func poke(c chan struct{}) {
+	select {
+	case c <- struct{}{}:
+	default:
+	}
+}
+
+// rebuild makes the phrasebook again after the wake word, commands or clubs change.
+func (a *App) rebuild() {
+	known := a.known
+	if known == nil {
+		known = func(string) bool { return true }
+	}
+	a.book = phrases.New(a.cfg.Wake, a.cfg.Keys, a.cfg.Bags, known)
+	if a.known != nil && len(a.book.Dropped) > 0 {
+		log.Printf("speech: phrases with unknown words: %q", a.book.Dropped)
+	}
+	poke(a.newBook)
+}
+
+// tick moves things that depend on time passing rather than on something happening.
+func (a *App) tick(now time.Time) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	if a.micSource != "" && now.Sub(a.micHeardAt) > micTimeout {
+		a.micSource, a.level = "", 0
+		a.changed()
+	}
+	if !a.followBy.IsZero() && now.After(a.followBy) {
+		a.followBy = time.Time{}
+		a.changed()
+	}
+}

@@ -20,7 +20,11 @@ Rows with a path under `internal/` have been ported. The others are the original
 
 | Area | File | Look for |
 | --- | --- | --- |
-| State, running commands, Status page data | `app.go` | `App`, `update`, `heard`, `run`, `act`, `tick`, `State` |
+| State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick` |
+| Audio and what was heard | `internal/app/listen.go` | `hear`, `heard` |
+| Running commands | `internal/app/commands.go` | `run`, `press`, `Entry` |
+| Changes from the web page | `internal/app/actions.go` | `actions`, `act` |
+| Status page data | `internal/app/state.go` | `State`, `state` |
 | Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
 | Clubs, and matching what was said | `internal/phrases/clubs.go`, `match.go` | `clubPhrases`, `Resolve`, `Find` |
 | Aim amounts | `internal/phrases/aim.go`, `aim.go` | `Command.Aim`, `aimYards` |
@@ -31,7 +35,7 @@ Rows with a path under `internal/` have been ported. The others are the original
 | Microphone and tray | `mic_windows.go`, `tray_windows.go` | `runMic`, `runTray` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `web.go`, `web/` | `Handler`, `localOnly` |
-| Test helpers | `app_test.go` | `newTestApp`, `play`, `say`, `until` |
+| Test helpers | `internal/app/app_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 
 ## Tooling
