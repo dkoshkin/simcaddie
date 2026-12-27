@@ -42,7 +42,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 | Whole-program tests | `test/e2e/` | `startApp`, `say` |
-| Website, and its tests | `site/public/`, `site/site_test.go` | `draw`, `findDownload`, `does` |
+| Website, and its tests | `site/public/`, `site/site_test.go` | `draw`, `play`, `does` |
 | Sound of the website's demo | `hack/demo/` | `lines`, `speak` |
 | Publishing the website and its previews | `.github/workflows/pages.yaml`, `hack/site/` | `assemble.sh` |
 

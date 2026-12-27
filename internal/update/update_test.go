@@ -31,7 +31,7 @@ func github(t *testing.T, version string, answer http.HandlerFunc) *Checker {
 func release(page, digest string) string {
 	return fmt.Sprintf(`{"tag_name": "v0.2.0", "html_url": %q, "assets": [
 		{"name": "checksums.txt", "digest": %q},
-		{"name": "simcaddie_v0.2.0_windows_amd64.exe", "digest": %s}]}`, page, digest, digest)
+		{"name": "simcaddie_windows_amd64.exe", "digest": %s}]}`, page, digest, digest)
 }
 
 func TestLatest(t *testing.T) {
@@ -78,7 +78,7 @@ func TestLatest(t *testing.T) {
 
 func TestFileName(t *testing.T) {
 	for _, x := range []struct{ system, arch, want string }{
-		{"windows", amd64, "simcaddie_v0.2.0_windows_amd64.exe"},
+		{"windows", amd64, "simcaddie_windows_amd64.exe"},
 		{"darwin", amd64, "simcaddie_v0.2.0_darwin_amd64.zip"},
 		{"darwin", "arm64", "simcaddie_v0.2.0_darwin_arm64.zip"},
 	} {

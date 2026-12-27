@@ -97,14 +97,13 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 	return nil, nil // GoReleaser is still adding the files
 }
 
-// fileName is what .goreleaser.yaml calls the file for a system: the program itself for Windows, and
-// a zip with the .app for a Mac.
+// fileName is what .goreleaser.yaml calls the file for a system: the program itself for Windows, with
+// the same name in every release, and a zip with the .app for a Mac.
 func fileName(version, system, arch string) string {
-	kind := "zip"
 	if system == "windows" {
-		kind = "exe"
+		return fmt.Sprintf("simcaddie_%s_%s.exe", system, arch)
 	}
-	return fmt.Sprintf("simcaddie_v%s_%s_%s.%s", version, system, arch, kind)
+	return fmt.Sprintf("simcaddie_v%s_%s_%s.zip", version, system, arch)
 }
 
 // newer is whether one version comes after another. It is false when either is not a release.

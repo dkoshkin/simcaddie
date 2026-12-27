@@ -167,8 +167,8 @@ make pre-commit
 ## Releases
 
 [release-please-action][release-please-action] keeps a release PR open with the changes since the last release.
-Merging it creates the tag, and [GoReleaser][GoReleaser] attaches a zip for Windows and
-one for each kind of Mac to the GitHub release.
+Merging it creates the tag, and [GoReleaser][GoReleaser] attaches the `.exe` and a zip
+for Windows, and a zip for each kind of Mac, to the GitHub release.
 
 Pull requests are squash merged and their titles must follow [Conventional Commits][conventional-commits].
 

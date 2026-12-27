@@ -65,19 +65,25 @@ builds:
 
 archives:
   - id: windows
-    # internal/update looks for files with this name.
     name_template: &name '{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'
     ids:
       - windows
     formats:
       - zip
-      - binary # the .exe by itself, which the website downloads
     files:
       - LICENSE
       - README.md
       - licenses/*
+  - id: windows-exe
+    # The program by itself. The website links to this name and internal/update looks for it, in every
+    # version that people have. So it has no version in it, and must not change.
+    name_template: '{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}'
+    ids:
+      - windows
+    formats:
+      - binary
   - id: mac
-    name_template: *name
+    name_template: *name # internal/update looks for this one too
     ids:
       - mac
     formats:

@@ -49,17 +49,13 @@ It works on a phone, with a keyboard and without JavaScript.
 
 There is one: "Download for Windows". It is the same for every visitor, also on a phone or a Mac.
 
-Release files have the version in their name, so a fixed link to a file is not possible. The script asks
-`https://api.github.com/repos/dkoshkin/simcaddie/releases/latest` and finds the file whose name ends in
-`_windows_amd64.exe`. A new release needs no change to the site.
+It is a plain link to
+`https://github.com/dkoshkin/simcaddie/releases/latest/download/simcaddie_windows_amd64.exe`, which GitHub sends on to
+the file in the latest release. The `.exe` has the same name in every release, so a new one needs no change to the site.
+No script is involved.
 
-| Case | What the button does |
-| --- | --- |
-| Normal | Downloads the file directly, and shows the size |
-| No JavaScript, GitHub is down, or its limit of requests is reached | Opens the latest release's page on GitHub |
-| The release has no Windows file | Opens the latest release's page on GitHub |
-
-The plain link is in the HTML, and the script only improves it. So the button is never dead or waiting.
+If the latest release does not have the file, GitHub shows "Not Found". That is the case for a few minutes after a
+release, until GoReleaser has added its files.
 
 ### The demo
 
@@ -149,14 +145,14 @@ the new folders, and the README gets a link to the site.
 
 ## Acceptance criteria
 
-- AC1: Given the file names in `.goreleaser.yaml`, then the download button matches the Windows zip and no other
-  file. (test: TestDownloadMatchesRelease)
-- AC2: Given the page without its script, then the download button links to the latest release on GitHub.
-  (test: TestDownloadWorksWithoutScript)
+- AC1: Given the name of the Windows `.exe` in `.goreleaser.yaml`, then the download button links to that file in the
+  latest release. (test: TestDownloadMatchesRelease)
+- AC2: Given the page without its script, then the download button works the same, because it is a plain link.
+  (test: TestDownloadMatchesRelease)
 - AC3: Given every example command on the page, when it is looked up in the default phrases, then it is understood
   and does what the page says. (test: TestPageCommandsWork)
-- AC4: Given the page, then every local file it uses exists, and it loads nothing from another site except the release
-  information. (test: TestPageFiles)
+- AC4: Given the page, then every local file it uses exists, and it loads nothing from another site.
+  (test: TestPageFiles)
 - AC5: Given the page, then it says that it is not affiliated with Pureplay and is for Windows, and does not mention a Mac.
   (test: TestPageIsHonest)
 - AC6: Given the list of commands in the demo, when each is looked up, then it does what the demo shows, and the page has
@@ -173,7 +169,7 @@ the new folders, and the README gets a link to the site.
 
 There is no JavaScript test tool in this repo, so these are checked by hand in a browser before the pull request:
 
-- The button with a normal answer, a missing file, GitHub blocked and JavaScript off.
+- The button downloads the file, also with JavaScript off.
 - A phone's width, keyboard only, and the contrast of the text.
 - The demo: the drawing matches the words, pausing and playing again, sound off, less motion, and the sound file
   missing.
@@ -193,8 +189,8 @@ There is no JavaScript test tool in this repo, so these are checked by hand in a
 4. The hole is a 150 yard par 3, played with a 7 iron.
 5. The site is merged after v0.1.0 is released.
 6. The page is only about Windows, where everything works, including mulligans and views.
-7. File names in releases stay as they are. Names without a version would allow plain links, but the version in the name
-   is useful once downloaded.
+7. The Windows `.exe` has no version in its name, so that the button can be a plain link. The app's Settings page shows
+   the version. The zips keep it in their names.
 
 ## Open questions
 

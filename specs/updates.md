@@ -73,8 +73,7 @@ What a click does:
 3. It runs the new program with `-version`. This must print the expected version within 10 seconds. It catches a
    program that Windows or an antivirus blocks, before anything is replaced.
 4. It renames the running program to a backup name, and gives the new one the original name. The path is unchanged, so
-   "Start with Windows" and shortcuts keep working, also when the player renamed the file. A name with an old version in
-   it, such as `simcaddie_v0.2.0_windows_amd64.exe`, therefore stays too.
+   "Start with Windows" and shortcuts keep working, also when the player renamed the file.
 5. SimCaddie closes as it does with Quit. Once the address of the web page is free, it starts the new program with the
    same options as before, plus `-background`, so no second page opens.
 6. The open page connects again by itself, and reloads when it sees another version. Settings then shows the new one.
@@ -139,9 +138,10 @@ One new field in `config.json`:
 - The latest release comes from `https://api.github.com/repos/dkoshkin/simcaddie/releases/latest`. It leaves out drafts
   and prereleases, needs no token, and lists the size and `digest` of each file. A release without a digest is not
   offered.
-- The file is found by the name that `.goreleaser.yaml` gives it, `simcaddie_v<version>_<os>_<arch>`, with
-  `.exe` for Windows and `.zip` for a Mac. The Windows release also has a zip with the licenses, which SimCaddie does
-  not use. A comment there says that the app depends on the names.
+- The file is found by the name that `.goreleaser.yaml` gives it: `simcaddie_windows_amd64.exe` for Windows, and
+  `simcaddie_v<version>_darwin_<arch>.zip` for a Mac. The Windows release also has a zip with the licenses, which
+  SimCaddie does not use. A comment there says that the app depends on the names. They must not change, because versions
+  that people already have would no longer find a newer one.
 - The download has a size limit of 200 MB. The program is now 63 MB. It is not unpacked, because it is the program
   itself.
 - `App` keeps the found version and the progress behind its lock. Requests, files and starting programs happen outside
@@ -244,7 +244,8 @@ Step 2 can only be tried from a version that has the button to a newer one, so i
 8. Checking is on by default, with a checkbox to turn it off. The README says that SimCaddie contacts GitHub.
 9. Trusting GitHub is enough for now, so releases are not signed. Signing would protect players if the GitHub account
    is taken over, but only with a key kept outside GitHub, and each release would need a step by hand.
-10. The update uses the `.exe` that is published by itself, and not the zip, so nothing has to be unpacked.
+10. The update uses the `.exe` that is published by itself, and not the zip, so nothing has to be unpacked. Its name has
+    no version, so it cannot show an old one after an update.
 
 ## Open questions
 
