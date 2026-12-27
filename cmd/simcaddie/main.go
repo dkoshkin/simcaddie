@@ -139,40 +139,18 @@ func serve(ctx context.Context, s *settings) (updated bool, err error) {
 		log.Printf("%v; it is probably already running, so opening its page", err)
 		return false, desktop.OpenBrowser(url)
 	}
-	// The Windows build has no console, so the log also goes to a file, new each run.
-	if f, err := os.Create(filepath.Join(s.dir, "log.txt")); err == nil {
-		defer func() {
-			log.SetOutput(os.Stderr)
-			_ = f.Close()
-		}()
-		log.SetOutput(io.MultiWriter(f, os.Stderr))
+	defer logToFile(s.dir)()
+	if s.installer != nil {
+		s.installer.DeleteTemp() // from a download that was cut off
 	}
-	cache, err := os.UserCacheDir()
-	if err != nil {
-		cache = s.dir
-	}
+
 	ctx, quit := context.WithCancel(ctx)
 	defer quit()
 	var restarting atomic.Bool
-	opts := &app.Options{
-		SettingsPath: filepath.Join(s.dir, "config.json"),
-		CacheDir:     filepath.Join(cache, config.Name),
-		Version:      appVersion,
-		PureplayAddr: s.game,
-		Press:        keys.Press,
-		Tone:         audio.PlayTone,
-		Speakers:     speakers(),
-		Mic:          microphone(),
-		Startup:      startup(),
-		Updates:      s.updates,
-		Restart: func() {
-			restarting.Store(ctx.Err() == nil) // not when the player has just quit
-			quit()
-		},
-	}
-	if s.installer != nil {
-		s.installer.DeleteTemp() // from a download that was cut off
-		opts.Installer = s.installer
+	opts := s.appOptions()
+	opts.Restart = func() {
+		restarting.Store(ctx.Err() == nil) // not when the player has just quit
+		quit()
 	}
 	a, err := app.New(opts)
 	if err != nil {
@@ -196,4 +174,39 @@ func serve(ctx context.Context, s *settings) (updated bool, err error) {
 	quit()
 	a.FinishInstall()
 	return restarting.Load(), server.Close()
+}
+
+// logToFile also sends the log to a file, new each run, because the Windows build has no console. It
+// goes on without one when that fails. Call stop at the end.
+func logToFile(dir string) (stop func()) {
+	f, err := os.Create(filepath.Join(dir, "log.txt")) //nolint:gosec // The folder for settings.
+	if err != nil {
+		return func() {}
+	}
+	log.SetOutput(io.MultiWriter(f, os.Stderr))
+	return func() {
+		log.SetOutput(os.Stderr)
+		_ = f.Close()
+	}
+}
+
+// appOptions has everything but Restart, which depends on how the app is run.
+func (s *settings) appOptions() *app.Options {
+	cache, err := os.UserCacheDir()
+	if err != nil {
+		cache = s.dir
+	}
+	return &app.Options{
+		SettingsPath: filepath.Join(s.dir, "config.json"),
+		CacheDir:     filepath.Join(cache, config.Name),
+		Version:      appVersion,
+		PureplayAddr: s.game,
+		Press:        keys.Press,
+		Tone:         audio.PlayTone,
+		Speakers:     speakers(),
+		Mic:          microphone(),
+		Startup:      startup(),
+		Updates:      s.updates,
+		Installer:    s.installer,
+	}
 }

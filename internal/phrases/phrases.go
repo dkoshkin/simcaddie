@@ -149,29 +149,34 @@ func (b *builder) addClubs(bag []Club) {
 // addAim adds the aim commands for one side. The sign is -1 for left and 1 for right.
 func (b *builder) addAim(side string, sign int) {
 	for _, verb := range []string{"aim", "move"} {
-		b.add(verb+" "+side, Command{Do: NudgeAim, FeetRight: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
-		b.add(verb+" a little "+side,
-			Command{Do: NudgeAim, FeetRight: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
-		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
-			inYards := Command{Do: NudgeAim, FeetRight: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
-			inFeet := Command{
-				Do:        NudgeAim,
-				FeetRight: sign * n,
-				Arg:       aimFeet,
-				Label:     fmt.Sprintf("Aim %s %d ft", side, n),
-			}
-			yard, foot := "yards", "feet"
-			if n == 1 {
-				yard, foot = "yard", "foot"
-			}
-			b.add(verb+" "+side+" "+spell(n), inYards) // yards unless you say feet
-			b.add(verb+" "+side+" "+spell(n)+" "+yard, inYards)
-			b.add(verb+" "+side+" "+spell(n)+" "+foot, inFeet)
-			b.add(verb+" "+spell(n)+" "+yard+" "+side, inYards)
-			b.add(verb+" "+spell(n)+" "+foot+" "+side, inFeet)
+		b.add(verb+" "+side, Command{
+			Do: NudgeAim, FeetRight: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side,
+		})
+		b.add(verb+" a little "+side, Command{
+			Do: NudgeAim, FeetRight: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side,
+		})
+		for _, n := range aimAmounts {
+			b.addAimAmount(verb, side, sign, n)
 		}
 	}
 }
+
+// addAimAmount adds the ways to say one number of yards or feet. They are yards unless you say feet.
+func (b *builder) addAimAmount(verb, side string, sign, n int) {
+	inYards := Command{Do: NudgeAim, FeetRight: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
+	inFeet := Command{Do: NudgeAim, FeetRight: sign * n, Arg: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
+	number, yards, feet := spell(n), "yards", "feet"
+	if n == 1 {
+		yards, feet = "yard", "foot"
+	}
+	b.add(phrase(verb, side, number), inYards)
+	b.add(phrase(verb, side, number, yards), inYards)
+	b.add(phrase(verb, side, number, feet), inFeet)
+	b.add(phrase(verb, number, yards, side), inYards)
+	b.add(phrase(verb, number, feet, side), inFeet)
+}
+
+func phrase(words ...string) string { return strings.Join(words, " ") }
 
 func (b *builder) addTalk() {
 	for _, t := range talk {

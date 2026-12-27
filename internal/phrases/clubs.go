@@ -5,6 +5,7 @@ package phrases
 
 import (
 	"fmt"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -76,32 +77,34 @@ func loftOf(c Club) int {
 
 // Resolve finds the club a command means in a bag.
 func (cmd Command) Resolve(bag []Club) (Club, bool) {
-	var second *Club
-	for i, c := range bag {
-		switch cmd.Do {
-		case SelectNamed:
-			if c.Name == cmd.Arg {
-				return c, true
-			}
-		case SelectLoft:
-			if loftOf(c) == cmd.Loft {
-				return c, true
-			}
-		case SelectClub:
-			// "Gap wedge" means the one called that, before a "52" of the same type. And "driver"
-			// means the full one, before a mini driver, which only its name tells apart.
-			if c.Type == cmd.Arg && loftOf(c) == 0 && !mini.MatchString(c.Name) {
-				return c, true
-			}
-			if c.Type == cmd.Arg && second == nil {
-				second = &bag[i]
-			}
-		}
+	i := slices.IndexFunc(bag, func(c Club) bool { return cmd.selects(c) && !cmd.isSecondChoice(c) })
+	if i < 0 {
+		i = slices.IndexFunc(bag, cmd.selects)
 	}
-	if second != nil {
-		return *second, true
+	if i < 0 {
+		return Club{}, false
 	}
-	return Club{}, false
+	return bag[i], true
+}
+
+// selects is whether a command can mean a club.
+func (cmd Command) selects(c Club) bool {
+	switch cmd.Do {
+	case SelectNamed:
+		return c.Name == cmd.Arg
+	case SelectLoft:
+		return loftOf(c) == cmd.Loft
+	case SelectClub:
+		return c.Type == cmd.Arg
+	}
+	return false
+}
+
+// isSecondChoice is whether a command rather means another club of the same type. "Gap wedge" means the
+// one called that, before a "52". And "driver" means the full one, before a mini driver, which only its
+// name tells apart.
+func (cmd Command) isSecondChoice(c Club) bool {
+	return cmd.Do == SelectClub && (loftOf(c) != 0 || mini.MatchString(c.Name))
 }
 
 // SayFor is the shortest phrase that selects this club.

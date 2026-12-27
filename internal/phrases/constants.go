@@ -38,6 +38,9 @@ const (
 	aimFeet   = "feet" // asked for in feet, so answered in feet
 )
 
+// aimAmounts are the numbers of yards or feet that can be said.
+var aimAmounts = []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30}
+
 // Politeness people put in front of a command. The recognizer gets only these:
 // with none it does not follow "give me the seven iron", and with many it mixes up more
 // commands in an echoey room.

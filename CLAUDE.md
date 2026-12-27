@@ -36,14 +36,14 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic`, `micState` |
 | Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `findSpeaker`, `watchSpeaker` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
-| Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `runUpdates` |
+| Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `runUpdates` |
 | Installing them | `install.go` in both, `cmd/simcaddie/restart.go` | `Installer`, `installNewer`, `startAgain` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
 | Calling Windows | `internal/winapi/` | `SystemDLL` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
-| Starting up | `cmd/simcaddie/main.go` | `run`, `serve` |
+| Starting up | `cmd/simcaddie/main.go` | `run`, `serve`, `appOptions` |
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 | Whole-program tests | `test/e2e/` | `startApp`, `say` |

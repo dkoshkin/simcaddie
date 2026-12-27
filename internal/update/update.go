@@ -65,12 +65,36 @@ func New(version string) *Checker {
 	}
 }
 
+// answer is what GitHub says about a release.
+type answer struct {
+	Tag    string  `json:"tag_name"`
+	URL    string  `json:"html_url"`
+	Assets []asset `json:"assets"`
+}
+
+// asset is one of the files of a release.
+type asset struct {
+	Name   string `json:"name"`
+	URL    string `json:"browser_download_url"`
+	Size   int64  `json:"size"`
+	Digest string `json:"digest"`
+}
+
 // Latest gives the latest release when it is newer than the running app and has a file for this
 // computer, and otherwise nil. Development builds never ask.
 func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 	if parse(c.version) == nil {
 		return nil, nil
 	}
+	latest, err := c.ask(ctx)
+	if err != nil {
+		return nil, err
+	}
+	return c.pick(latest), nil
+}
+
+// ask gets the latest release from GitHub.
+func (c *Checker) ask(ctx context.Context) (*answer, error) {
 	req, err := http.NewRequestWithContext(ctx, http.MethodGet, c.url, http.NoBody)
 	if err != nil {
 		return nil, err
@@ -85,21 +109,18 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 	if resp.StatusCode != http.StatusOK {
 		return nil, fmt.Errorf("GitHub answered %s", resp.Status)
 	}
-	var latest struct {
-		Tag    string `json:"tag_name"`
-		URL    string `json:"html_url"`
-		Assets []struct {
-			Name   string `json:"name"`
-			URL    string `json:"browser_download_url"`
-			Size   int64  `json:"size"`
-			Digest string `json:"digest"`
-		} `json:"assets"`
-	}
+	var latest answer
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(&latest); err != nil {
 		return nil, fmt.Errorf("read GitHub's answer: %w", err)
 	}
+	return &latest, nil
+}
+
+// pick gives the release when it is one to offer to the player, or nil. Everything in it has to be exactly
+// as expected, because the app installs it.
+func (c *Checker) pick(latest *answer) *Release {
 	if !newer(latest.Tag, c.version) || latest.URL != releases+"/tag/"+latest.Tag {
-		return nil, nil
+		return nil
 	}
 	version := strings.TrimPrefix(latest.Tag, "v")
 	file := fileName(version, c.os, c.arch)
@@ -112,10 +133,10 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 				file:    a.URL,
 				size:    a.Size,
 				sha256:  strings.TrimPrefix(a.Digest, digestPrefix),
-			}, nil
+			}
 		}
 	}
-	return nil, nil // GoReleaser is still adding the files
+	return nil // GoReleaser is still adding the files
 }
 
 // fileName is what .goreleaser.yaml calls the file for a system: the program itself for Windows, with
