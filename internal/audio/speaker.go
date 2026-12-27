@@ -4,7 +4,6 @@
 package audio
 
 import (
-	"fmt"
 	"slices"
 	"sync"
 	"time"
@@ -74,7 +73,7 @@ func findSpeaker(s speaker, name string) (*device, error) {
 	devices := s.speakers()
 	i := slices.IndexFunc(devices, func(d device) bool { return d.name == name })
 	if i < 0 {
-		return nil, fmt.Errorf("%s is unplugged", name)
+		return nil, notFound(name)
 	}
 	return &devices[i], nil
 }

@@ -18,13 +18,12 @@ import (
 )
 
 const (
-	systemObject   = 1     // Core Audio's own object
-	formatFloat    = 1 | 8 // kAudioFormatFlagIsFloat and IsPacked
-	formatInt      = 4 | 8 // kAudioFormatFlagIsSignedInteger and IsPacked
-	utf8           = 0x08000100
-	assertionOn    = 255
-	queueBuffers   = 8
-	samplesPerRead = micRate / 20 // 50 ms
+	systemObject = 1     // Core Audio's own object
+	formatFloat  = 1 | 8 // kAudioFormatFlagIsFloat and IsPacked
+	formatInt    = 4 | 8 // kAudioFormatFlagIsSignedInteger and IsPacked
+	utf8         = 0x08000100
+	assertionOn  = 255
+	queueBuffers = 8
 )
 
 // Core Audio names its properties with four letters.
@@ -105,7 +104,7 @@ var apple = sync.OnceValues(loadMac)
 
 func loadMac() (*realMac, error) {
 	m := &realMac{hear: map[uintptr]func([]float32){}}
-	for name, funcs := range map[string]map[string]any{
+	for framework, funcs := range map[string]map[string]any{
 		"CoreFoundation": {
 			"CFStringCreateWithCString": &m.stringNew, "CFStringGetCString": &m.stringText, "CFRelease": &m.release,
 		},
@@ -123,35 +122,46 @@ func loadMac() (*realMac, error) {
 		},
 		"AVFoundation": nil, // only its classes
 	} {
-		lib, err := purego.Dlopen(
-			"/System/Library/Frameworks/"+name+".framework/"+name, purego.RTLD_NOW|purego.RTLD_GLOBAL,
-		)
-		if err != nil {
+		if err := loadFramework(framework, funcs); err != nil {
 			return nil, err
-		}
-		for symbol, f := range funcs {
-			address, err := purego.Dlsym(lib, symbol)
-			if err != nil {
-				return nil, fmt.Errorf("find %s: %w", symbol, err)
-			}
-			purego.RegisterFunc(f, address)
 		}
 	}
 	// purego never frees a callback, so there is one for every time a microphone is opened.
-	m.callback = purego.NewCallback(func(id, queue uintptr, b *queueBuffer, _ uintptr, _ uint32, _ uintptr) {
-		m.mu.Lock()
-		hear := m.hear[id]
-		m.mu.Unlock()
-		if hear == nil {
-			return // closing
-		}
-		if n := b.size / 4; n > 0 {
-			hear(unsafe.Slice((*float32)(b.data), n))
-		}
-		m.queueEnqueue(queue, b, 0, 0)
-	})
+	m.callback = purego.NewCallback(m.onRecorded)
 	m.played = purego.NewCallback(func(_, _, _ uintptr) {})
 	return m, nil
+}
+
+// loadFramework points each function at the symbol it is listed under.
+func loadFramework(name string, funcs map[string]any) error {
+	lib, err := purego.Dlopen(
+		"/System/Library/Frameworks/"+name+".framework/"+name, purego.RTLD_NOW|purego.RTLD_GLOBAL,
+	)
+	if err != nil {
+		return err
+	}
+	for symbol, f := range funcs {
+		address, err := purego.Dlsym(lib, symbol)
+		if err != nil {
+			return fmt.Errorf("find %s: %w", symbol, err)
+		}
+		purego.RegisterFunc(f, address)
+	}
+	return nil
+}
+
+// onRecorded is called by Apple with a full buffer, and has it filled again.
+func (m *realMac) onRecorded(id, queue uintptr, b *queueBuffer, _ uintptr, _ uint32, _ uintptr) {
+	m.mu.Lock()
+	hear := m.hear[id]
+	m.mu.Unlock()
+	if hear == nil {
+		return // closing
+	}
+	if n := b.size / 4; n > 0 {
+		hear(unsafe.Slice((*float32)(b.data), n))
+	}
+	m.queueEnqueue(queue, b, 0, 0)
 }
 
 // withString lends f an Apple string.
@@ -291,7 +301,7 @@ func (m *realMac) start(queue *uintptr, id uintptr, uid string) int32 {
 	}
 	for range queueBuffers {
 		var buffer *queueBuffer
-		if code := m.queueBuffer(*queue, samplesPerRead*4, &buffer); code != 0 {
+		if code := m.queueBuffer(*queue, micChunk*4, &buffer); code != 0 {
 			return code
 		}
 		if code := m.queueEnqueue(*queue, buffer, 0, 0); code != 0 {

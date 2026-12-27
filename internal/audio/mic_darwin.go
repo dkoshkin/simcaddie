@@ -6,17 +6,14 @@ package audio
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"slices"
 	"time"
 )
 
 const (
-	micRate     = 48000
-	micCheck    = time.Second     // how often to look for an unplugged or another default microphone
-	micSilence  = 3 * time.Second // without any audio, not even silence
-	micBacklog  = 40              // pieces of 50 ms, for when the app cannot keep up
+	micCheck    = time.Second // how often to look for an unplugged or another default microphone
+	micBacklog  = 40          // pieces of 50 ms, for when the app cannot keep up
 	micSettings = "System Settings > Privacy & Security > Microphone"
 )
 
@@ -100,13 +97,10 @@ func findMic(mac macOS, name string) (device, error) {
 		}
 		return m.name == name
 	})
-	switch {
-	case i >= 0:
-		return mics[i], nil
-	case name == "":
-		return device{}, errors.New("No microphone found") //nolint:staticcheck // The page shows it as it is.
+	if i < 0 {
+		return device{}, notFound(name)
 	}
-	return device{}, fmt.Errorf("%s is unplugged", name)
+	return mics[i], nil
 }
 
 func record(ctx context.Context, mac macOS, name string, heard func(int, []float32) error) error {
@@ -162,8 +156,7 @@ func listen(ctx context.Context, mac macOS, name string, mic device, heard func(
 				return err
 			}
 			if time.Since(last) > micSilence {
-				//nolint:staticcheck // The page shows it as it is.
-				return errors.New("The microphone stopped sending sound")
+				return errMicStopped
 			}
 		}
 	}

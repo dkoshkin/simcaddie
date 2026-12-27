@@ -8,13 +8,11 @@ package audio
 
 import (
 	"context"
-	"errors"
 	"fmt"
 	"log"
 	"runtime"
 	"sync/atomic"
 	"syscall"
-	"time"
 	"unsafe"
 
 	"github.com/dkoshkin/simcaddie/internal/winapi"
@@ -41,6 +39,9 @@ const (
 	waveMapper    = 0xFFFFFFFF // the default microphone
 	callbackEvent = 0x00050000
 	headerDone    = 1
+	headerSize    = unsafe.Sizeof(waveHeader{})
+
+	micBufferCount = 8
 )
 
 type waveInCaps struct {
@@ -56,6 +57,11 @@ type waveFormat struct {
 	Tag, Channels             uint16
 	SamplesPerSec, AvgPerSec  uint32
 	BlockAlign, Bits, CbExtra uint16
+}
+
+// pcmFormat is 16-bit mono sound.
+func pcmFormat(rate uint32) waveFormat {
+	return waveFormat{Tag: 1, Channels: 1, SamplesPerSec: rate, AvgPerSec: rate * 2, BlockAlign: 2, Bits: 16}
 }
 
 type waveHeader struct {
@@ -116,95 +122,109 @@ func (m Mic) find(name string) (uintptr, bool) {
 func (m Mic) Record(ctx context.Context, name string, heard func(rate int, samples []float32) error) error {
 	id, ok := m.find(name)
 	if !ok {
-		if name == "" {
-			return errors.New("No microphone found") //nolint:staticcheck // The page shows it as it is.
-		}
-		return fmt.Errorf("%s is unplugged", name)
+		return notFound(name)
 	}
-	const (
-		rate    = 48000
-		samples = rate / 20 // 50 ms
-		count   = 8
-	)
-	event, _, err := createEvent.Call(0, 0, 0, 0)
-	if event == 0 {
+	mic, err := openMic(id)
+	if err != nil {
 		return err
 	}
-	defer func() { _ = syscall.CloseHandle(syscall.Handle(event)) }()
+	defer mic.close()
+	log.Printf("microphone: listening to %q", name)
+	return readBuffers(ctx, mic, heard)
+}
 
-	format := waveFormat{Tag: 1, Channels: 1, SamplesPerSec: rate, AvgPerSec: rate * 2, BlockAlign: 2, Bits: 16}
+// openedMic is a microphone that is recording. Windows writes into the headers and samples from outside
+// Go, so they are pinned until it is closed.
+type openedMic struct {
+	event   syscall.Handle // Windows sets it when a buffer is full
+	handle  uintptr        // 0 until it is open
+	headers []waveHeader
+	samples []int16 // of all buffers, one after another
+	pin     runtime.Pinner
+}
+
+// openMic starts recording. After it, close has to be called.
+func openMic(id uintptr) (*openedMic, error) {
+	event, _, err := createEvent.Call(0, 0, 0, 0)
+	if event == 0 {
+		return nil, err
+	}
+	m := &openedMic{
+		event:   syscall.Handle(event),
+		headers: make([]waveHeader, micBufferCount),
+		samples: make([]int16, micBufferCount*micChunk),
+	}
+	m.pin.Pin(&m.headers[0])
+	m.pin.Pin(&m.samples[0])
+	if err := m.start(id); err != nil {
+		m.close()
+		return nil, err
+	}
+	return m, nil
+}
+
+func (m *openedMic) start(id uintptr) error {
+	format := pcmFormat(micRate)
 	var handle uintptr
 	if r, _, _ := waveInOpen.Call(
 		uintptr(unsafe.Pointer(&handle)),
 		id,
 		uintptr(unsafe.Pointer(&format)),
-		event,
+		uintptr(m.event),
 		0,
 		callbackEvent,
 	); r != 0 {
 		return waveError(r)
 	}
-	// Windows writes into these from outside Go, so they must stay put until it is done.
-	var pin runtime.Pinner
-	defer pin.Unpin()
-	headers := make([]waveHeader, count)
-	buffers := make([]int16, count*samples)
-	pin.Pin(&headers[0])
-	pin.Pin(&buffers[0])
-	size := unsafe.Sizeof(waveHeader{})
-	defer func() {
-		_, _, _ = waveInReset.Call(handle)
-		for i := range headers {
-			_, _, _ = waveInUnprepare.Call(handle, uintptr(unsafe.Pointer(&headers[i])), size)
-		}
-		_, _, _ = waveInClose.Call(handle)
-	}()
-	for i := range headers {
-		headers[i] = waveHeader{Data: &buffers[i*samples], BufferLength: samples * 2}
-		h := uintptr(unsafe.Pointer(&headers[i]))
-		if r, _, _ := waveInPrepare.Call(handle, h, size); r != 0 {
+	m.handle = handle
+	for i := range m.headers {
+		m.headers[i] = waveHeader{Data: &m.samples[i*micChunk], BufferLength: micChunk * 2}
+		if r, _, _ := waveInPrepare.Call(m.handle, m.header(i), headerSize); r != 0 {
 			return waveError(r)
 		}
-		if r, _, _ := waveInAddBuffer.Call(handle, h, size); r != 0 {
-			return waveError(r)
+		if err := m.reuse(i); err != nil {
+			return err
 		}
 	}
-	if r, _, _ := waveInStart.Call(handle); r != 0 {
+	if r, _, _ := waveInStart.Call(m.handle); r != 0 {
 		return waveError(r)
 	}
-	log.Printf("microphone: listening to %q", name)
+	return nil
+}
 
-	next, last := 0, time.Now()
-	chunk := make([]float32, samples)
-	for {
-		select {
-		case <-ctx.Done():
-			return nil
-		default:
+func (m *openedMic) close() {
+	if m.handle != 0 {
+		_, _, _ = waveInReset.Call(m.handle)
+		for i := range m.headers {
+			_, _, _ = waveInUnprepare.Call(m.handle, m.header(i), headerSize)
 		}
-		_, _ = syscall.WaitForSingleObject(syscall.Handle(event), 250) // the flags say what is ready
-		for readFlags(&headers[next])&headerDone != 0 {
-			h := &headers[next]
-			got := int(h.BytesRecorded / 2)
-			for i := range got {
-				chunk[i] = float32(buffers[next*samples+i]) / 32768
-			}
-			if got > 0 {
-				if err := heard(rate, chunk[:got]); err != nil {
-					return err
-				}
-				last = time.Now()
-			}
-			if r, _, _ := waveInAddBuffer.Call(handle, uintptr(unsafe.Pointer(h)), size); r != 0 {
-				return waveError(r)
-			}
-			next = (next + 1) % count
-		}
-		if time.Since(last) > 3*time.Second {
-			//nolint:staticcheck // The page shows it as it is.
-			return errors.New("The microphone stopped sending sound")
-		}
+		_, _, _ = waveInClose.Call(m.handle)
 	}
+	m.pin.Unpin()
+	_ = syscall.CloseHandle(m.event)
+}
+
+// header is the address of a header, which stays the same because it is pinned.
+func (m *openedMic) header(i int) uintptr { return uintptr(unsafe.Pointer(&m.headers[i])) }
+
+func (m *openedMic) count() int { return len(m.headers) }
+
+func (m *openedMic) wait() { _, _ = syscall.WaitForSingleObject(m.event, 250) } // the flags say what is ready
+
+func (m *openedMic) recorded(i int) (samples []int16, isFull bool) {
+	h := &m.headers[i]
+	if readFlags(h)&headerDone == 0 {
+		return nil, false
+	}
+	from := i * micChunk
+	return m.samples[from : from+int(h.BytesRecorded/2)], true
+}
+
+func (m *openedMic) reuse(i int) error {
+	if r, _, _ := waveInAddBuffer.Call(m.handle, m.header(i), headerSize); r != 0 {
+		return waveError(r)
+	}
+	return nil
 }
 
 // readFlags is a separate load each time: Windows changes the value behind Go's back.

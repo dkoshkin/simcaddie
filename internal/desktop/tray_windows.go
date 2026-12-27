@@ -11,7 +11,6 @@ import (
 	"log"
 	"runtime"
 	"syscall"
-	"time"
 	"unsafe"
 
 	"github.com/dkoshkin/simcaddie/internal/winapi"
@@ -93,16 +92,50 @@ var (
 	_ [48]byte  = [unsafe.Sizeof(winMsg{})]byte{}
 )
 
+// winTray is the icon and the hidden window that Windows tells about clicks on it.
+type winTray struct {
+	Tray
+	window         uintptr
+	icon           notifyIcon
+	images         map[Icon]uintptr
+	taskbarCreated uintptr // the message for that
+}
+
 // RunTray shows the icon until ctx ends. Its window and menu must stay on one thread.
-func RunTray(ctx context.Context, t Tray) {
+func RunTray(ctx context.Context, tray Tray) {
 	runtime.LockOSThread()
 	defer runtime.UnlockOSThread()
-	utf16 := func(s string) *uint16 { p, _ := syscall.UTF16PtrFromString(s); return p }
+	t := newWinTray(tray)
+	t.openWindow()
+	if t.window == 0 {
+		log.Print("tray: could not create a window; use the web page instead")
+		<-ctx.Done()
+		return
+	}
+	// When starting with Windows, the taskbar may not exist yet; TaskbarCreated follows.
+	if !t.show(nimAdd) {
+		log.Print("tray: waiting for the taskbar")
+	}
+	defer func() { _, _, _ = shellNotifyIcon.Call(nimDelete, uintptr(unsafe.Pointer(&t.icon))) }()
 
-	icons := map[Icon]uintptr{}
+	go func() {
+		// Only the window's own thread may change the icon.
+		t.watchStatus(ctx, trayStatus{}, func(trayStatus) { _, _, _ = postMessage.Call(t.window, wmRefresh, 0, 0) })
+		_, _, _ = postMessage.Call(t.window, wmClose, 0, 0)
+	}()
+	runMessages()
+}
+
+func newWinTray(tray Tray) *winTray {
+	t := &winTray{
+		Tray:   tray,
+		icon:   notifyIcon{ID: 1, Flags: nifMessage | nifIcon | nifTip, CallbackMessage: wmTray},
+		images: map[Icon]uintptr{},
+	}
+	t.icon.Size = uint32(unsafe.Sizeof(t.icon))
 	for kind, c := range iconColors {
 		data := iconPNG(c)
-		icons[kind], _, _ = createIcon.Call(
+		t.images[kind], _, _ = createIcon.Call(
 			uintptr(unsafe.Pointer(&data[0])),
 			uintptr(len(data)),
 			1,
@@ -112,44 +145,16 @@ func RunTray(ctx context.Context, t Tray) {
 			0,
 		)
 	}
-	taskbarCreated, _, _ := registerWindowMsg.Call(uintptr(unsafe.Pointer(utf16("TaskbarCreated"))))
+	t.taskbarCreated, _, _ = registerWindowMsg.Call(uintptr(unsafe.Pointer(utf16("TaskbarCreated"))))
+	return t
+}
 
-	var wnd uintptr
-	icon := notifyIcon{ID: 1, Flags: nifMessage | nifIcon | nifTip, CallbackMessage: wmTray}
-	icon.Size = uint32(unsafe.Sizeof(icon))
-	show := func(op uintptr) bool {
-		tip, kind := t.App.TrayStatus()
-		icon.Wnd, icon.Icon, icon.Tip = wnd, icons[kind], [128]uint16{}
-		text, _ := syscall.UTF16FromString(tip)
-		copy(icon.Tip[:len(icon.Tip)-1], text)
-		r, _, _ := shellNotifyIcon.Call(op, uintptr(unsafe.Pointer(&icon)))
-		return r != 0
-	}
-	proc := syscall.NewCallback(func(h, msg, wp, lp uintptr) uintptr {
-		switch msg {
-		case wmTray:
-			switch lp & 0xffff {
-			case wmLButtonUp, wmRButtonUp:
-				t.showMenu(h)
-			}
-			return 0
-		case wmRefresh:
-			show(nimModify)
-			return 0
-		case taskbarCreated: // Explorer restarted and forgot our icon
-			show(nimAdd)
-			return 0
-		case wmClose, wmDestroy:
-			_, _, _ = postQuitMessage.Call(0)
-			return 0
-		}
-		r, _, _ := defWindowProc.Call(h, msg, wp, lp)
-		return r
-	})
-	class := wndClass{WndProc: proc, ClassName: utf16("simcaddieTray")}
+// openWindow leaves window at 0 when Windows does not allow it.
+func (t *winTray) openWindow() {
+	class := wndClass{WndProc: syscall.NewCallback(t.onMessage), ClassName: utf16("simcaddieTray")}
 	class.Size = uint32(unsafe.Sizeof(class))
 	_, _, _ = registerClass.Call(uintptr(unsafe.Pointer(&class)))
-	wnd, _, _ = createWindow.Call(
+	t.window, _, _ = createWindow.Call(
 		0,
 		uintptr(unsafe.Pointer(class.ClassName)),
 		uintptr(unsafe.Pointer(utf16("simcaddie"))),
@@ -163,33 +168,40 @@ func RunTray(ctx context.Context, t Tray) {
 		0,
 		0,
 	)
-	if wnd == 0 {
-		log.Print("tray: could not create a window; use the web page instead")
-		<-ctx.Done()
-		return
-	}
-	// When starting with Windows, the taskbar may not exist yet; TaskbarCreated follows.
-	if !show(nimAdd) {
-		log.Print("tray: waiting for the taskbar")
-	}
-	defer func() { _, _, _ = shellNotifyIcon.Call(nimDelete, uintptr(unsafe.Pointer(&icon))) }()
+}
 
-	go func() {
-		var lastTip string
-		var lastKind Icon
-		for {
-			select {
-			case <-ctx.Done():
-				_, _, _ = postMessage.Call(wnd, wmClose, 0, 0)
-				return
-			case <-time.After(300 * time.Millisecond):
-				if tip, kind := t.App.TrayStatus(); tip != lastTip || kind != lastKind {
-					lastTip, lastKind = tip, kind
-					_, _, _ = postMessage.Call(wnd, wmRefresh, 0, 0)
-				}
-			}
+// onMessage is what Windows calls for everything that happens to the window.
+func (t *winTray) onMessage(window, msg, wParam, lParam uintptr) uintptr {
+	switch msg {
+	case wmTray:
+		if click := lParam & 0xffff; click == wmLButtonUp || click == wmRButtonUp {
+			t.showMenu(window)
 		}
-	}()
+	case wmRefresh:
+		t.show(nimModify)
+	case t.taskbarCreated: // Explorer restarted and forgot our icon
+		t.show(nimAdd)
+	case wmClose, wmDestroy:
+		_, _, _ = postQuitMessage.Call(0)
+	default:
+		r, _, _ := defWindowProc.Call(window, msg, wParam, lParam)
+		return r
+	}
+	return 0
+}
+
+// show adds or changes the icon, and says whether that worked.
+func (t *winTray) show(operation uintptr) bool {
+	now := t.status()
+	t.icon.Wnd, t.icon.Icon, t.icon.Tip = t.window, t.images[now.icon], [128]uint16{}
+	text, _ := syscall.UTF16FromString(now.tip)
+	copy(t.icon.Tip[:len(t.icon.Tip)-1], text)
+	r, _, _ := shellNotifyIcon.Call(operation, uintptr(unsafe.Pointer(&t.icon)))
+	return r != 0
+}
+
+// runMessages passes on this thread's messages until the window closes.
+func runMessages() {
 	var m winMsg
 	for {
 		r, _, _ := getMessage.Call(uintptr(unsafe.Pointer(&m)), 0, 0, 0)
@@ -200,8 +212,13 @@ func RunTray(ctx context.Context, t Tray) {
 	}
 }
 
+func utf16(s string) *uint16 {
+	p, _ := syscall.UTF16PtrFromString(s) // only fails for text with a zero in it
+	return p
+}
+
 // showMenu shows the menu where the mouse is, and does what is chosen.
-func (t *Tray) showMenu(wnd uintptr) {
+func (t *winTray) showMenu(window uintptr) {
 	menu, _, _ := createPopupMenu.Call()
 	if menu == 0 {
 		return
@@ -218,15 +235,19 @@ func (t *Tray) showMenu(wnd uintptr) {
 		case line.checked:
 			flags = mfChecked
 		}
-		text, _ := syscall.UTF16PtrFromString(line.text)
-		_, _, _ = appendMenu.Call(menu, flags, uintptr(i+1), uintptr(unsafe.Pointer(text))) // 0 is for no choice
+		_, _, _ = appendMenu.Call(
+			menu,
+			flags,
+			uintptr(i+1),
+			uintptr(unsafe.Pointer(utf16(line.text))),
+		) // 0 is for no choice
 	}
 
 	var at point
 	_, _, _ = getCursorPos.Call(uintptr(unsafe.Pointer(&at)))
-	_, _, _ = setForegroundWindow.Call(wnd) // or the menu stays open when you click elsewhere
-	choice, _, _ := trackPopupMenu.Call(menu, tpmReturnCmd|tpmRightButton, uintptr(at.X), uintptr(at.Y), 0, wnd, 0)
-	_, _, _ = postMessage.Call(wnd, wmNull, 0, 0)
+	_, _, _ = setForegroundWindow.Call(window) // or the menu stays open when you click elsewhere
+	choice, _, _ := trackPopupMenu.Call(menu, tpmReturnCmd|tpmRightButton, uintptr(at.X), uintptr(at.Y), 0, window, 0)
+	_, _, _ = postMessage.Call(window, wmNull, 0, 0)
 	if i := int(choice) - 1; i >= 0 && i < len(lines) && lines[i].choose != nil {
 		lines[i].choose()
 	}
