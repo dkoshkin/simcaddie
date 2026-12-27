@@ -30,9 +30,10 @@ type Options struct {
 	CacheDir     string     // where the speech engine is unpacked
 	Mic          Microphone // nil when only the web page can read one
 	Press        func(key string) error
-	Tone         func(good bool)
-	Startup      Startup // nil when the app cannot start with the PC
-	Updates      Updates // nil when it cannot look for them
+	Tone         func(speaker string, good bool) // an empty name is the default output device
+	Speakers     func() []string                 // the output devices; nil when they cannot be chosen
+	Startup      Startup                         // nil when the app cannot start with the PC
+	Updates      Updates                         // nil when it cannot look for them
 }
 
 // App holds all state behind one lock. The microphone, Pureplay and the web page each
@@ -63,18 +64,20 @@ type App struct {
 	micHeardAt    time.Time
 	soundAt       time.Time // last time the audio was not pure zeros
 	rate          int
-	audio         []int16
 	level         int // what the page shows, 0 to 10
 
 	newer        *update.Release // that is available, or nil
 	checkChanged chan struct{}   // checking for updates was turned on or off
 
-	saveProblem string
-	audioIn     chan audioChunk
-	newBook     chan struct{}
-	micChanged  chan struct{} // another microphone was chosen, or micOn changed
-	gameChanged chan struct{} // the client was replaced
-	watchers    chan struct{} // closed and replaced on every change
+	speakerProblem string // why the chosen output device cannot be used, or ""
+
+	saveProblem    string
+	audioIn        chan audioChunk
+	newBook        chan struct{}
+	micChanged     chan struct{} // another microphone was chosen, or micOn changed
+	speakerChanged chan struct{} // another output device was chosen
+	gameChanged    chan struct{} // the client was replaced
+	watchers       chan struct{} // closed and replaced on every change
 }
 
 // New loads the settings and makes an app that is not listening yet.
@@ -96,8 +99,8 @@ func New(opts *Options) (*App, error) {
 	a := &App{
 		opts: *opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
 		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
-		micChanged: make(chan struct{}, 1), checkChanged: make(chan struct{}, 1),
-		gameChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
+		micChanged: make(chan struct{}, 1), speakerChanged: make(chan struct{}, 1),
+		checkChanged: make(chan struct{}, 1), gameChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
 	}
 	a.useGame(addr)
 	a.rebuild()
@@ -109,6 +112,7 @@ func (a *App) Run(ctx context.Context) {
 	go a.runGame(ctx)
 	go a.runMic(ctx)
 	go a.runSpeech(ctx)
+	go a.watchSpeaker(ctx)
 	go a.refreshStartup()
 	go a.runUpdates(ctx)
 	ticker := time.NewTicker(tickEvery)

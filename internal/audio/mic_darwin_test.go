@@ -15,8 +15,8 @@ import (
 )
 
 const (
-	desk, deskUID       = "Desk", "uid-1"
-	headset, headsetUID = "Headset", "uid-2"
+	deskUID    = "uid-1"
+	headsetUID = "uid-2"
 )
 
 // fakeMac has microphones that hear what a test puts in.

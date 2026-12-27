@@ -11,8 +11,8 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-Speech is recognized on your PC. Audio never leaves it. SimCaddie only contacts GitHub, to [look for a newer
-version](#updates).
+Speech is recognized on your PC. Audio is never saved, and never leaves it. SimCaddie only contacts GitHub, to
+[look for a newer version](#updates).
 
 See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 
@@ -31,7 +31,8 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
    "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
    [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
 3. Choose your microphone in Settings and check that the bars move when you talk. The microphone is only on while
-   Pureplay is connected. Before that, choose "Test microphone" to try it.
+   Pureplay is connected. Before that, choose "Test microphone" to try it. Below it, you can choose where
+   SimCaddie's sounds play.
 4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. After an
    update, quit the old SimCaddie and open the new one once.
 
@@ -84,7 +85,7 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | Clubs and aim | Yes | Yes |
 | Mulligans, views and other keys | Yes | Not yet |
 | Microphone | Built in, or the web page | Built in, or the web page. The Mac stays awake while it is on |
-| Sounds | Yes | Yes |
+| Sounds | On the output device you choose | On the output device you choose |
 | Pause and Quit | Click the icon next to the clock | Click the icon in the menu bar |
 | Start at login | In Settings | Not yet |
 | Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |

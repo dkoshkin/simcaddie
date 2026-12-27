@@ -13,6 +13,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 // ask sends a request the way a browser on this PC would, unless change says otherwise.
@@ -45,6 +46,21 @@ func TestPage(t *testing.T) {
 		if resp.StatusCode != http.StatusOK || !strings.Contains(text(t, resp), part) {
 			t.Errorf("%s: %s", path, resp.Status)
 		}
+	}
+}
+
+func TestNoRecording(t *testing.T) {
+	a, _ := newTestApp(t)
+	if err := a.hear("browser 1", 8000, make([]float32, 8000), time.Now()); err != nil {
+		t.Fatal(err)
+	}
+	if resp := ask(t, a, http.MethodGet, "/api/recording.wav", ""); resp.StatusCode != http.StatusNotFound {
+		t.Error(resp.Status)
+	}
+	page := text(t, ask(t, a, http.MethodGet, "/", ""))
+	if !strings.Contains(page, "<p>Audio is never saved, and never leaves this PC.</p>") ||
+		strings.Contains(page, "recording") {
+		t.Error("the page does not say that audio is never saved")
 	}
 }
 
@@ -131,9 +147,6 @@ func TestEvents(t *testing.T) {
 func TestBrowserAudio(t *testing.T) {
 	a, _ := newTestApp(t)
 	const path = "/api/audio?session=1&rate=48000"
-	if resp := ask(t, a, http.MethodGet, "/api/recording.wav", ""); resp.StatusCode != http.StatusNotFound {
-		t.Error(resp.Status)
-	}
 	var body []byte
 	for _, v := range []float64{0.5, -0.5, math.NaN(), 100} {
 		body = binary.LittleEndian.AppendUint32(body, math.Float32bits(float32(v)))
@@ -141,12 +154,9 @@ func TestBrowserAudio(t *testing.T) {
 	if resp := ask(t, a, http.MethodPost, path, string(body)); resp.StatusCode != http.StatusNoContent {
 		t.Fatal(resp.Status)
 	}
-	if got := a.audio; len(got) != 4 || got[0] != 16383 || got[1] != -16383 || got[2] != 0 || got[3] != 0 {
+	if got := (<-a.audioIn).samples; len(got) != 4 || got[0] != 16383 || got[1] != -16383 || got[2] != 0 ||
+		got[3] != 0 {
 		t.Errorf("got %v", got)
-	}
-	resp := ask(t, a, http.MethodGet, "/api/recording.wav", "")
-	if got := text(t, resp); !strings.HasPrefix(got, "RIFF") || resp.Header.Get("Content-Type") != "audio/wav" {
-		t.Errorf("%s: %.20q", resp.Status, got)
 	}
 	for _, bad := range []string{"/api/audio?rate=no", "/api/audio?rate=5"} {
 		if resp := ask(t, a, http.MethodPost, bad, string(body)); resp.StatusCode != http.StatusBadRequest {

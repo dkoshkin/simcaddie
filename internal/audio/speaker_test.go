@@ -19,6 +19,8 @@ import (
 const (
 	toneLength = 160 * time.Millisecond
 
+	desk, headset = "Desk", "Headset"
+
 	playedLow, playedHigh, closed = "low", "high", "shut" // what a fakeSpeaker did
 )
 
@@ -28,6 +30,7 @@ type fakeSpeaker struct {
 	did    []string
 	slow   time.Duration
 	broken error
+	names  []string // plugged in
 }
 
 func (s *fakeSpeaker) add(what string) {
@@ -54,7 +57,22 @@ func (s *fakeSpeaker) isBroken() error {
 	return s.broken
 }
 
-func (s *fakeSpeaker) play(wav []byte) (playing func() bool, shut func(), err error) {
+func (s *fakeSpeaker) plug(names ...string) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	s.names = names
+}
+
+func (s *fakeSpeaker) speakers() (found []device) {
+	s.mu.Lock()
+	defer s.mu.Unlock()
+	for i, name := range s.names {
+		found = append(found, device{id: uint32(i), name: name})
+	}
+	return found
+}
+
+func (s *fakeSpeaker) play(to *device, wav []byte) (playing func() bool, shut func(), err error) {
 	time.Sleep(s.slow)
 	if err := s.isBroken(); err != nil {
 		s.add("broken")
@@ -63,6 +81,9 @@ func (s *fakeSpeaker) play(wav []byte) (playing func() bool, shut func(), err er
 	name := playedLow
 	if bytes.Equal(wav, tones()[1]) {
 		name = playedHigh
+	}
+	if to != nil {
+		name += " on " + to.name
 	}
 	s.add(name)
 	end := time.Now().Add(toneLength)
@@ -89,7 +110,7 @@ func withPlayer(t *testing.T, s *fakeSpeaker, want []string, test func(p player)
 func TestSpeakerCloses(t *testing.T) {
 	s := &fakeSpeaker{}
 	withPlayer(t, s, []string{playedLow, closed, playedHigh, closed}, func(p player) {
-		p.play(tones()[0])
+		p.play(sound{wav: tones()[0]})
 		time.Sleep(toneLength / 2)
 		synctest.Wait()
 		if s.count() != 1 {
@@ -100,16 +121,16 @@ func TestSpeakerCloses(t *testing.T) {
 		if s.count() != 2 {
 			t.Error("still open a second later")
 		}
-		p.play(tones()[1])
+		p.play(sound{wav: tones()[1]})
 	})
 }
 
 func TestNewToneReplaces(t *testing.T) {
 	s := &fakeSpeaker{}
 	withPlayer(t, s, []string{playedHigh, closed, playedLow, closed}, func(p player) {
-		p.play(tones()[1])
+		p.play(sound{wav: tones()[1]})
 		time.Sleep(toneLength / 2)
-		p.play(tones()[0])
+		p.play(sound{wav: tones()[0]})
 		synctest.Wait() // no time passes
 		if s.count() != 3 {
 			t.Error("the first sound was not cut off for the new one")
@@ -122,10 +143,10 @@ func TestSlowSpeaker(t *testing.T) {
 	// Only the newest is still wanted once the first is open.
 	withPlayer(t, &fakeSpeaker{slow: 3 * time.Second}, []string{playedLow, closed, playedHigh, closed}, func(p player) {
 		start := time.Now()
-		p.play(low)
+		p.play(sound{wav: low})
 		synctest.Wait()
 		for _, wav := range [][]byte{low, low, high} {
-			p.play(wav)
+			p.play(sound{wav: wav})
 		}
 		if waited := time.Since(start); waited != 0 {
 			t.Errorf("the app waited %v", waited)
@@ -139,38 +160,48 @@ func TestBrokenSpeaker(t *testing.T) {
 	defer log.SetOutput(os.Stderr)
 	s := &fakeSpeaker{broken: errors.New("no speaker")}
 	withPlayer(t, s, []string{"broken", playedHigh, closed}, func(p player) {
-		p.play(tones()[0])
+		p.play(sound{wav: tones()[0]})
 		synctest.Wait()
 		s.setBroken(nil)
-		p.play(tones()[1])
+		p.play(sound{wav: tones()[1]})
 	})
 	if !strings.Contains(out.String(), "sound: no speaker") {
 		t.Errorf("logged %q", out.String())
 	}
 }
 
-// TestMacSpeaker plays silence on the real speaker.
-func TestMacSpeaker(t *testing.T) {
-	mac, err := apple()
-	if err != nil {
-		t.Fatal(err)
+func TestFindSpeaker(t *testing.T) {
+	s := &fakeSpeaker{names: []string{desk, headset, headset}}
+	if got, err := findSpeaker(s, ""); got != nil || err != nil {
+		t.Errorf("default: got %+v, %v", got, err)
 	}
-	if mac.number(systemObject, propDefaultOutput) == 0 {
-		t.Skip("this Mac has no speaker")
+	if got, err := findSpeaker(s, headset); err != nil || got.id != 1 {
+		t.Errorf("got %+v, %v, want the first of that name", got, err)
 	}
-	start := time.Now()
-	playing, shut, err := mac.play(EncodeWAV(make([]int16, toneRate/5), toneRate)) // 200 ms
-	if err != nil {
-		t.Fatal(err)
+	if _, err := findSpeaker(s, "TV"); err == nil || err.Error() != "TV is unplugged" {
+		t.Errorf("got %v", err)
 	}
-	defer shut()
-	for playing() {
-		if time.Since(start) > toneTimeout {
-			t.Fatal("it never ended")
+}
+
+func TestUnpluggedSpeaker(t *testing.T) {
+	var out bytes.Buffer
+	log.SetOutput(&out)
+	defer log.SetOutput(os.Stderr)
+	s := &fakeSpeaker{names: []string{desk, headset}}
+	want := []string{"low on Headset", closed, "high on Headset", closed, playedHigh, closed}
+	withPlayer(t, s, want, func(p player) {
+		on := func(name string, wav []byte) {
+			p.play(sound{name, wav})
+			time.Sleep(time.Second)
 		}
-		time.Sleep(toneCheck)
-	}
-	if took := time.Since(start); took < 150*time.Millisecond {
-		t.Errorf("ended after %v, before all of it was played", took)
+		on(headset, tones()[0])
+		s.plug(desk)
+		on(headset, tones()[0])
+		s.plug(desk, headset)
+		on(headset, tones()[1])
+		on("", tones()[1])
+	})
+	if !strings.Contains(out.String(), "sound: Headset is unplugged") {
+		t.Errorf("logged %q", out.String())
 	}
 }

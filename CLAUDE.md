@@ -31,6 +31,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Feeding it audio | `internal/app/speech.go` | `runSpeech` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
+| Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `findSpeaker`, `watchSpeaker` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
 | Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `runUpdates` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
@@ -82,7 +83,7 @@ Change one of these only if the user agreed to it, and the spec says so if there
 - When unsure, do nothing and say so. A miss is better than a wrong action.
 - Every added phrase is one more to mix up. Add the fewest that work, and check that the model knows
   each word. The app drops a phrase with an unknown word and only logs it.
-- Audio never leaves the PC.
+- Audio is never saved, and never leaves the PC.
 
 ### Keys
 

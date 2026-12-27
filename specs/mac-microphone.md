@@ -32,7 +32,7 @@ Nothing new. No phrases are added.
 ## Behavior
 
 Settings shows the same choices as on Windows: "Default microphone", each microphone by name, and "Use this web page's
-microphone". The level bars, the last 15 seconds and the silence warning work as they do now.
+microphone". The level bars and the silence warning work as they do now.
 
 | Case | What happens |
 | --- | --- |

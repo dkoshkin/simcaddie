@@ -42,19 +42,19 @@ func TestPlayTone(t *testing.T) {
 	defer log.SetOutput(os.Stderr)
 	for i, good := range []bool{false, true} {
 		played := 0
-		play := func(wav []byte) error {
+		play := func(got sound) error {
 			played++
-			if !bytes.Equal(wav, tones()[i]) {
+			if got.on != headset || !bytes.Equal(got.wav, tones()[i]) {
 				t.Errorf("good %v played the other sound", good)
 			}
 			return nil
 		}
-		playTone(good, play)
+		playTone(headset, good, play)
 		if played != 1 || out.Len() > 0 {
 			t.Errorf("good %v: played %d times, logged %q", good, played, out.String())
 		}
 	}
-	playTone(true, func([]byte) error { return errors.New("no speaker") })
+	playTone("", true, func(sound) error { return errors.New("no speaker") })
 	if !strings.Contains(out.String(), "sound: no speaker") {
 		t.Errorf("logged %q", out.String())
 	}

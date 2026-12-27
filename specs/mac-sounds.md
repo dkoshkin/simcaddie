@@ -15,7 +15,7 @@ looking at the screen.
 
 - New sounds, or new moments to play one, such as after only the wake word. Windows would need them too.
 - A spoken answer.
-- Choosing a speaker or a volume in SimCaddie. macOS has both.
+- Choosing a volume in SimCaddie. macOS has one. The [output device](output-device.md) can be chosen since.
 - Sounds on Linux, which is only for development.
 - Any change to what Windows plays, or when. It only starts to log a sound that could not be played.
 - Making up for speakers that are slow to wake up, such as Bluetooth or HDMI ones. They may cut off the start of a sound.
@@ -70,10 +70,11 @@ upgrading.
 ## How
 
 - The two sounds, `PlayTone` and its log line move to `internal/audio/tone.go`, which Windows and Mac share. Each system
-  only has a small function that plays the samples it is given. Windows still plays the same bytes, in the same way.
-- `internal/audio/tone_darwin.go` has that function for the Mac. It plays with Audio Queue Services through purego, which
+  only has a small part that plays the samples it is given. Since the [output device](output-device.md) can be chosen,
+  Windows shares more of it, and that spec describes how.
+- `internal/audio/coreaudio_darwin.go` has that part for the Mac. It plays with Audio Queue Services through purego, which
   the microphone already uses. There is no new dependency, and the build stays `CGO_ENABLED=0`.
-- On Linux that function does nothing, and nothing is logged.
+- On Linux that part does nothing, and nothing is logged.
 - `PlayTone` is called while the app's lock is held, and opening a speaker can be slow. Windows already returns right
   away. On a Mac the sound is handed to a goroutine of its own, which does the same. Only the newest sound is kept.
 - The speaker is opened for each sound and closed after it. An open one would use power, and would not follow a change
@@ -106,8 +107,8 @@ upgrading.
   is skipped without a speaker)
 - AC10: Given the snapshot build, then both Mac apps build with `CGO_ENABLED=0`. (check: `make build-snapshot`)
 
-The tests for AC5 to AC8 use a fake speaker. AC5 to AC9 are in `_darwin_test.go` files, which CI does not run, so they
-have to be run on a Mac. The end-to-end tests play real sounds on a Mac, as they do on Windows.
+The tests for AC5 to AC8 use a fake speaker. AC9 is in a `_darwin_test.go` file, which CI does not run, so it
+has to be run on a Mac. The end-to-end tests play real sounds on a Mac, as they do on Windows.
 
 The README's "Differences between Windows and Mac" table and the first lines of `CLAUDE.md` change with this.
 

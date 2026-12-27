@@ -26,6 +26,7 @@ type Config struct {
 	WakeChosen bool                 `json:"wakeChosen"` // false while it is only the default
 	Mic        Mic                  `json:"mic"`
 	Sounds     bool                 `json:"sounds"`
+	Speaker    string               `json:"speaker,omitempty"` // the output device, or "" for the default one
 	Keys       []phrases.KeyCommand `json:"keys"`
 	Bags       []phrases.Club       `json:"clubs"` // last clubs Pureplay sent, for their names
 	Carry      map[string]int       `json:"carry"` // yards by clubId, for the clubs the player filled in

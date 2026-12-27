@@ -45,8 +45,7 @@ Nothing new. No phrases are added.
 
 - Closed means released, so Windows and macOS stop showing that the microphone is in use. On Mac, SimCaddie also stops
   keeping the computer awake.
-- When it closes, the level goes to zero and any microphone problem is forgotten. The last 15 seconds can still be saved
-  from Settings.
+- When it closes, the level goes to zero and any microphone problem is forgotten.
 - Nothing heard through this microphone becomes a command unless Pureplay is connected, also when the audio was
   recorded just before a disconnect. It is not logged, and no sound plays.
 - Clubs that wait for the next shot and commands without an answer fail on a disconnect, as now.
@@ -161,10 +160,10 @@ No new fields, and an existing `config.json` is unchanged. "Start with Windows" 
 - AC14: Given a slow registry, when it is read or changed, then the rest of the app does not wait for it.
   (test: TestSlowStartupSetting)
 - AC15: Given the setting was never turned on, when SimCaddie starts, then no startup entry is made.
-  (tests: TestStartupPath, TestRunRefreshesStartup)
+  (tests: TestStartupPath, TestRunStartsEverything)
 - AC16: Given a startup entry for another path, when SimCaddie starts, then the entry is for the running copy, with
   `-background`. An entry that is already right is not written again.
-  (tests: TestStartupPath, TestRunRefreshesStartup)
+  (tests: TestStartupPath, TestRunStartsEverything)
 - AC17: Given the tray menu, then it has no "Start with Windows". (test: TestMenu)
 - AC18: Given a `config.json` from before this change, when it is loaded and saved, then it is unchanged.
   (test: TestOldSettings)

@@ -50,9 +50,9 @@ this PC."
 
 ### Status page
 
-While the chosen device is unplugged and "Sounds" is on, the page shows the alert "Sounds: Headset is unplugged." with a
-link to Settings. Anything that stops commands from working is shown instead of it, because only one alert shows at a
-time. The tray icon does not change, because commands still work.
+While the chosen device is unplugged and "Sounds" is on, the page shows the alert "Sounds: Headset is unplugged." with
+a link to Settings. Anything that stops commands from working is shown instead of it, because only one alert shows at
+a time. The tray icon does not change, because commands still work.
 
 ### Playing sounds
 
@@ -74,7 +74,7 @@ all work as they do now.
 ### Test sound
 
 - It plays the high sound on the saved device, also when Pureplay is not connected, or "Sounds" is off.
-- If the chosen device is unplugged, "Headset is unplugged." shows next to the button.
+- If the chosen device is unplugged, "Headset is unplugged." shows below the button.
 - It is not a command: nothing is added to the history, and nothing is sent to Pureplay.
 
 ### Audio is not kept
@@ -105,7 +105,7 @@ Not used.
   output streams, without the hidden ones.
 - `PlaySoundW` returns right away, but opening a `waveOut` device can be slow, and sounds are played while the app's
   lock is held. Windows therefore uses the Mac's `player`, which plays in its own goroutine and keeps only the newest
-  sound. It moves out of `tone_darwin.go` into a file that both share, and so do its tests, so that CI runs them.
+  sound. It moves out of `tone_darwin.go` into `speaker.go`, which both share, and so do its tests, so that CI runs them.
 - The device is looked up by name for each sound, in that goroutine, and closed after it.
 - `Options.Tone` also gets the name of the device. A new option lists the devices, and is nil on Linux.
 - `GET /api/speakers` gives the names and whether choosing is supported. `POST /api/speakers/test` plays the test
@@ -122,8 +122,8 @@ These change with it:
 - `specs/mac-sounds.md`, `mac-microphone.md` and `start-with-windows.md`, where they mention choosing a speaker or the
   last 15 seconds.
 
-- A goroutine checks the chosen device, without holding the lock, and only while one is chosen. `State` gets `speaker` and
-  `speakerProblem`, which both pages use.
+- A goroutine checks the chosen device, without holding the lock, and only while one is chosen. `State` gets `speaker`
+  and `speakerProblem`, which both pages use.
 
 ## Acceptance criteria
 
@@ -143,21 +143,23 @@ These change with it:
   TestTestSound)
 - AC7: Given the page asks for the output devices, then it gets their names, or that choosing is not supported. (test:
   TestSpeakers)
-- AC8: Given listing devices or the test sound is slow, then the app still handles commands meanwhile. (test:
-  TestSlowSpeakerList)
+- AC8: Given listing devices or the test sound is slow, then the app still handles commands meanwhile. (tests: TestSlowSpeakerList,
+  TestTestSound)
 - AC9: Given audio was heard, when `/api/recording.wav` is requested, then the answer is 404. (test: TestNoRecording)
 - AC10: Given audio from a microphone, then all of it still reaches the speech engine, and a bad sample rate is
   refused. (tests: TestHear, TestBrowserAudio)
 - AC11: Given the page, then it says "Audio is never saved, and never leaves this PC." and has no link to a recording.
-  (test: TestPage)
+  (test: TestNoRecording)
 - AC12: Given a real Mac, when silence is played on the default device chosen by name, then macOS accepts it. (test:
   TestMacSpeaker, which is skipped without a speaker, and which CI does not run)
-- AC13: Given the chosen device is unplugged, then the page's state says so within seconds, and no longer once it is back
-  or another one is chosen. (test: TestSpeakerProblem)
+- AC13: Given the chosen device is unplugged, then the page's state says so within seconds, and no longer once it is
+  back or another one is chosen. (tests: TestSpeakerProblem,
+  TestRunStartsEverything)
 - AC14: Given the snapshot build, then the Windows and Mac apps build with `CGO_ENABLED=0`. (check: `make
   build-snapshot`)
 
-The layout of the page, its alert and its unplugged message have no Go test. Check them in a browser with `make run-dev`.
+The layout of the page, its alert and its unplugged message have no Go test. Check them in a browser with `make
+run-dev`.
 
 ## Garage check
 
@@ -168,8 +170,9 @@ On the sim PC, with the release build:
   move.
 - Say a command that works and one that SimCaddie does not know. Both sounds come from the chosen device, whole and
   without clicks.
-- Unplug the chosen device. The Status page and Settings say so, nothing plays, and commands still work. Plug it in again, and the next
-  sound plays.
+- Unplug the chosen device. The Status page and Settings say so, nothing plays, and commands still work. Plug it in
+  again, and the next sound plays.
+- Unplug it during a sound. The next command still works, and its sound plays once the device is back.
 - With the default chosen, change the default in Windows. The next sound follows it.
 - Say "hey, use driver" right after a sound, several times. It is understood as well as before.
 - Restart, and check that the choice is kept.

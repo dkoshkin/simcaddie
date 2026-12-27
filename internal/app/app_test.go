@@ -32,7 +32,7 @@ func newTestApp(t *testing.T) (a *App, pressed chan string) {
 	a, err := New(&Options{
 		SettingsPath: filepath.Join(t.TempDir(), "config.json"),
 		Press:        func(key string) error { pressed <- key; return nil },
-		Tone:         func(bool) {},
+		Tone:         func(string, bool) {},
 	})
 	if err != nil {
 		t.Fatal(err)
@@ -173,7 +173,7 @@ func TestSettings(t *testing.T) {
 	bad(newKey("p", " "), "type what you want")
 
 	slopes := newKey("Ctrl + P", "Show the Slopes", "")
-	for _, x := range []*action{{Do: doWake, Name: " Rocket!"}, &slopes, {Do: "sounds"}, {Do: "mic", Name: "USB"}} {
+	for _, x := range []*action{{Do: doWake, Name: " Rocket!"}, &slopes, {Do: doSounds}, {Do: "mic", Name: "USB"}} {
 		if err := a.act(x); err != nil {
 			t.Fatal(err)
 		}
@@ -285,22 +285,18 @@ func TestMicStatus(t *testing.T) {
 	})
 }
 
-func TestHearKeepsTheLastSeconds(t *testing.T) {
+func TestHear(t *testing.T) {
 	a, _ := newTestApp(t)
 	const rate = 8000
-	for range recordSeconds + 5 {
-		if err := a.hear("browser 1", rate, make([]float32, rate), time.Now()); err != nil {
+	for i := range 20 {
+		if err := a.hear("browser 1", rate, make([]float32, rate+i), time.Now()); err != nil {
 			t.Fatal(err)
 		}
 	}
-	if len(a.audio) != recordSeconds*rate {
-		t.Errorf("kept %d samples", len(a.audio))
-	}
-	if len(a.audioIn) != recordSeconds+5 {
-		t.Errorf("passed on %d stretches", len(a.audioIn))
-	}
-	if err := a.hear("browser 2", rate, make([]float32, rate), time.Now()); err != nil || len(a.audio) != rate {
-		t.Errorf("mixed up two microphones: %v", err)
+	for i := range 20 {
+		if got := <-a.audioIn; got.source != "browser 1" || got.rate != rate || len(got.samples) != rate+i {
+			t.Errorf("passed on %d samples from %q at %d", len(got.samples), got.source, got.rate)
+		}
 	}
 	if err := a.hear("browser 1", 1, nil, time.Now()); err == nil {
 		t.Error("accepted a rate of 1")

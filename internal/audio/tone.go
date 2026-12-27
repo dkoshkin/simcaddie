@@ -14,8 +14,7 @@ const (
 	wavHeader = 44 // bytes before the samples that EncodeWAV writes
 )
 
-// tones are the low and the high sound. They are kept for the whole run, because Windows plays them
-// from this memory.
+// tones are the low and the high sound. They are kept for the whole run.
 var tones = sync.OnceValue(func() [2][]byte { return [2][]byte{tone(330, 247), tone(784, 1047)} })
 
 func tone(notes ...float64) []byte {
@@ -32,14 +31,15 @@ func tone(notes ...float64) []byte {
 
 // PlayTone plays a short sound: a higher one when a command is understood, and a lower one when
 // it is not. It does not wait for the sound, and a new sound replaces one that is still playing.
-func PlayTone(good bool) { playTone(good, playWAV) }
+// An empty name is the default output device.
+func PlayTone(speaker string, good bool) { playTone(speaker, good, playSound) }
 
-func playTone(good bool, play func(wav []byte) error) {
+func playTone(speaker string, good bool, play func(sound) error) {
 	wav := tones()[0]
 	if good {
 		wav = tones()[1]
 	}
-	if err := play(wav); err != nil {
+	if err := play(sound{speaker, wav}); err != nil {
 		logTone(err)
 	}
 }

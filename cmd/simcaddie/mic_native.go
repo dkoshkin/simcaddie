@@ -11,3 +11,5 @@ import (
 )
 
 func microphone() app.Microphone { return audio.Mic{} }
+
+func speakers() func() []string { return audio.Speakers }

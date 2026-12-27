@@ -18,12 +18,14 @@ const high, low = true, false
 type sounds struct {
 	mu     sync.Mutex
 	played []bool
+	on     string // the device of the last one
 }
 
-func (s *sounds) tone(good bool) {
+func (s *sounds) tone(speaker string, good bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	s.played = append(s.played, good)
+	s.on = speaker
 }
 
 // take is what was played since the last time.
@@ -123,7 +125,7 @@ func TestSoundsSetting(t *testing.T) {
 	}
 	turn := func(a *App, on bool) {
 		t.Helper()
-		if err := a.act(&action{Do: "sounds", On: on}); err != nil {
+		if err := a.act(&action{Do: doSounds, On: on}); err != nil {
 			t.Fatal(err)
 		}
 	}
