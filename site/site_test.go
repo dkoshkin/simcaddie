@@ -24,7 +24,7 @@ func read(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(b)
+	return strings.ReplaceAll(string(b), "\r\n", "\n") // git on Windows changes the ends of lines
 }
 
 func page(t *testing.T) string {
