@@ -86,7 +86,8 @@ repos:
   hooks:
   - id: markdownlint
     stages: [pre-commit]
-    exclude: ^(CHANGELOG.md|.github/pull_request_template.md)$
+    # The golang-* skills are copied from samber/cc-skills-golang, so they keep their own formatting.
+    exclude: ^(CHANGELOG.md$|.github/pull_request_template.md$|\.claude/skills/golang-)
 - repo: https://github.com/Lucas-C/pre-commit-hooks
   rev: v1.5.5
   hooks:

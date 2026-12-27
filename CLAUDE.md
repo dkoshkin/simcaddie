@@ -103,6 +103,8 @@ Change one of these only if the user agreed to it, and the spec says so if there
 - Existing settings keep working after an upgrade. Test it with an old `config.json`.
 - The web page listens on 127.0.0.1 and answers only local requests.
 - Fix lint findings. Do not loosen `.golangci.yaml`, and give every `//nolint` its linter and a reason.
+- The `golang-*` skills are advice. This file, `.golangci.yaml` and the surrounding code win. Do not rename,
+  reformat or restructure existing code, or change serialized names, just to match them.
 - New files start with the header in `hack/license/license.txt`. Pre-commit adds it if missing.
 - Do not commit the .exe, tokens or recordings. Keep the notices in `licenses`.
 - Do not use code from Tiger (tiger-pureplay-voice). Its license does not allow it.
