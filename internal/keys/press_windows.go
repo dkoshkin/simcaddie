@@ -90,8 +90,7 @@ func Press(key string) error {
 	defer pressing.Unlock()
 	game, ok := pickGame(listWindows())
 	if !ok {
-		//nolint:staticcheck // “I” is always a capital.
-		return errors.New("I cannot find Pureplay's window")
+		return errors.New("cannot find Pureplay’s window")
 	}
 	if !isFront(game) {
 		// Windows lets a program change the front window just after it sends input. This

@@ -135,9 +135,9 @@ func TestMicPermission(t *testing.T) {
 		want   string
 	}{
 		{notAnswered, true, "Allow the microphone when macOS asks"},
-		{refused, true, "Allow the microphone for SimCaddie" + settings},
-		{restricted, true, "Allow the microphone for SimCaddie" + settings},
-		{refused, false, "Allow the microphone for the app you started SimCaddie from" + settings},
+		{refused, true, "Allow the microphone for simcaddie" + settings},
+		{restricted, true, "Allow the microphone for simcaddie" + settings},
+		{refused, false, "Allow the microphone for the app you started simcaddie from" + settings},
 		{allowed, true, ""},
 	} {
 		got := ""

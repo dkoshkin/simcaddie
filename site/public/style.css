@@ -39,6 +39,7 @@ h3 { margin: 0 0 12px; font-size: 21px; font-weight: 800; color: var(--lime); }
 
 #trust ul { list-style: none; display: grid; grid-template-columns: repeat(2, 1fr); gap: 32px 56px; color: var(--soft); }
 #trust b, #start b { display: block; margin-bottom: 4px; font-size: 21px; color: var(--ink); }
+#start strong { color: var(--ink); font-weight: 600; }
 #start ol { display: grid; grid-template-columns: repeat(3, 1fr); gap: 32px 48px; list-style: none; counter-reset: step; color: var(--soft); }
 #start li { counter-increment: step; padding-top: 16px; border-top: 1px solid var(--line); }
 #start li::before { content: counter(step); display: block; margin-bottom: 8px; font-size: 40px; font-weight: 900; line-height: 1; color: var(--lime); }

@@ -203,14 +203,14 @@ func freeAddr(ctx context.Context) string {
 	return l.Addr().String()
 }
 
-var _ = Describe("SimCaddie", func() {
+var _ = Describe("simcaddie", func() {
 	It("serves its page and shows the club Pureplay is on", func(ctx SpecContext) {
 		a := startApp(ctx)
 		resp, err := request(ctx, http.MethodGet, a.url+"/", nil)
 		Expect(err).NotTo(HaveOccurred())
 		defer func() { _ = resp.Body.Close() }()
 		Expect(resp).To(HaveHTTPStatus(http.StatusOK))
-		Expect(io.ReadAll(resp.Body)).To(ContainSubstring("SimCaddie"))
+		Expect(io.ReadAll(resp.Body)).To(ContainSubstring("simcaddie"))
 
 		a.game.NewShot(1, "8")
 		Eventually(ctx, a.state).Should(HaveField("Club", "8 Iron"))

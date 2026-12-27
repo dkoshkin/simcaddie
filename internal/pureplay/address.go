@@ -28,7 +28,7 @@ func Address(text string) (string, error) {
 		return DefaultAddr, nil
 	}
 	if strings.Contains(host, "/") {
-		return "", errors.New("type only the address, without http:// or a slash")
+		return "", errors.New("enter only the address, without http:// or a slash")
 	}
 	if strings.Count(host, ":") > 1 {
 		return "", errors.New("Pureplay needs an IPv4 address, such as 192.168.1.50") //nolint:staticcheck // A name.

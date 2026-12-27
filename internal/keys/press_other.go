@@ -10,4 +10,4 @@ import (
 )
 
 // Press only works on Windows.
-func Press(string) error { return errors.New("keys can only be pressed on the Windows PC") }
+func Press(string) error { return errors.New("keys only work on Windows") }

@@ -41,7 +41,7 @@ type macOS interface {
 	permission() permission
 	// ask makes macOS show its question, and does not wait for the answer.
 	ask()
-	// isApp is whether macOS knows this program as SimCaddie, and not as the terminal it runs in.
+	// isApp is whether macOS knows this program as simcaddie, and not as the terminal it runs in.
 	isApp() bool
 	// microphones has all of them, and the id of the default one or 0.
 	microphones() (mics []device, usual uint32)
@@ -87,9 +87,9 @@ func (p permission) problem(isApp bool) error {
 	case p == notAnswered:
 		return errors.New("Allow the microphone when macOS asks")
 	case isApp:
-		return errors.New("Allow the microphone for SimCaddie in " + micSettings)
+		return errors.New("Allow the microphone for simcaddie in " + micSettings)
 	}
-	return errors.New("Allow the microphone for the app you started SimCaddie from in " + micSettings)
+	return errors.New("Allow the microphone for the app you started simcaddie from in " + micSettings)
 }
 
 func findMic(mac macOS, name string) (device, error) {

@@ -237,7 +237,7 @@ func TestKeysNeedPureplayHere(t *testing.T) {
 	setAddress(t, a, elsewhere)
 	a.say(sayMulligan)
 	until(t, "told about it", func() bool { return a.last().State == stateFailed })
-	if got := a.last().Result; got != "Keys only work when SimCaddie runs on the same computer as Pureplay" {
+	if got := a.last().Result; got != "Keys only work when simcaddie runs on the same computer as Pureplay." {
 		t.Error(got)
 	}
 	if len(pressed) != 0 {

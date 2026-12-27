@@ -1,9 +1,9 @@
 ---
 name: "simcaddie-spec"
-description: "Spec, build and review SimCaddie features (Go voice control for Pureplay). Use for new commands, speech, Pureplay API, key press or settings changes in the simcaddie repo."
+description: "Spec, build and review simcaddie features (Go voice control for Pureplay). Use for new commands, speech, Pureplay API, key press or settings changes in the simcaddie repo."
 ---
 
-# SimCaddie: spec, build, review
+# Simcaddie: spec, build, review
 
 `CLAUDE.md` has the project map, tooling, rules, checks and commit conventions. Read it first if it is
 not already loaded. They apply to every stage here.

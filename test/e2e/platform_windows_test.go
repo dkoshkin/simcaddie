@@ -15,7 +15,7 @@ import (
 )
 
 // keyProblem is why a key cannot be pressed: the fake game has no window.
-const keyProblem = "I cannot find Pureplay's window"
+const keyProblem = "Cannot find Pureplay’s window."
 
 const ctrlBreak = 1
 

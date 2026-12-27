@@ -47,7 +47,7 @@ builds:
     mod_timestamp: '{{ .CommitTimestamp }}'
   - id: mac
     dir: ./cmd/simcaddie
-    binary: SimCaddie.app/Contents/MacOS/simcaddie
+    binary: simcaddie.app/Contents/MacOS/simcaddie
     env: *env
     flags: *flags
     ldflags:
@@ -94,13 +94,13 @@ archives:
       - licenses/*
       # The rest of the bundle. GoReleaser adds the program itself.
       - src: 'dist/bundle_{{ .Arch }}/Info.plist'
-        dst: SimCaddie.app/Contents
+        dst: simcaddie.app/Contents
         strip_parent: true
       - src: 'dist/bundle_{{ .Arch }}/Resources/*'
-        dst: SimCaddie.app/Contents/Resources
+        dst: simcaddie.app/Contents/Resources
         strip_parent: true
       - src: 'dist/bundle_{{ .Arch }}/_CodeSignature/*'
-        dst: SimCaddie.app/Contents/_CodeSignature
+        dst: simcaddie.app/Contents/_CodeSignature
         strip_parent: true
 
 checksum:

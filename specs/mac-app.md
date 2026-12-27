@@ -7,7 +7,7 @@
 
 ## Goal
 
-On a Mac, SimCaddie is a `SimCaddie.app` that is opened from Finder and quit from an icon in the menu bar. No Terminal
+On a Mac, simcaddie is a `simcaddie.app` that is opened from Finder and quit from an icon in the menu bar. No Terminal
 is needed. The [Mac microphone](mac-microphone.md) needs this, because macOS gives permissions to an app.
 
 ## Non-goals
@@ -27,14 +27,14 @@ Nothing new. No phrases are added.
 | Case | What happens |
 | --- | --- |
 | Opened from Finder | The icon appears in the menu bar and the web page opens. No Terminal window and no Dock icon |
-| Opened again while running | The web page opens again. There is no second SimCaddie |
+| Opened again while running | The web page opens again. There is no second simcaddie |
 | Icon clicked with either button | The menu opens, as on Windows |
-| "Quit" chosen | SimCaddie stops: the icon goes away, Pureplay is disconnected and the web page says it is offline |
-| Web page closed | SimCaddie keeps running, as on Windows |
-| Logging out or shutting down | SimCaddie stops and does not hold it up |
+| "Quit" chosen | Simcaddie stops: the icon goes away, Pureplay is disconnected and the web page says it is offline |
+| Web page closed | Simcaddie keeps running, as on Windows |
+| Logging out or shutting down | Simcaddie stops and does not hold it up |
 | Run from Terminal, such as in development | It works as today, with the icon as well. Ctrl+C still quits |
 | `-background` | The web page does not open. The icon does appear |
-| The menu bar cannot be used, such as over SSH | It is logged, and SimCaddie runs without the icon |
+| The menu bar cannot be used, such as over SSH | It is logged, and simcaddie runs without the icon |
 
 The menu is the same as on Windows, from the same code:
 
@@ -68,7 +68,7 @@ everything.
 
 ### The bundle
 
-- `SimCaddie.app/Contents` has `MacOS/simcaddie`, `Info.plist` and an app icon in `Resources`. The program is the same
+- `simcaddie.app/Contents` has `MacOS/simcaddie`, `Info.plist` and an app icon in `Resources`. The program is the same
   single file, with everything embedded.
 - `Info.plist` has the bundle ID `com.dimitrikoshkin.simcaddie`, the version, the oldest macOS that our
   Go version supports, and:
@@ -80,7 +80,7 @@ everything.
   present", and the Intel one is not signed at all. Both are valid after ad-hoc signing. Without it, macOS can call the
   app damaged and offer no way to open it.
 - GoReleaser only makes app bundles in its paid version. The free one can build the program into
-  `SimCaddie.app/Contents/MacOS/`, with a build hook that adds the rest and signs it.
+  `simcaddie.app/Contents/MacOS/`, with a build hook that adds the rest and signs it.
 - Releases are built on Linux, where Apple's `codesign` does not exist. `rcodesign` signs there, added with
   `devbox add rcodesign`.
 
@@ -91,7 +91,7 @@ everything.
 - AppKit only works on the program's first thread, so the main goroutine is locked to it from the start. `RunTray` is
   already called from there.
 - Opening the app again does not start a second program: macOS tells the running one, which then opens the page.
-- macOS slows down an app without a window (App Nap), and commands would be heard late. So SimCaddie tells macOS that it
+- macOS slows down an app without a window (App Nap), and commands would be heard late. So simcaddie tells macOS that it
   is busy while it runs. The Mac can still go to sleep.
 - Menu choices do not run slow work on that thread, or the menu bar icon freezes.
 - `iconPNG` and its colors move out of `icon_windows.go`, to be used by both.
@@ -110,12 +110,12 @@ In `CLAUDE.md`, "each stay a single file" becomes: the Windows build stays a sin
   only while paused. (test: TestMenu)
 - AC2: Given the menu, when a line is chosen, then it opens the right page, pauses or goes on, or quits.
   (test: TestMenuChoices)
-- AC3: Given SimCaddie is running, when "Quit" is chosen, then the program ends by itself without an error.
+- AC3: Given simcaddie is running, when "Quit" is chosen, then the program ends by itself without an error.
   (test: TestTrayQuit)
-- AC4: Given SimCaddie runs from Terminal, when Ctrl+C is pressed, then it still ends. (test: the e2e suite, on a Mac)
-- AC5: Given SimCaddie is running, when the app is opened again, then the page is opened. (test: TestReopen)
+- AC4: Given simcaddie runs from Terminal, when Ctrl+C is pressed, then it still ends. (test: the e2e suite, on a Mac)
+- AC5: Given simcaddie is running, when the app is opened again, then the page is opened. (test: TestReopen)
 - AC6: Given the three icon states, then each gives a different image that can be decoded. (test: TestIcon)
-- AC7: Given `make release-snapshot`, then each Mac zip has a `SimCaddie.app` with the version in its `Info.plist`, the
+- AC7: Given `make release-snapshot`, then each Mac zip has a `simcaddie.app` with the version in its `Info.plist`, the
   program can be executed, and `codesign --verify --strict` accepts it. (check: on a Mac)
 - AC8: Given the icon, when it is clicked, right-clicked or clicked with Control held down, then the menu opens and no
   page does. (test: TestClick)
@@ -132,17 +132,17 @@ On a Mac, with a zip downloaded through a browser:
 - Check that the icon is readable on a light and a dark menu bar, and that it changes when Pureplay connects.
 - Click the icon, right-click it, and click it with Control held down.
 - On the sim PC, do the same with the icon next to the clock, and choose each menu line there too.
-- Choose each menu line. After "Quit", Activity Monitor no longer lists SimCaddie.
-- Close the page, open SimCaddie from Finder again, and check that the page comes back.
+- Choose each menu line. After "Quit", Activity Monitor no longer lists simcaddie.
+- Close the page, open simcaddie from Finder again, and check that the page comes back.
 - Log out while it runs, and check that nothing holds it up.
-- Set Pureplay's address to the sim PC. macOS asks about the local network for SimCaddie, and clubs work after that.
+- Set Pureplay's address to the sim PC. macOS asks about the local network for simcaddie, and clubs work after that.
 - Install a newer build over the old one, and note what macOS asks again.
 - If you can, try both an Apple silicon and an Intel Mac.
 
 ## Decisions
 
 1. A `.app` is fine, although it is really a folder.
-2. "Quit" in the menu bar icon stops SimCaddie.
+2. "Quit" in the menu bar icon stops simcaddie.
 3. No paid Apple Developer ID for now. It can be added later without changing the app.
 4. `rcodesign` is added to `devbox.json`. It is only used when building, and not part of the app.
 5. The bundle ID is `com.dimitrikoshkin.simcaddie`: the domain simcaddie.dimitrikoshkin.com, written backwards as Apple

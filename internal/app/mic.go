@@ -55,7 +55,7 @@ func (a *App) testMic(x *action) error {
 		return nil
 	}
 	if !a.usesOwnMic() {
-		return errors.New("only this computer's own microphone can be tested")
+		return errors.New("only this computer’s own microphone can be tested")
 	}
 	a.testUntil = time.Now().Add(micTest)
 	return nil

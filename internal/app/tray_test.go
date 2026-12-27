@@ -23,7 +23,7 @@ func TestTrayStatus(t *testing.T) {
 	}
 	is("Waiting for Pureplay", desktop.Idle)
 	h.Approving()
-	is("Pureplay: Approve this app in Pureplay", desktop.Problem)
+	is("Pureplay: Needs approval", desktop.Problem)
 	h.Disconnected(pureplay.Disconnect{Refused: true})
 	is("Pureplay: Not approved", desktop.Problem)
 	h.Connected("token", true)

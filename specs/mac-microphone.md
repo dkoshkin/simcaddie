@@ -7,12 +7,12 @@
 
 ## Goal
 
-On a Mac, SimCaddie reads the microphone itself, as it does on Windows. The web page can then be closed while playing.
+On a Mac, simcaddie reads the microphone itself, as it does on Windows. The web page can then be closed while playing.
 
 ## Needs first
 
-[SimCaddie.app](mac-app.md), opened from Finder. macOS gives the microphone permission to an app. The bare program of
-today opens in Terminal when it is double-clicked, so macOS would ask about Terminal instead of SimCaddie.
+[simcaddie.app](mac-app.md), opened from Finder. macOS gives the microphone permission to an app. The bare program of
+today opens in Terminal when it is double-clicked, so macOS would ask about Terminal instead of simcaddie.
 
 The app is not signed with a paid Apple Developer ID, so macOS may ask for the microphone again after each update.
 
@@ -37,10 +37,10 @@ microphone". The level bars and the silence warning work as they do now.
 | Case | What happens |
 | --- | --- |
 | Pureplay not connected | The microphone is closed. See [Start with Windows](start-with-windows.md) |
-| First connection or microphone test | Listening starts, so macOS asks to allow the microphone for SimCaddie |
+| First connection or microphone test | Listening starts, so macOS asks to allow the microphone for simcaddie |
 | Not answered yet | The status says "Allow the microphone when macOS asks". Listening starts once it is allowed |
 | Refused, or blocked by a policy | The status says to allow it, as below |
-| Allowed later | SimCaddie tries every 3 seconds, as now. macOS may want SimCaddie to be restarted first |
+| Allowed later | Simcaddie tries every 3 seconds, as now. macOS may want simcaddie to be restarted first |
 | Chosen microphone unplugged | "Headset is unplugged", until it is back. It does not switch to another one |
 | No microphone at all | "No microphone found" |
 | Default microphone changed in macOS | Listening moves to the new one without a restart |
@@ -50,8 +50,8 @@ microphone". The level bars and the silence warning work as they do now.
 | Left alone while listening | The Mac stays awake, but the screen can turn off. Closing the lid still works |
 | Started from a terminal | macOS asks about that terminal instead |
 
-When refused, the status says "Allow the microphone for SimCaddie in System Settings > Privacy & Security >
-Microphone". When started from a terminal, it says "the app you started SimCaddie from" instead of "SimCaddie".
+When refused, the status says "Allow the microphone for simcaddie in System Settings > Privacy & Security >
+Microphone". When started from a terminal, it says "the app you started simcaddie from" instead of "simcaddie".
 
 macOS gives silence, not an error, when the microphone is refused. The permission therefore has to be asked for
 explicitly, and not guessed from the audio.
@@ -67,7 +67,7 @@ Not used.
 No new fields. `mic.name` and `mic.browser` get the same meaning on Mac as on Windows.
 
 An existing Mac `config.json` has an empty `mic`, because the Mac page kept its choice in the browser. After upgrading,
-SimCaddie therefore uses the default microphone itself. A different microphone chosen earlier on the page has to be
+simcaddie therefore uses the default microphone itself. A different microphone chosen earlier on the page has to be
 chosen again.
 
 ## How
@@ -82,7 +82,7 @@ chosen again.
   goroutine, so a slow app cannot hold up the audio system.
 - purego never frees a callback, so one is made for the whole program, not one for each time a microphone is opened.
 - While `Record` has a microphone open, it holds a macOS power assertion (`PreventUserIdleSystemSleep`, from IOKit). It
-  lets go when the microphone closes, and macOS drops it if SimCaddie crashes.
+  lets go when the microphone closes, and macOS drops it if simcaddie crashes.
 - `Record` returns only after the queue is stopped and no callback can still use its memory.
 
 **Try this first when building:** a small throwaway `.app`, built like a release, that asks for the permission and
@@ -108,7 +108,7 @@ records. If macOS does not ask, or stops the program, stop and revisit this spec
   (test: TestBrowserAudio, exists)
 - AC9: Given a microphone is opened, then the Mac is kept awake, and no longer once it is closed or fails to open.
   (test: TestKeepsMacAwake)
-- AC10: Given SimCaddie runs from its `.app`, when the permission is refused, then the message names SimCaddie, and
+- AC10: Given simcaddie runs from its `.app`, when the permission is refused, then the message names simcaddie, and
   otherwise the app it was started from. (test: TestMicPermission)
 - AC11: Given the snapshot build, then both Mac binaries build with `CGO_ENABLED=0`. (check: `make build-snapshot`)
 
@@ -121,23 +121,23 @@ The README's "Differences between Windows and Mac" table and the first-start ste
 
 On the Mac, with the release binary:
 
-- Open SimCaddie from Finder for the first time, and connect to Pureplay. macOS asks for the microphone
-  for SimCaddie, and after allowing it the bars move.
+- Open simcaddie from Finder for the first time, and connect to Pureplay. macOS asks for the microphone
+  for simcaddie, and after allowing it the bars move.
 - Close the web page, say "hey, use driver" from where you stand, and check that the club changes.
 - Refuse the permission (`tccutil reset Microphone com.dimitrikoshkin.simcaddie` asks again). The status says what to
-  do, and allowing it in System Settings works. Note whether SimCaddie has to be restarted.
+  do, and allowing it in System Settings works. Note whether simcaddie has to be restarted.
 - Unplug and replug a chosen USB microphone, and change the default input in macOS while listening.
 - Close the lid or let the Mac sleep, wake it, and check that it hears you again.
 - Leave it listening for a full round. Check the CPU use, and that the Mac stays awake. After quitting,
-  `pmset -g assertions` no longer lists SimCaddie.
+  `pmset -g assertions` no longer lists simcaddie.
 - With Bluetooth headphones as the default microphone, check whether other sound gets worse.
 - If you can, try both an Apple silicon and an Intel Mac.
 
 ## Decisions
 
 1. The Mac's own microphone is the default after upgrading, as on Windows.
-2. People open SimCaddie from Finder, so messages name SimCaddie. This is why the `.app` comes first.
-3. The Mac is kept awake while SimCaddie listens, because sleeping in the middle of a round is worse. The README says so.
+2. People open simcaddie from Finder, so messages name simcaddie. This is why the `.app` comes first.
+3. The Mac is kept awake while simcaddie listens, because sleeping in the middle of a round is worse. The README says so.
 
 ## Open questions
 

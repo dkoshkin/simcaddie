@@ -247,7 +247,7 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 	}
 	a := &App{
 		opts: Options{Press: func(string) error { return nil }}, cfg: config.Config{Wake: v.wake}, book: v.book,
-		watchers: make(chan struct{}),
+		watchers: make(chan struct{}), handler: &gameHandler{},
 	}
 	raw := listen(t, v.model, v.book, rate, x)
 	now := time.Now()
@@ -257,7 +257,7 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 	}
 	got := ""
 	for _, e := range a.view().History {
-		if !strings.Contains(e.Result, "not sure") && !strings.Contains(e.Result, "not a command") {
+		if !strings.Contains(e.Result, "not clear") && !strings.Contains(e.Result, "not a command") {
 			got = e.Label
 		}
 	}

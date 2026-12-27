@@ -23,7 +23,7 @@ func TestE2E(t *testing.T) {
 	SetDefaultEventuallyTimeout(10 * time.Second)
 	EnforceDefaultTimeoutsWhenUsingContexts() // or a failing check would wait forever
 	SetDefaultEventuallyPollingInterval(50 * time.Millisecond)
-	RunSpecs(t, "SimCaddie e2e suite")
+	RunSpecs(t, "simcaddie e2e suite")
 }
 
 // The first process builds the app for all of them.

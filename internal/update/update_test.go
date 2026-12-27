@@ -136,7 +136,7 @@ func TestCheckIsAnonymous(t *testing.T) {
 			t.Errorf("%s %s with %q, %v", r.Method, r.URL, body, err)
 		}
 		want := map[string]string{
-			"Accept": "application/vnd.github+json", "Accept-Encoding": "gzip", "User-Agent": "SimCaddie",
+			"Accept": "application/vnd.github+json", "Accept-Encoding": "gzip", "User-Agent": "simcaddie",
 		}
 		for name := range r.Header {
 			if r.Header.Get(name) != want[name] {

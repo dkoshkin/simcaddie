@@ -58,6 +58,20 @@ func TestResolve(t *testing.T) {
 	}
 }
 
+func TestResolveMiniDriver(t *testing.T) {
+	mini, wood := Club{ID: "m", Type: driver, Name: "Mini Driver"}, Club{ID: "3w", Type: "Wood3", Name: "3 Wood"}
+	bag := []Club{mini, {ID: "m3", Type: "Wood3", Name: "BRNR Mini"}, sampleBag[0], wood}
+	b := New("jupiter", nil, bag, anyWord)
+	for phrase, want := range map[string]string{"driver": "d", "mini driver": "m", "three wood": "3w"} {
+		if c, _ := b.commands[phrase].Resolve(bag); c.ID != want {
+			t.Errorf("%s: got %q, want %q", phrase, c.ID, want)
+		}
+	}
+	if c, _ := b.commands["driver"].Resolve([]Club{mini, wood}); c.ID != "m" {
+		t.Errorf("with only a mini driver: got %q", c.ID)
+	}
+}
+
 func TestSayFor(t *testing.T) {
 	b := New("jupiter", nil, sampleBag, anyWord)
 	for _, c := range sampleBag {

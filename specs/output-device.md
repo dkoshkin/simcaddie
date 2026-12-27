@@ -7,8 +7,8 @@
 
 ## Goal
 
-The player chooses in Settings which output device plays SimCaddie's sounds, right under the microphone. A sim PC
-often sends sound to a projector or a TV, while the player wants to hear SimCaddie somewhere else.
+The player chooses in Settings which output device plays simcaddie's sounds, right under the microphone. A sim PC
+often sends sound to a projector or a TV, while the player wants to hear simcaddie somewhere else.
 
 "Save the last 15 seconds" is removed, together with the audio kept for it. Settings can then simply say "Audio is
 never saved, and never leaves this PC."
@@ -43,7 +43,7 @@ The list is read again when Settings opens, when the browser reports that a devi
 after "Test sound". A chosen device that is not in the list stays in the dropdown, and the section says "Headset is
 unplugged. No sounds play until it is back, or you choose another one."
 
-SimCaddie looks every 3 seconds whether the chosen device is there, so the message comes and goes by itself.
+Simcaddie looks every 3 seconds whether the chosen device is there, so the message comes and goes by itself.
 
 In the Microphone section, the line with "Save the last 15 seconds" becomes: "Audio is never saved, and never leaves
 this PC."
@@ -79,7 +79,7 @@ all work as they do now.
 
 ### Audio is not kept
 
-- SimCaddie no longer keeps the last 15 seconds in memory. Audio is dropped once the speech engine has used it.
+- Simcaddie no longer keeps the last 15 seconds in memory. Audio is dropped once the speech engine has used it.
 - `/api/recording.wav` is gone and answers 404.
 - The level bars, the silence warning and recognition do not change.
 
@@ -169,7 +169,7 @@ On the sim PC, with the release build:
 - Upgrade without changing anything. Both sounds still play on the default device, as loud and as quickly as before.
 - Choose each output device and click "Test sound". It comes from the right one, and Pureplay's own sound does not
   move.
-- Say a command that works and one that SimCaddie does not know. Both sounds come from the chosen device, whole and
+- Say a command that works and one that simcaddie does not know. Both sounds come from the chosen device, whole and
   without clicks.
 - Unplug the chosen device. The Status page and Settings say so, nothing plays, and commands still work. Plug it in
   again, and the next sound plays.

@@ -146,13 +146,13 @@ func RunTray(ctx context.Context, t Tray) {
 		r, _, _ := defWindowProc.Call(h, msg, wp, lp)
 		return r
 	})
-	class := wndClass{WndProc: proc, ClassName: utf16("SimCaddieTray")}
+	class := wndClass{WndProc: proc, ClassName: utf16("simcaddieTray")}
 	class.Size = uint32(unsafe.Sizeof(class))
 	_, _, _ = registerClass.Call(uintptr(unsafe.Pointer(&class)))
 	wnd, _, _ = createWindow.Call(
 		0,
 		uintptr(unsafe.Pointer(class.ClassName)),
-		uintptr(unsafe.Pointer(utf16("SimCaddie"))),
+		uintptr(unsafe.Pointer(utf16("simcaddie"))),
 		0,
 		0,
 		0,

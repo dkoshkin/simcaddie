@@ -43,6 +43,7 @@ type sayView struct {
 
 type carryView struct {
 	ID    string `json:"id"`
+	Type  string `json:"type"` // the page groups by it
 	Name  string `json:"name"`
 	Owner string `json:"owner"`
 	Yards int    `json:"yards"`
@@ -102,7 +103,7 @@ func (a *App) state() *State {
 	}
 	for _, c := range a.cfg.Bags {
 		if c.Type != "Putter" {
-			s.Carry = append(s.Carry, carryView{c.ID, c.Name, c.Owner, a.cfg.Carry[c.ID]})
+			s.Carry = append(s.Carry, carryView{c.ID, c.Type, c.Name, c.Owner, a.cfg.Carry[c.ID]})
 		}
 		say := a.book.SayFor(c, a.cfg.Bags)
 		if view := (sayView{c.Name, say}); say != "" && !slices.Contains(s.Clubs, view) {
@@ -128,7 +129,7 @@ func (a *App) micStatus() status {
 	case a.micProblem != "":
 		return status{Text: a.micProblem}
 	case a.micSource != "" && a.micHeardAt.Sub(a.soundAt) > silentAfter:
-		return status{Text: "On, but completely silent"}
+		return status{Text: "On, but silent"}
 	case a.micSource != "":
 		return status{OK: true, Text: "Listening"}
 	case a.cfg.Mic.Browser || a.opts.Mic == nil:

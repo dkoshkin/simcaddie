@@ -7,7 +7,7 @@
 
 ## Goal
 
-A public page at <https://simcaddie.dimitrikoshkin.com> that explains what SimCaddie does, downloads the latest release
+A public page at <https://simcaddie.dimitrikoshkin.com> that explains what simcaddie does, downloads the latest release
 for Windows, and shows the idea in one short animation with sound: pick a 7 iron, aim left, hit a bad shot and take a
 mulligan.
 
@@ -134,7 +134,7 @@ comment with the link. It is updated with each push, and removed when the pull r
   (`gemini-3.8-flash-tts`) and saves WAV files, and joins them into one. The key comes from `GEMINI_API_KEY` and is never
   logged or saved. Only that text is sent.
 - A test runs the published sound through the real speech engine. One that is not understood is made again, or gets another
-  voice. So SimCaddie does understand what the visitor hears.
+  voice. So simcaddie does understand what the visitor hears.
 
 The user provides the Gemini key, and approves the demo before it is committed.
 
@@ -178,7 +178,7 @@ There is no JavaScript test tool in this repo, so these are checked by hand in a
 
 - Download from the published page on Windows, and start the app.
 - Open a pull request that changes the page. It gets a comment, the preview opens, and it is gone after closing.
-- Listen to the demo. A test proves that SimCaddie understands the voice, but not that it sounds good.
+- Listen to the demo. A test proves that simcaddie understands the voice, but not that it sounds good.
 
 ## Decisions
 

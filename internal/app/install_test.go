@@ -174,9 +174,9 @@ func TestInstallProblems(t *testing.T) {
 		}
 		clickInstall(t, a)
 		shows("The download was damaged.")
-		i.err, i.stuck = nil, errors.New("SimCaddie cannot write to its folder")
+		i.err, i.stuck = nil, errors.New("cannot write to the simcaddie folder")
 		clickInstall(t, a) // downloads again
-		shows("SimCaddie cannot write to its folder.")
+		shows("Cannot write to the simcaddie folder.")
 		i.stuck = nil
 		clickInstall(t, a)
 		const get, put = "download 0.2.0", "replace"

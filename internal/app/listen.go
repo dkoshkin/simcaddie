@@ -111,9 +111,9 @@ func (a *App) heard(words []phrases.Word, now time.Time) {
 	log.Printf("heard %q (%.2f)", said, sure)
 	switch {
 	case !ok:
-		a.add(said, "", now).finish(false, "That is not a command I know.")
+		a.add(said, "", now).finish(false, "That is not a command.")
 	case sure < minConfidence:
-		a.add(said, cmd.Label, now).finish(false, "I was not sure enough. Say it again.")
+		a.add(said, cmd.Label, now).finish(false, "That was not clear. Say it again.")
 	default:
 		a.run(cmd, said, now)
 		return

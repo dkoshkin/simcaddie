@@ -9,11 +9,11 @@
   <key>CFBundleIdentifier</key>
   <string>com.dimitrikoshkin.simcaddie</string>
   <key>CFBundleName</key>
-  <string>SimCaddie</string>
+  <string>simcaddie</string>
   <key>CFBundleExecutable</key>
   <string>simcaddie</string>
   <key>CFBundleIconFile</key>
-  <string>SimCaddie</string>
+  <string>simcaddie</string>
   <key>CFBundlePackageType</key>
   <string>APPL</string>
   <key>CFBundleInfoDictionaryVersion</key>
@@ -31,8 +31,8 @@
   <key>NSHighResolutionCapable</key>
   <true/>
   <key>NSMicrophoneUsageDescription</key>
-  <string>SimCaddie listens for your commands. Audio never leaves this Mac.</string>
+  <string>Simcaddie listens for your commands. Audio never leaves this Mac.</string>
   <key>NSLocalNetworkUsageDescription</key>
-  <string>SimCaddie connects to Pureplay when it runs on another computer.</string>
+  <string>Simcaddie connects to Pureplay when it runs on another computer.</string>
 </dict>
 </plist>

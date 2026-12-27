@@ -91,7 +91,7 @@ func loadAppKit() (objc.ID, error) {
 	); err != nil {
 		return 0, err
 	}
-	delegate, err := objc.RegisterClass("SimCaddieDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+	delegate, err := objc.RegisterClass("simcaddieDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
 		{Cmd: selRunWork, Fn: func(objc.ID, objc.SEL, objc.ID) { runWork() }},
 		{Cmd: selChoose, Fn: func(_ objc.ID, _ objc.SEL, line objc.ID) {
 			// Not on this thread, so that the icon never freezes.

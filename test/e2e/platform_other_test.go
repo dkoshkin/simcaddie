@@ -12,7 +12,7 @@ import (
 )
 
 // keyProblem is why a key cannot be pressed.
-const keyProblem = "Keys can only be pressed on the Windows PC"
+const keyProblem = "Keys only work on Windows."
 
 func separate(*exec.Cmd) {}
 

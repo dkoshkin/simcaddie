@@ -7,6 +7,7 @@ import (
 	"context"
 	"fmt"
 	"net/http/httptest"
+	"slices"
 	"strings"
 	"testing"
 	"time"
@@ -187,6 +188,9 @@ func TestStatusShowsTheGame(t *testing.T) {
 	if s.Player != "Dimitri" || s.Club != driver || !s.Pureplay.OK || len(s.Clubs) != 9 || len(s.Carry) != 8 {
 		t.Errorf("%+v", s)
 	}
+	if want := (carryView{ID: "7", Type: "Iron7", Name: sevenIron, Owner: s.Player}); !slices.Contains(s.Carry, want) {
+		t.Errorf("no %+v in %+v", want, s.Carry)
+	}
 }
 
 func TestOtherPlayersTurn(t *testing.T) {
@@ -260,7 +264,7 @@ func TestReadOnly(t *testing.T) {
 	h.Connected("token", false)
 	for _, said := range []string{saySevenIron, "jupiter aim left"} {
 		a.say(said)
-		if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "only lets this app read") {
+		if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "only lets simcaddie read") {
 			t.Errorf("%s: %+v", said, e)
 		}
 	}

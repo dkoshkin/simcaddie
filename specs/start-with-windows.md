@@ -7,14 +7,14 @@
 
 ## Goal
 
-SimCaddie can start with Windows and be ready when Pureplay is, without the microphone being on all day. The PC's own
-microphone is open only while SimCaddie is connected to Pureplay. "Start with Windows" moves from the tray menu to the
+Simcaddie can start with Windows and be ready when Pureplay is, without the microphone being on all day. The PC's own
+microphone is open only while simcaddie is connected to Pureplay. "Start with Windows" moves from the tray menu to the
 Settings page.
 
 ## Non-goals
 
-- Starting SimCaddie at the moment Pureplay starts, or closing it when Pureplay closes. Something would have to watch
-  for Pureplay anyway, so SimCaddie itself waits instead.
+- Starting simcaddie at the moment Pureplay starts, or closing it when Pureplay closes. Something would have to watch
+  for Pureplay anyway, so simcaddie itself waits instead.
 - Start at login on Mac.
 - Loading the speech model only when Pureplay connects. It still loads at start and stays in memory.
 - A setting to keep the microphone always on.
@@ -43,7 +43,7 @@ Nothing new. No phrases are added.
 | Microphone test, see below | Open for up to 30 seconds |
 | Web page's microphone chosen | Closed, as now |
 
-- Closed means released, so Windows and macOS stop showing that the microphone is in use. On Mac, SimCaddie also stops
+- Closed means released, so Windows and macOS stop showing that the microphone is in use. On Mac, simcaddie also stops
   keeping the computer awake.
 - When it closes, the level goes to zero and any microphone problem is forgotten.
 - Nothing heard through this microphone becomes a command unless Pureplay is connected, also when the audio was
@@ -80,7 +80,7 @@ Nothing new. No phrases are added.
 ### Key commands need the connection
 
 Today "mulligan", views and the player's own keys work by voice without a connection, because they only need Pureplay's
-window. With the microphone closed they no longer do. The player needs "Allow apps from" set in Pureplay, and SimCaddie
+window. With the microphone closed they no longer do. The player needs "Allow apps from" set in Pureplay, and simcaddie
 approved. The README already lists both as steps. Read-only access is enough.
 
 Running a command from the Commands page, or through the web page's microphone, works as it does now.
@@ -88,13 +88,13 @@ Running a command from the Commands page, or through the web page's microphone, 
 ### Start with Windows
 
 - Settings gets a "Start with Windows" checkbox. It shows only on Windows, and the tray menu no longer has it.
-- It is off until the player turns it on, as now. SimCaddie never turns it on by itself.
+- It is off until the player turns it on, as now. Simcaddie never turns it on by itself.
 - It uses the same registry entry as now, so whoever turned it on before keeps it.
-- The entry holds the full path of the program. When SimCaddie starts and the entry exists but is for another path, it
+- The entry holds the full path of the program. When simcaddie starts and the entry exists but is for another path, it
   is changed to the copy that is running. An update unzipped to another folder therefore works after opening it once.
-- A copy that finds SimCaddie already running only opens the page, as now, and leaves the entry alone.
-- If the entry cannot be updated, that is logged, and SimCaddie starts as usual.
-- SimCaddie still starts with `-background`, so the web page does not open. The tray icon appears.
+- A copy that finds simcaddie already running only opens the page, as now, and leaves the entry alone.
+- If the entry cannot be updated, that is logged, and simcaddie starts as usual.
+- Simcaddie still starts with `-background`, so the web page does not open. The tray icon appears.
 - The checkbox shows what the registry says each time Settings is opened, because the player can also change it there.
 - If Windows refuses the change, the reason shows next to the checkbox, and the checkbox goes back.
 
@@ -131,13 +131,13 @@ No new fields, and an existing `config.json` is unchanged. "Start with Windows" 
 
 ## Acceptance criteria
 
-- AC1: Given Pureplay is not connected, when SimCaddie runs, then the microphone is never opened, and the status is
+- AC1: Given Pureplay is not connected, when simcaddie runs, then the microphone is never opened, and the status is
   "Waiting for Pureplay" without a problem in the tray. (tests: TestMicWaitsForPureplay, TestTrayStatus)
-- AC2: Given SimCaddie waits for approval or was refused, then the microphone is closed. Once approved, also read only,
+- AC2: Given simcaddie waits for approval or was refused, then the microphone is closed. Once approved, also read only,
   it opens. (test: TestMicNeedsApproval)
 - AC3: Given the microphone is open, when Pureplay disconnects or its address changes, then the microphone is released.
   It opens again after the next connection. (test: TestMicClosesWithPureplay)
-- AC4: Given SimCaddie is paused while connected, then the microphone stays open and "wake up" works.
+- AC4: Given simcaddie is paused while connected, then the microphone stays open and "wake up" works.
   (test: TestPausedKeepsMicOpen)
 - AC5: Given Pureplay is not connected, when a command is recognized from the computer's own microphone, then nothing
   runs, no sound plays, and nothing is logged or added to the history. (test: TestNoCommandsWithoutPureplay)
@@ -152,16 +152,16 @@ No new fields, and an existing `config.json` is unchanged. "Start with Windows" 
 - AC10: Given nothing listens at a loopback address, then attempts are never more than 5 seconds apart. For another
   address, or after a connection that was made and closed, the wait still grows to 30.
   (tests: TestRetryWait, TestKeepsTryingHere)
-- AC11: Given a refusal or a cooldown, then SimCaddie waits as it did before. (tests: TestRefused, TestRetryWait)
+- AC11: Given a refusal or a cooldown, then simcaddie waits as it did before. (tests: TestRefused, TestRetryWait)
 - AC12: Given Windows, when the checkbox is changed, then the startup entry is changed, and the page shows what the
   registry says. A failure gives its reason. (test: TestStartupSetting)
 - AC13: Given a system without the startup setting, then the page is told to hide the checkbox.
   (test: TestStartupSetting)
 - AC14: Given a slow registry, when it is read or changed, then the rest of the app does not wait for it.
   (test: TestSlowStartupSetting)
-- AC15: Given the setting was never turned on, when SimCaddie starts, then no startup entry is made.
+- AC15: Given the setting was never turned on, when simcaddie starts, then no startup entry is made.
   (tests: TestStartupPath, TestRunStartsEverything)
-- AC16: Given a startup entry for another path, when SimCaddie starts, then the entry is for the running copy, with
+- AC16: Given a startup entry for another path, when simcaddie starts, then the entry is for the running copy, with
   `-background`. An entry that is already right is not written again.
   (tests: TestStartupPath, TestRunStartsEverything)
 - AC17: Given the tray menu, then it has no "Start with Windows". (test: TestMenu)
@@ -178,19 +178,19 @@ On the sim PC:
   mulligan".
 - Close Pureplay. Windows stops showing the microphone as in use. Start it again, and commands work again.
 - Without Pureplay, use "Test microphone". The bars move, and the microphone goes off by itself.
-- With the checkbox on, move `simcaddie.exe` to another folder, open it once and restart the PC. SimCaddie starts from
+- With the checkbox on, move `simcaddie.exe` to another folder, open it once and restart the PC. Simcaddie starts from
   the new folder.
-- Turn the checkbox off and restart the PC. SimCaddie does not start.
+- Turn the checkbox off and restart the PC. Simcaddie does not start.
 - Check whether the first words are missed when talking right after the microphone comes on.
 
 On the Mac:
 
-- With the microphone permission reset, start SimCaddie. macOS asks only when Pureplay connects or the test starts.
-- After Pureplay disconnects, the orange dot goes away and `pmset -g assertions` no longer lists SimCaddie.
+- With the microphone permission reset, start simcaddie. macOS asks only when Pureplay connects or the test starts.
+- After Pureplay disconnects, the orange dot goes away and `pmset -g assertions` no longer lists simcaddie.
 
 ## Decisions
 
-1. SimCaddie starts with Windows and waits, instead of a separate watcher that starts it with Pureplay.
+1. Simcaddie starts with Windows and waits, instead of a separate watcher that starts it with Pureplay.
 2. The microphone follows the connection for everyone, on Windows and Mac, without a setting.
 3. Voice commands need the connection, also those that only press a key.
 4. The test lasts 30 seconds, and commands are ignored unless Pureplay is connected.

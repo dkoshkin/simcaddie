@@ -7,7 +7,7 @@
 
 ## Goal
 
-SimCaddie says when a newer version is out, on Windows and Mac. On Windows, one click installs it and starts it again.
+Simcaddie says when a newer version is out, on Windows and Mac. On Windows, one click installs it and starts it again.
 
 It is built in two steps, each its own pull request:
 
@@ -33,10 +33,10 @@ Nothing new. No phrases are added, so an update can never start by voice.
 
 ### Checking (step 1)
 
-- SimCaddie asks GitHub for the latest release when it starts, and then every 24 hours while it runs.
+- Simcaddie asks GitHub for the latest release when it starts, and then every 24 hours while it runs.
 - After a check that failed, it tries again in an hour. When it starts with Windows, the network may not be ready yet.
 - The check runs in the background. It never delays starting, listening or a command.
-- A failed check is only logged. The player sees nothing, because being offline is not a problem for SimCaddie.
+- A failed check is only logged. The player sees nothing, because being offline is not a problem for simcaddie.
 - The request holds nothing about the player, their settings or the game. GitHub sees the computer's IP address, as
   with any website.
 - A version is offered only when it is newer than the running one, and the release has a file for this system. Until
@@ -74,7 +74,7 @@ What a click does:
    program that Windows or an antivirus blocks, before anything is replaced.
 4. It renames the running program to a backup name, and gives the new one the original name. The path is unchanged, so
    "Start with Windows" and shortcuts keep working, also when the player renamed the file.
-5. SimCaddie closes as it does with Quit. Once the address of the web page is free, it starts the new program with the
+5. Simcaddie closes as it does with Quit. Once the address of the web page is free, it starts the new program with the
    same options as before, plus `-background`, so no second page opens.
 6. The open page connects again by itself, and reloads when it sees another version. Settings then shows the new one.
 7. The new program deletes the backup once its web page is up and speech recognition is ready. If it crashes before
@@ -93,9 +93,9 @@ that crashes when it starts: the player then has to go back by hand.
 | No network, or the download stops | Temporary files are deleted. "The download did not finish." |
 | Nothing arrives for 30 seconds | The same |
 | Wrong size or SHA-256 | Deleted, and never run. "The download was damaged." |
-| Opened from inside the zip, so it runs from the temporary folder | No download. "Unzip SimCaddie to a folder first." |
+| Opened from inside the zip, so it runs from the temporary folder | No download. "Unzip simcaddie to a folder first." |
 | The new version crashes when it starts | The backup is still there. The README says how to go back |
-| The folder cannot be written | "SimCaddie cannot write to its folder." |
+| The folder cannot be written | "Simcaddie cannot write to its folder." |
 | The new program does not start with `-version` | Deleted. "Windows did not let the new version start." |
 | The new program cannot take the old one's name | The old one gets its name back |
 | The new program cannot be started after closing | The old one gets its name back and is started. No reason is shown |
@@ -104,7 +104,7 @@ that crashes when it starts: the player then has to go back by hand.
 The temporary name of `simcaddie.exe` is `simcaddie.downloading.exe`, and its backup is `simcaddie.before-update.exe`.
 
 A file that is in use, such as by an antivirus, is tried again for two seconds. Quit waits until the program is replaced,
-so that it never ends between the two renames, and SimCaddie then does not start again.
+so that it never ends between the two renames, and simcaddie then does not start again.
 
 Temporary files left over from a crash or a power cut are deleted at the next start, and the backup as in step 7. Only
 the exact temporary and backup names are deleted, and only next to the program.
@@ -124,7 +124,7 @@ The player can rename it back, or download it again. The README says so.
 ## Pureplay
 
 No commands. `session.matchActive` in the snapshot ("The state snapshot" and "Empty and transitional states" in
-`protocol.md`) says whether a round is being played. SimCaddie already asks for a new snapshot on `match.started`,
+`protocol.md`) says whether a round is being played. Simcaddie already asks for a new snapshot on `match.started`,
 `match.ended` and `context.invalidated`, so no subscription is added.
 
 If Pureplay runs on another computer, the same applies.
@@ -146,7 +146,7 @@ One new field in `config.json`:
   offered.
 - The file is found by the name that `.goreleaser.yaml` gives it: `simcaddie_windows_amd64.exe` for Windows, and
   `simcaddie_v<version>_darwin_<arch>.zip` for a Mac. The Windows release also has a zip with the licenses, which
-  SimCaddie does not use. A comment there says that the app depends on the names. They must not change, because versions
+  simcaddie does not use. A comment there says that the app depends on the names. They must not change, because versions
   that people already have would no longer find a newer one.
 - The download has a size limit of 200 MB. The program is now 63 MB. It is not unpacked, because it is the program
   itself.
@@ -163,13 +163,13 @@ One new field in `config.json`:
 - The menu line is added in `menuLines`, so Windows and Mac both get it.
 - This touches `state.go`, `actions.go`, `menu.go`, the Settings page and `main.go`, as `start-with-windows.md` does.
   That one is finished first.
-- The README gets a section on updating, says that SimCaddie contacts GitHub, and how to turn that off.
+- The README gets a section on updating, says that simcaddie contacts GitHub, and how to turn that off.
 
 ## Acceptance criteria
 
 Step 1:
 
-- AC1: Given a newer release with a file for this system, when SimCaddie checks, then the page and the menu show its
+- AC1: Given a newer release with a file for this system, when simcaddie checks, then the page and the menu show its
   version, and the page links to it. (tests: TestUpdateNotice, TestMenu)
 - AC2: Given the same or an older version, a release without a file or digest for this system, or an answer that makes
   no sense, then nothing is offered. (test: TestLatest)
@@ -188,7 +188,7 @@ Step 1:
 Step 2:
 
 - AC10: Given an available update and no round, when the button is clicked, then the program at the original path is the
-  new one, and SimCaddie asks to be restarted. (tests: TestInstall, TestUpdateAction)
+  new one, and simcaddie asks to be restarted. (tests: TestInstall, TestUpdateAction)
 - AC11: Given a round is being played, then the button is disabled, and a request for the update is refused. After the
   round, or a disconnect, it works. (tests: TestNoUpdateDuringRound, TestRoundFromPureplay)
 - AC12: Given a round starts during the download, then nothing is replaced until another click after the round.
@@ -202,10 +202,10 @@ Step 2:
 - AC16: Given a release whose file is at another address than this project's releases, then it is refused.
   (test: TestLatest)
 - AC17: Given two clicks, then there is one download. (test: TestUpdateAction)
-- AC18: Given an update that was installed, when SimCaddie closes, then the new program starts with the same options and
+- AC18: Given an update that was installed, when simcaddie closes, then the new program starts with the same options and
   `-background`, after the address is free. If it cannot start, the old one is put back and started.
   (test: TestRestart)
-- AC19: Given a temporary file from before, when SimCaddie starts, then it is deleted. A backup is deleted only once the
+- AC19: Given a temporary file from before, when simcaddie starts, then it is deleted. A backup is deleted only once the
   page is up and speech is ready. No other file is deleted. (tests: TestCleanUp, TestSpeechStarts, TestBackupIsKept)
 - AC20: Given a Mac, then the page is told that it cannot install, and shows only the link. (test: TestUpdateNotice)
 - AC21: Given the built program and a local server with a newer release, when the update is installed on Windows, then
@@ -222,7 +222,7 @@ can change it install any program.
 Step 1, after a release newer than the installed one:
 
 - The Status page, Settings and the menu show the new version on the sim PC and the Mac. The link opens its release.
-- Without internet, SimCaddie starts and works as usual.
+- Without internet, simcaddie starts and works as usual.
 
 Step 2 can only be tried from a version that has the button to a newer one, so it takes two releases:
 
@@ -234,7 +234,7 @@ Step 2 can only be tried from a version that has the button to a newer one, so i
   approval in Pureplay.
 - With "Start with Windows" on, restart the PC. The new version starts.
 - During a round the button is disabled. After the round it works.
-- Put `simcaddie.exe` in `C:\Program Files` and try to update. The page says that it cannot write there, and SimCaddie
+- Put `simcaddie.exe` in `C:\Program Files` and try to update. The page says that it cannot write there, and simcaddie
   keeps running.
 
 ## Decisions
@@ -243,12 +243,12 @@ Step 2 can only be tried from a version that has the button to a newer one, so i
 2. Nothing is installed without a click.
 3. The button is for Windows only.
 4. The notice is quiet: no alert, sound or change of icon.
-5. SimCaddie checks at every start, and not at most once a day. That needs no saved time, and a player who restarts it
+5. Simcaddie checks at every start, and not at most once a day. That needs no saved time, and a player who restarts it
    sees a new version sooner.
 6. The SHA-256 comes from GitHub's answer instead of `checksums.txt`, which saves a download. Both are equally
    trustworthy.
 7. The old program starts the new one after closing, instead of the new one waiting for the old.
-8. Checking is on by default, with a checkbox to turn it off. The README says that SimCaddie contacts GitHub.
+8. Checking is on by default, with a checkbox to turn it off. The README says that simcaddie contacts GitHub.
 9. Trusting GitHub is enough for now, so releases are not signed. Signing would protect players if the GitHub account
    is taken over, but only with a key kept outside GitHub, and each release would need a step by hand.
 10. The update uses the `.exe` that is published by itself, and not the zip, so nothing has to be unpacked. Its name has

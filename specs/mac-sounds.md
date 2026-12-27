@@ -7,7 +7,7 @@
 
 ## Goal
 
-On a Mac, SimCaddie plays the same two short sounds as on Windows: a high one when a command is understood, and a low
+On a Mac, simcaddie plays the same two short sounds as on Windows: a high one when a command is understood, and a low
 one when it is not, or when it fails. The web page can be closed while playing, so this is how to know without
 looking at the screen.
 
@@ -15,7 +15,7 @@ looking at the screen.
 
 - New sounds, or new moments to play one, such as after only the wake word. Windows would need them too.
 - A spoken answer.
-- Choosing a volume in SimCaddie. macOS has one. The [output device](output-device.md) can be chosen since.
+- Choosing a volume in simcaddie. macOS has one. The [output device](output-device.md) can be chosen since.
 - Sounds on Linux, which is only for development.
 - Any change to what Windows plays, or when. It only starts to log a sound that could not be played.
 - Making up for speakers that are slow to wake up, such as Bluetooth or HDMI ones. They may cut off the start of a sound.
@@ -49,7 +49,7 @@ or when the player chooses something else.
 
 Sounds follow the Mac's normal volume, and not its alert volume. macOS asks for no permission.
 
-SimCaddie's own microphone hears these sounds too, as on Windows. They must not be taken for a command, or spoil the
+Simcaddie's own microphone hears these sounds too, as on Windows. They must not be taken for a command, or spoil the
 next one.
 
 ## Pureplay
@@ -116,7 +116,7 @@ The README's "Differences between Windows and Mac" table and the first lines of 
 
 On the Mac, with the release build and the web page closed:
 
-- Say a command that works and one that SimCaddie does not know. Both sounds can be told apart from where you stand.
+- Say a command that works and one that simcaddie does not know. Both sounds can be told apart from where you stand.
 - Say "hey, use driver" right after a sound, several times. It is understood as well as with sounds off.
 - Change the speaker in macOS, and check that the next sound uses it.
 - Play music while saying commands, and check that it goes on.

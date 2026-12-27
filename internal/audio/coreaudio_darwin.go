@@ -313,7 +313,7 @@ func (m *realMac) keepAwake() (letGo func()) {
 	var id uint32
 	code := int32(-1)
 	m.withString("PreventUserIdleSystemSleep", func(kind uintptr) {
-		m.withString("SimCaddie is listening for commands", func(name uintptr) {
+		m.withString("Simcaddie is listening for commands", func(name uintptr) {
 			code = m.assertionNew(kind, assertionOn, name, &id)
 		})
 	})
