@@ -119,7 +119,7 @@ func TestNewer(t *testing.T) {
 }
 
 func TestNoCheckForDevBuilds(t *testing.T) {
-	for _, version := range []string{"dev", "0.2.0-dev", ""} {
+	for _, version := range []string{"dev", "dev-b140b8b", "0.2.0-dev-b140b8b", ""} {
 		c := github(t, version, func(http.ResponseWriter, *http.Request) { t.Errorf("%q asked GitHub", version) })
 		if got, err := c.Latest(t.Context()); got != nil || err != nil {
 			t.Errorf("%q: got %+v, %v", version, got, err)

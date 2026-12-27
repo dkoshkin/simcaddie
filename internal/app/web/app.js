@@ -25,6 +25,10 @@ async function act(what, more = {}) {
 // Leaving this page would turn off the browser's microphone.
 for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
 
+// Added here, because the website has the same footer in its HTML.
+const footerVersion = make('span');
+document.querySelector('footer p').append(' ', footerVersion);
+
 // ---- Pages ---------------------------------------------------------------
 
 const page = () => {
@@ -39,6 +43,7 @@ function render() {
   for (const a of $('nav').children) {
     if (a.hash === `#/${now}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
+  set(footerVersion, `Version ${state.version}.`);
   renderAlert();
   ({ status: renderStatus, commands: renderCommands, distances: renderDistances, settings: renderSettings })[now]();
 }
@@ -292,7 +297,7 @@ function renderSettings() {
   $('pureplayFixed').hidden = !fixed;
   set($('pureplayText'), `${state.pureplay.text}.`);
   $('sounds').checked = state.sounds;
-  set($('version'), state.version === 'dev' ? 'This is a development version.' : `This is version ${state.version}.`);
+  set($('version'), state.version.includes('dev') ? `This is a development version, ${state.version}.` : `This is version ${state.version}.`);
   renderNewer($('settingsNewer'));
   renderInstall();
   $('checkUpdates').checked = state.checkUpdates;

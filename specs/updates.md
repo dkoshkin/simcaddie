@@ -42,7 +42,7 @@ Nothing new. No phrases are added, so an update can never start by voice.
 - A version is offered only when it is newer than the running one, and the release has a file for this system. Until
   GoReleaser has added the files, a new release is not offered.
 - Versions are compared as numbers, so 0.10.0 is newer than 0.9.0.
-- Development builds (`dev`, or a version ending in `-dev`) never check.
+- Development builds (`dev-` and the commit, or `0.3.0-dev-` and the commit) never check.
 - Settings has a "Check for updates" checkbox. It is on by default. Turning it off hides the notice and stops the
   requests. Turning it on checks right away.
 

@@ -12,6 +12,7 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
+	"runtime/debug"
 	"strings"
 	"testing"
 	"time"
@@ -22,8 +23,28 @@ func TestRunVersion(t *testing.T) {
 	if err := run(t.Context(), []string{"-version"}, &out); err != nil {
 		t.Fatal(err)
 	}
-	if got, want := out.String(), version+"\n"; got != want {
+	if got, want := out.String(), appVersion+"\n"; got != want {
 		t.Errorf("run(-version) printed %q, want %q", got, want)
+	}
+}
+
+func TestDevVersion(t *testing.T) {
+	commit := func(hash string) *debug.BuildInfo {
+		return &debug.BuildInfo{Settings: []debug.BuildSetting{{Key: "vcs.revision", Value: hash}}}
+	}
+	for _, x := range []struct {
+		name string
+		info *debug.BuildInfo
+		ok   bool
+		want string
+	}{
+		{"commit", commit("b140b8b0123456789"), true, "dev-b140b8b"},
+		{"no commit", &debug.BuildInfo{}, true, "dev"},
+		{"no build info", nil, false, "dev"},
+	} {
+		if got := devVersion(x.info, x.ok); got != x.want {
+			t.Errorf("%s: got %q, want %q", x.name, got, x.want)
+		}
 	}
 }
 

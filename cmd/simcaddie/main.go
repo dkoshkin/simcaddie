@@ -5,6 +5,7 @@
 package main
 
 import (
+	"cmp"
 	"context"
 	"errors"
 	"flag"
@@ -17,6 +18,7 @@ import (
 	"os/signal"
 	"path/filepath"
 	"runtime"
+	"runtime/debug"
 	"sync/atomic"
 	"time"
 
@@ -28,8 +30,26 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
-// version is set at build time by GoReleaser.
-var version = "dev"
+var (
+	// version is set at build time by GoReleaser. The linker can only set it when it has no code here.
+	version string
+	// appVersion is what the app calls itself. Builds without a version are named after their commit.
+	appVersion = cmp.Or(version, devVersion(debug.ReadBuildInfo()))
+)
+
+// devVersion is such as dev-b140b8b, or only dev when the commit is not known.
+func devVersion(info *debug.BuildInfo, ok bool) string {
+	const dev, short = "dev", 7
+	if !ok {
+		return dev
+	}
+	for _, s := range info.Settings {
+		if s.Key == "vcs.revision" && len(s.Value) >= short {
+			return dev + "-" + s.Value[:short]
+		}
+	}
+	return dev
+}
 
 func main() {
 	ctx, quit := signal.NotifyContext(context.Background(), os.Interrupt)
@@ -69,7 +89,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	if *showVersion {
-		_, err := fmt.Fprintln(out, version)
+		_, err := fmt.Fprintln(out, appVersion)
 		return err
 	}
 
@@ -82,7 +102,7 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return err
 	}
-	s.updates = update.New(version)
+	s.updates = update.New(appVersion)
 	exe, err := os.Executable()
 	switch {
 	case err != nil:
@@ -137,7 +157,7 @@ func serve(ctx context.Context, s *settings) (updated bool, err error) {
 	opts := &app.Options{
 		SettingsPath: filepath.Join(s.dir, "config.json"),
 		CacheDir:     filepath.Join(cache, config.Name),
-		Version:      version,
+		Version:      appVersion,
 		PureplayAddr: s.game,
 		Press:        keys.Press,
 		Tone:         audio.PlayTone,
