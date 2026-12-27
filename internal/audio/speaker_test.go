@@ -205,3 +205,28 @@ func TestUnpluggedSpeaker(t *testing.T) {
 		t.Errorf("logged %q", out.String())
 	}
 }
+
+// TestSystemSpeaker plays silence on the real devices. CI has none, so there it only shows that asking
+// for them and failing to open one do no harm.
+func TestSystemSpeaker(t *testing.T) {
+	s, err := systemSpeaker()
+	if err != nil {
+		t.Fatal(err)
+	}
+	silence := EncodeWAV(make([]int16, toneRate/10), toneRate) // 100 ms
+	names := Speakers()
+	if slices.Contains(names, "") {
+		t.Errorf("a device without a name: %q", names)
+	}
+	for _, name := range append([]string{""}, names...) {
+		start := time.Now()
+		if _, err := make(player, 1).playOn(s, sound{name, silence}); err != nil {
+			t.Logf("%q: %v", name, err)
+		} else if took := time.Since(start); took >= toneTimeout {
+			t.Errorf("%q never said that the sound ended", name)
+		}
+	}
+	if err := playSound(sound{wav: silence}); err != nil {
+		t.Error(err)
+	}
+}

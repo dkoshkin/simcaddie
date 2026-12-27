@@ -152,6 +152,7 @@ These change with it:
   (test: TestNoRecording)
 - AC12: Given a real Mac, when silence is played on the default device chosen by name, then macOS accepts it. (test:
   TestMacSpeaker, which is skipped without a speaker, and which CI does not run)
+  On every system, asking for the real devices and playing silence do no harm. (test: TestSystemSpeaker)
 - AC13: Given the chosen device is unplugged, then the page's state says so within seconds, and no longer once it is
   back or another one is chosen. (tests: TestSpeakerProblem,
   TestRunStartsEverything)
