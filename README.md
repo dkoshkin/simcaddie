@@ -33,14 +33,20 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 3. Choose your microphone in Settings and check that the bars move when you talk. The microphone is only on while
    Pureplay is connected. Before that, choose "Test microphone" to try it. Below it, you can choose where
    SimCaddie's sounds play.
-4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. After an
-   update, quit the old SimCaddie and open the new one once.
+4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. If you
+   move the program or download it again, open the new one once.
 
 ### Updates
 
 SimCaddie asks GitHub for the latest version when it starts, and once a day. The Status page, Settings and the menu of
-the icon say when there is a newer one. Download it as you did the first time, quit the old SimCaddie and open the new
-one. Your settings are kept.
+the icon say when there is a newer one. Your settings are kept in every update.
+
+- Windows: choose "Update and restart" in Settings. SimCaddie downloads the new version, checks it and starts it in the
+  place of the old one. It never does this by itself, and not during a round.
+- Mac: download it as you did the first time, quit the old SimCaddie and open the new one.
+
+If the new version does not start on Windows, the old one is still next to it, as `simcaddie.before-update.exe`. Delete
+`simcaddie.exe` if it is there, and rename the old one to that. If you renamed the program, the names start with yours.
 
 GitHub sees your computer's IP address, as with any website. SimCaddie sends nothing about you or your game. To stop it,
 turn off "Check for updates" in Settings.

@@ -83,6 +83,12 @@ func TestUpdateNotice(t *testing.T) {
 		t.Helper()
 		asked(1)
 		s := a.view()
+		if s.Install.Supported {
+			t.Error("offers to install it without an installer, as on a Mac")
+		}
+		if err := a.act(&action{Do: doInstall}); err == nil {
+			t.Error("accepted a request to install it")
+		}
 		if s.Version != "0.1.0" || !s.CheckUpdates || s.Newer == nil || *s.Newer != *newRelease() {
 			t.Errorf("version %q, checks %v, newer %+v", s.Version, s.CheckUpdates, s.Newer)
 		}

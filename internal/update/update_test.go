@@ -13,7 +13,10 @@ import (
 )
 
 const (
-	digest            = "sha256:66a5e562088e25aab241ca7b0ac9b613b07f54e61e0afa58da8f4fbfe6bc4856"
+	sum               = "66a5e562088e25aab241ca7b0ac9b613b07f54e61e0afa58da8f4fbfe6bc4856"
+	digest            = digestPrefix + sum
+	project           = "https://github.com/dkoshkin/simcaddie/releases"
+	file              = project + "/download/v0.2.0/simcaddie_windows_amd64.exe"
 	installed, latest = "0.1.0", "0.2.0"
 	amd64             = "amd64"
 )
@@ -31,13 +34,15 @@ func github(t *testing.T, version string, answer http.HandlerFunc) *Checker {
 func release(page, digest string) string {
 	return fmt.Sprintf(`{"tag_name": "v0.2.0", "html_url": %q, "assets": [
 		{"name": "checksums.txt", "digest": %q},
-		{"name": "simcaddie_windows_amd64.exe", "digest": %s}]}`, page, digest, digest)
+		{"name": "simcaddie_windows_amd64.exe", "size": 5, "digest": %s, "browser_download_url": %q}]}`,
+		page, digest, digest, file)
 }
 
 func TestLatest(t *testing.T) {
-	const page = pages + "v0.2.0"
+	const page = project + "/tag/v0.2.0"
 	quoted := `"` + digest + `"`
 	good := release(page, quoted)
+	fileAt := func(url string) string { return strings.ReplaceAll(good, file, url) }
 	for name, x := range map[string]struct {
 		running, answer string
 		status          int
@@ -53,6 +58,10 @@ func TestLatest(t *testing.T) {
 		"strange digest":    {installed, release(page, `"md5:1"`), http.StatusOK, false, false},
 		"page elsewhere":    {installed, release("https://evil.example/v0.2.0", quoted), http.StatusOK, false, false},
 		"script for a page": {installed, release("javascript:alert(1)", quoted), http.StatusOK, false, false},
+		"file elsewhere":    {installed, fileAt("https://evil.example/x.exe"), http.StatusOK, false, false},
+		"another project":   {installed, fileAt(strings.Replace(file, "simcaddie", "x", 1)), http.StatusOK, false, false},
+		"another version":   {installed, fileAt(strings.Replace(file, "v0.2.0", "v0.1.0", 1)), http.StatusOK, false, false},
+		"no address":        {installed, fileAt(""), http.StatusOK, false, false},
 		"strange version":   {installed, strings.ReplaceAll(good, latest, "next"), http.StatusOK, false, false},
 		"prerelease":        {installed, strings.ReplaceAll(good, latest, "0.2.0-rc.1"), http.StatusOK, false, false},
 		"another kind":      {installed, `[]`, http.StatusOK, false, true},
@@ -69,7 +78,7 @@ func TestLatest(t *testing.T) {
 			if (err != nil) != x.failed || (got != nil) != x.offered {
 				t.Fatalf("got %+v, %v", got, err)
 			}
-			if got != nil && *got != (Release{Version: latest, URL: page}) {
+			if got != nil && *got != (Release{Version: latest, URL: page, file: file, size: 5, sha256: sum}) {
 				t.Errorf("got %+v", got)
 			}
 		})

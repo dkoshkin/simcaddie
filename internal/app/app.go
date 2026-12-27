@@ -34,6 +34,8 @@ type Options struct {
 	Speakers     func() []string                 // the output devices; nil when they cannot be chosen
 	Startup      Startup                         // nil when the app cannot start with the PC
 	Updates      Updates                         // nil when it cannot look for them
+	Installer    Installer                       // nil when the player has to install them
+	Restart      func()                          // closes the app and starts the installed version
 }
 
 // App holds all state behind one lock. The microphone, Pureplay and the web page each
@@ -68,6 +70,9 @@ type App struct {
 
 	newer        *update.Release // that is available, or nil
 	checkChanged chan struct{}   // checking for updates was turned on or off
+	install      install
+	installNow   chan struct{} // the player asked for it
+	replacing    chan struct{} // has something in it while the program is replaced
 
 	speakerProblem string // why the chosen output device cannot be used, or ""
 
@@ -97,10 +102,19 @@ func New(opts *Options) (*App, error) {
 		}
 	}
 	a := &App{
-		opts: *opts, cfg: cfg, game: game{link: linkSearching}, pending: map[string]pendingReply{},
-		audioIn: make(chan audioChunk, 100), newBook: make(chan struct{}, 1),
-		micChanged: make(chan struct{}, 1), speakerChanged: make(chan struct{}, 1),
-		checkChanged: make(chan struct{}, 1), gameChanged: make(chan struct{}, 1), watchers: make(chan struct{}),
+		opts:           *opts,
+		cfg:            cfg,
+		game:           game{link: linkSearching},
+		pending:        map[string]pendingReply{},
+		audioIn:        make(chan audioChunk, 100),
+		newBook:        make(chan struct{}, 1),
+		micChanged:     make(chan struct{}, 1),
+		speakerChanged: make(chan struct{}, 1),
+		checkChanged:   make(chan struct{}, 1),
+		installNow:     make(chan struct{}, 1),
+		replacing:      make(chan struct{}, 1),
+		gameChanged:    make(chan struct{}, 1),
+		watchers:       make(chan struct{}),
 	}
 	a.useGame(addr)
 	a.rebuild()
@@ -115,6 +129,7 @@ func (a *App) Run(ctx context.Context) {
 	go a.watchSpeaker(ctx)
 	go a.refreshStartup()
 	go a.runUpdates(ctx)
+	go a.runInstall(ctx)
 	ticker := time.NewTicker(tickEvery)
 	defer ticker.Stop()
 	for {

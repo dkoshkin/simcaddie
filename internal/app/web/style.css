@@ -5,6 +5,7 @@ h2 { font-size: 24px; font-weight: 800; letter-spacing: -.02em; }
 button, select { font: 600 18px Archivo, sans-serif; min-height: 56px; padding: 0 24px; border-radius: 8px; border: 1px solid var(--edge); background: transparent; color: var(--ink); cursor: pointer; }
 select { background: var(--panel); max-width: 100%; }
 button:hover, select:hover { border-color: var(--ink); }
+button:disabled { opacity: .5; cursor: default; border-color: var(--edge); }
 button.primary { background: var(--lime); border-color: var(--lime); color: #11150a; font-weight: 800; }
 button.primary:hover { background: #dcff8a; }
 button.text { min-height: 44px; padding: 0 12px; border-color: transparent; text-decoration: underline; }

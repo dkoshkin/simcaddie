@@ -25,6 +25,9 @@ func (a *App) runSpeech(ctx context.Context) {
 		a.known = model.Knows
 		a.rebuild()
 	})
+	if a.opts.Installer != nil {
+		a.opts.Installer.DeleteBackup() // this version works
+	}
 	var rec *speech.Recognizer // for the current phrases and audio, or nil
 	stop := func() {
 		if rec != nil {

@@ -51,6 +51,7 @@ function renderAlert() {
   const link = state.pureplay.link;
   const toSettings = ['Settings', () => { location.hash = '/settings'; }];
   const [text, label, go] =
+    !online && isInstalling() ? ['SimCaddie is restarting with the new version. If it does not come back, start it again.'] :
     !online ? ['SimCaddie has stopped. Start it again, and this page will reconnect.'] :
     state.problem ? [state.problem] :
     state.speech.text ? [state.speech.text] :
@@ -77,6 +78,27 @@ function renderNewer(el) {
   el.dataset.version = newer.version;
   el.replaceChildren(`Version ${newer.version} is available. `,
     make('a', { href: newer.url, target: '_blank', rel: 'noopener', textContent: 'See it on GitHub' }));
+}
+
+/** Whether the download is done and the new version is about to start. */
+const isInstalling = () => state.install.running && state.install.percent === 100;
+
+/** The button that installs the newer version, and how that is going. */
+function renderInstall() {
+  const { supported, round, running, percent, ready, problem } = state.install;
+  const offered = supported && Boolean(state.newer);
+  $('install').hidden = !offered;
+  $('install').disabled = round || running;
+  const text =
+    !offered ? '' :
+    isInstalling() ? 'Installing…' :
+    running ? `Downloading: ${percent}%` :
+    ready && round ? 'Ready. Finish the round first.' :
+    round ? 'Finish the round first.' :
+    installError || problem || (ready ? 'Ready.' : '');
+  $('installText').hidden = !text;
+  $('installText').className = !running && !round && (installError || problem) ? 'bad' : '';
+  set($('installText'), text);
 }
 
 // ---- Status --------------------------------------------------------------
@@ -272,6 +294,7 @@ function renderSettings() {
   $('sounds').checked = state.sounds;
   set($('version'), state.version === 'dev' ? 'This is a development version.' : `This is version ${state.version}.`);
   renderNewer($('settingsNewer'));
+  renderInstall();
   $('checkUpdates').checked = state.checkUpdates;
   const names = state.speaker && !speakers.includes(state.speaker) ? [state.speaker, ...speakers] : speakers;
   fill($('speaker'), [['', 'Default output device'], ...names.map((n) => [n, n])], state.speaker);
@@ -315,6 +338,12 @@ $('pureplayForm').onsubmit = async (e) => {
 $('pureplay').oninput = () => { addressTyped = true; };
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
+
+let installError = ''; // why the last click did nothing
+$('install').onclick = async () => {
+  installError = await act('install');
+  render();
+};
 
 let speakerError = ''; // from the last test
 let speakerSaved; // so that a test uses the device that was just chosen
@@ -377,7 +406,13 @@ async function startBrowserMic() {
 // ---- Live state ----------------------------------------------------------
 
 const events = new EventSource('/api/events');
-events.onmessage = ({ data }) => { state = JSON.parse(data); online = true; render(); };
+events.onmessage = ({ data }) => {
+  const old = state?.version;
+  state = JSON.parse(data);
+  if (old && old !== state.version) return location.reload(); // this page is from the version before
+  online = true;
+  render();
+};
 events.onerror = () => { online = false; render(); };
 addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') { loadMics(); loadSpeakers(); openStartup(); } render(); });
 navigator.mediaDevices?.addEventListener('devicechange', () => { loadMics(); loadSpeakers(); });

@@ -31,13 +31,14 @@ type pendingReply struct {
 
 // game is what Pureplay last told us.
 type game struct {
-	link     string // one of the link... constants
-	control  bool   // the player allowed "Aim and club"
-	players  []pureplay.Player
-	active   int // playerId who is up, 0 when nobody is
-	shot     string
-	allowed  []string // commands Pureplay accepts right now
-	blockers []string
+	link      string // one of the link... constants
+	control   bool   // the player allowed "Aim and club"
+	isPlaying bool   // a round is being played
+	players   []pureplay.Player
+	active    int // playerId who is up, 0 when nobody is
+	shot      string
+	allowed   []string // commands Pureplay accepts right now
+	blockers  []string
 }
 
 // gameHandler applies what the Pureplay client for one address reports.
@@ -97,7 +98,7 @@ func (h *gameHandler) Disconnected(why pureplay.Disconnect) {
 func (a *App) onEvent(e pureplay.Event) {
 	switch e := e.(type) {
 	case *pureplay.Snapshot:
-		a.game.players, a.game.active = e.Players, e.Active
+		a.game.isPlaying, a.game.players, a.game.active = e.Playing, e.Players, e.Active
 		a.learnClubs()
 		a.setReadiness(e.Readiness)
 	case *pureplay.Readiness:

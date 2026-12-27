@@ -36,6 +36,7 @@ const (
 	keyClub        = "clubId"
 	keyCurrentClub = "currentClubId"
 	keyShot        = "shotId"
+	keyPlaying     = "matchActive"
 )
 
 type object = map[string]any
@@ -52,6 +53,7 @@ type Game struct {
 	mute     bool   // leave commands unanswered
 	paired   bool
 	shot     int
+	hasEnded bool // the round is over
 	ready    bool
 	active   int
 	club     map[int]string
@@ -277,7 +279,7 @@ func (g *Game) readiness() object {
 func (g *Game) snapshot() {
 	if g.shot == 0 {
 		g.event("state.snapshot", object{
-			"turn": nil, "players": []any{},
+			"session": object{keyPlaying: false}, "turn": nil, "players": []any{},
 			"readiness": object{keyShot: nil, keyPlayer: nil, "blockers": []string{"not_in_play"}},
 		})
 		return
@@ -289,7 +291,7 @@ func (g *Game) snapshot() {
 		}
 	}
 	g.event("state.snapshot", object{
-		"turn":    object{"activeShooterId": g.active},
+		"session": object{keyPlaying: !g.hasEnded}, "turn": object{"activeShooterId": g.active},
 		"players": []any{player(1, "Dimitri", g.bag), player(2, "Guest", nil)}, "readiness": g.readiness(),
 	})
 }
@@ -300,7 +302,8 @@ func (g *Game) snapshot() {
 func (g *Game) NewShot(player int, suggested string) {
 	g.mu.Lock()
 	defer g.mu.Unlock()
-	first := g.shot == 0
+	first := g.shot == 0 || g.hasEnded
+	g.hasEnded = false
 	g.shot++
 	g.active, g.ready = player, false
 	if first {
@@ -322,6 +325,14 @@ func (g *Game) Hit() {
 	g.ready = false
 	g.event("shot.launched", object{keyPlayer: g.active})
 	g.event("shot.ready_changed", g.readiness())
+}
+
+// End is the round being over, with its results showing.
+func (g *Game) End() {
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	g.hasEnded, g.ready = true, false
+	g.event("match.ended", object{})
 }
 
 // Choose is the player picking a club by hand.

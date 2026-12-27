@@ -98,7 +98,13 @@ that crashes when it starts: the player then has to go back by hand.
 | The folder cannot be written | "SimCaddie cannot write to its folder." |
 | The new program does not start with `-version` | Deleted. "Windows did not let the new version start." |
 | The new program cannot take the old one's name | The old one gets its name back |
-| The new program cannot be started after closing | The old one gets its name back and is started |
+| The new program cannot be started after closing | The old one gets its name back and is started. No reason is shown |
+| Checking for updates is turned off during the download | Nothing is replaced |
+
+The temporary name of `simcaddie.exe` is `simcaddie.downloading.exe`, and its backup is `simcaddie.before-update.exe`.
+
+A file that is in use, such as by an antivirus, is tried again for two seconds. Quit waits until the program is replaced,
+so that it never ends between the two renames, and SimCaddie then does not start again.
 
 Temporary files left over from a crash or a power cut are deleted at the next start, and the backup as in step 7. Only
 the exact temporary and backup names are deleted, and only next to the program.
@@ -184,7 +190,7 @@ Step 2:
 - AC10: Given an available update and no round, when the button is clicked, then the program at the original path is the
   new one, and SimCaddie asks to be restarted. (tests: TestInstall, TestUpdateAction)
 - AC11: Given a round is being played, then the button is disabled, and a request for the update is refused. After the
-  round, or a disconnect, it works. (test: TestNoUpdateDuringRound)
+  round, or a disconnect, it works. (tests: TestNoUpdateDuringRound, TestRoundFromPureplay)
 - AC12: Given a round starts during the download, then nothing is replaced until another click after the round.
   (test: TestRoundStartsDuringDownload)
 - AC13: Given a download that stops, stalls, is too large, or has the wrong size or SHA-256, then the program is
@@ -200,15 +206,16 @@ Step 2:
   `-background`, after the address is free. If it cannot start, the old one is put back and started.
   (test: TestRestart)
 - AC19: Given a temporary file from before, when SimCaddie starts, then it is deleted. A backup is deleted only once the
-  page is up and speech is ready. No other file is deleted. (test: TestCleanUp)
+  page is up and speech is ready. No other file is deleted. (tests: TestCleanUp, TestSpeechStarts, TestBackupIsKept)
 - AC20: Given a Mac, then the page is told that it cannot install, and shows only the link. (test: TestUpdateNotice)
 - AC21: Given the built program and a local server with a newer release, when the update is installed on Windows, then
   the new version answers at the same address with the same settings. (e2e: "updates itself", Windows only)
 - AC22: Given a program that runs from the temporary folder, then an update is refused with the reason, and nothing is
   downloaded. (test: TestUpdateFromTempFolder)
 
-AC21 needs a way to point the built program at the local server. It is a variable that only the test build sets, with
-`-ldflags`. It is never a flag or a setting, because that would let anyone who can change it install any program.
+AC21 needs a way to point the built program at the local server. Two variables in `internal/update` hold the addresses,
+and only the test build sets them, with `-ldflags`. They are never a flag or a setting, because that would let anyone who
+can change it install any program.
 
 ## Garage check
 

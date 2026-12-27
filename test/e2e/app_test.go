@@ -41,6 +41,13 @@ type state struct {
 	History []struct{ Said, Label, Result string }
 
 	Pureplay struct{ OK bool }
+
+	Version string
+	Newer   *struct{ Version string }
+	Install struct {
+		Supported bool
+		Problem   string
+	}
 }
 
 // LastResult is that of the newest command.
@@ -53,6 +60,7 @@ func (s *state) LastResult() string {
 
 // simcaddie is the running program, with its own folders and its own fake game.
 type simcaddie struct {
+	program  string
 	game     *pureplaytest.Game
 	gameAddr string
 	home     string
@@ -63,13 +71,20 @@ type simcaddie struct {
 // startApp starts the program for one test, and waits until it is ready for commands.
 func startApp(ctx context.Context) *simcaddie {
 	GinkgoHelper()
+	a := startProgram(ctx, program, GinkgoT().TempDir())
+	DeferCleanup(a.quit)
+	return a
+}
+
+// startProgram does that for a program at another path, with its folders in home. The test has to stop it.
+func startProgram(ctx context.Context, path, home string) *simcaddie {
+	GinkgoHelper()
 	game := pureplaytest.New()
 	server := httptest.NewServer(game)
 	DeferCleanup(server.Close)
 	DeferCleanup(game.Disconnect)
-	a := &simcaddie{game: game, gameAddr: server.Listener.Addr().String(), home: GinkgoT().TempDir()}
+	a := &simcaddie{program: path, game: game, gameAddr: server.Listener.Addr().String(), home: home}
 	a.start(ctx)
-	DeferCleanup(a.quit)
 	return a
 }
 
@@ -78,11 +93,12 @@ func (a *simcaddie) start(ctx context.Context) {
 	addr := freeAddr(ctx)
 	a.url = "http://" + addr
 	//nolint:gosec // The program this suite built.
-	cmd := exec.Command(program,
+	cmd := exec.Command(a.program,
 		"-background", "-addr", addr, "-pureplay", a.gameAddr, "-data", filepath.Join(a.home, "data"))
 	// Its own home, so the settings of whoever runs this are left alone.
 	cmd.Env = append(os.Environ(), "HOME="+a.home, "XDG_CONFIG_HOME="+a.home, "XDG_CACHE_HOME="+a.home,
-		"AppData="+a.home, "LocalAppData="+a.home)
+		"AppData="+a.home, "LocalAppData="+a.home, "TMP="+a.temp(), "TEMP="+a.temp(), "TMPDIR="+a.temp())
+	Expect(os.MkdirAll(a.temp(), 0o700)).To(Succeed())
 	separate(cmd)
 	var err error
 	a.session, err = gexec.Start(cmd, GinkgoWriter, GinkgoWriter)
@@ -92,6 +108,9 @@ func (a *simcaddie) start(ctx context.Context) {
 		HaveField("Pureplay.OK", BeTrue()),
 	))
 }
+
+// temp is where the program thinks the system has its temporary files. It does not update from there.
+func (a *simcaddie) temp() string { return filepath.Join(a.home, "tmp") }
 
 // quit stops the program and checks that it ends well.
 func (a *simcaddie) quit() {
@@ -122,6 +141,11 @@ func (a *simcaddie) do(ctx context.Context, action map[string]any) {
 	body, err := json.Marshal(action)
 	Expect(err).NotTo(HaveOccurred())
 	a.post(ctx, "/api/do", body)
+}
+
+func (a *simcaddie) setWake(ctx context.Context, word string) {
+	GinkgoHelper()
+	a.do(ctx, map[string]any{"do": "wake", "name": word})
 }
 
 // run clicks a command on the page.
@@ -256,7 +280,7 @@ var _ = Describe("SimCaddie", func() {
 	It("keeps its settings and Pureplay's approval after a restart", func(ctx SpecContext) {
 		a := startApp(ctx)
 		Expect(a.state(ctx)).To(And(HaveField("Wake", "hey"), HaveField("Sounds", BeTrue())))
-		a.do(ctx, map[string]any{"do": "wake", "name": "jupiter"})
+		a.setWake(ctx, "jupiter")
 		a.do(ctx, map[string]any{"do": "sounds", "on": false})
 
 		a.quit()

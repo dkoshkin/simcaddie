@@ -23,7 +23,8 @@ type Event interface{ event() }
 
 // Snapshot is the whole state of the game.
 type Snapshot struct {
-	Active    int // playerId who is up, 0 when nobody is
+	Playing   bool // a round is being played
+	Active    int  // playerId who is up, 0 when nobody is
 	Players   []Player
 	Readiness *Readiness // nil when Pureplay did not say
 }
@@ -159,6 +160,9 @@ func decodeEvent(name string, data json.RawMessage) (e Event, refresh bool, err 
 
 func decodeSnapshot(data json.RawMessage) (Event, bool, error) {
 	var s struct {
+		Session struct {
+			Playing bool `json:"matchActive"`
+		} `json:"session"`
 		Turn *struct {
 			Active *int `json:"activeShooterId"`
 		} `json:"turn"`
@@ -168,7 +172,7 @@ func decodeSnapshot(data json.RawMessage) (Event, bool, error) {
 	if err := json.Unmarshal(data, &s); err != nil {
 		return nil, false, fmt.Errorf("%s: %w", snapshotEvent, err)
 	}
-	out := &Snapshot{Players: s.Players, Readiness: s.Readiness}
+	out := &Snapshot{Playing: s.Session.Playing, Players: s.Players, Readiness: s.Readiness}
 	if s.Turn != nil && s.Turn.Active != nil {
 		out.Active = *s.Turn.Active
 	}

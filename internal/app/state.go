@@ -76,6 +76,7 @@ type State struct {
 	Version      string          `json:"version"`
 	Newer        *update.Release `json:"newer"` // null when there is none
 	CheckUpdates bool            `json:"checkUpdates"`
+	Install      installView     `json:"install"`
 }
 
 // state must be called with a.mu held.
@@ -87,7 +88,7 @@ func (a *App) state() *State {
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
 		Sounds: a.cfg.Sounds, Speaker: a.cfg.Speaker, SpeakerProblem: a.speakerProblem,
 		Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
-		Version: a.opts.Version, Newer: a.newer, CheckUpdates: a.cfg.CheckUpdates,
+		Version: a.opts.Version, Newer: a.newer, CheckUpdates: a.cfg.CheckUpdates, Install: a.installView(),
 	}
 	if a.handler.addr != pureplay.DefaultAddr {
 		s.PureplayCfg.Addr = pureplay.ShortAddress(a.handler.addr)
