@@ -7,14 +7,14 @@
 
 ## Goal
 
-Choose on the Settings page which computer Pureplay runs on, so SimCaddie can run on another one, such as a Mac.
+Choose on the Settings page which computer Pureplay runs on, so simcaddie can run on another one, such as a Mac.
 Today only the `-pureplay` flag can do this.
 
 ## Non-goals
 
 - Finding Pureplay on the network by itself. Its API has no discovery.
 - Pressing keys on another computer.
-- Opening SimCaddie's own page from another device. It stays on 127.0.0.1.
+- Opening simcaddie's own page from another device. It stays on 127.0.0.1.
 - IPv6. Pureplay only listens on IPv4.
 - An encrypted connection. Pureplay only offers `ws://`.
 
@@ -32,7 +32,7 @@ Nothing new. No phrases are added.
 - It takes an IPv4 address or a computer name, and optionally a port. Without one it is 9770. Spaces around it are
   dropped. Anything else, such as a URL, an IPv6 address or a bad port, is refused with the reason next to the field,
   and nothing changes.
-- Saving a different address applies right away, without a restart, even while SimCaddie is waiting to retry or
+- Saving a different address applies right away, without a restart, even while simcaddie is waiting to retry or
   Pureplay had refused it. Saving the same address does nothing.
 - The old connection is closed first. Commands waiting for it fail as they do when Pureplay disconnects, and the old round
   is forgotten. Nothing that still arrives from the old connection is used, including its token.
@@ -49,7 +49,7 @@ Nothing new. No phrases are added.
 | Key commands, Pureplay on this computer | The same as today |
 | Key commands, Pureplay on another computer | No key is pressed. The command fails with the low tone and says why |
 
-The reason for a key command is "Keys only work when SimCaddie runs on the same computer as Pureplay". The same is
+The reason for a key command is "Keys only work when simcaddie runs on the same computer as Pureplay". The same is
 said when a name cannot be looked up.
 
 Looking up a name or the computer's own addresses can be slow, so it happens outside the lock.
@@ -57,7 +57,7 @@ Looking up a name or the computer's own addresses can be slow, so it happens out
 ### The flag
 
 `-pureplay` still works and wins over the setting for that run, without changing what is saved. The field is then
-disabled and says that the address was set when SimCaddie was started.
+disabled and says that the address was set when simcaddie was started.
 
 ## Pureplay
 
@@ -76,10 +76,10 @@ No new commands or events. From `protocol.md`:
 | `tokens` | Tokens by address, for every address but the default | Missing |
 
 - `token` stays the token for `127.0.0.1:9770`. An existing `config.json` therefore connects as before, without asking
-  for approval again, and an older SimCaddie can still read the file.
+  for approval again, and an older simcaddie can still read the file.
 - Both new fields are left out of the file while unused.
 - When Pureplay rejects a token, only the one for that address is deleted.
-- Someone who already uses `-pureplay` with another address has to approve SimCaddie once more after upgrading.
+- Someone who already uses `-pureplay` with another address has to approve simcaddie once more after upgrading.
 
 ## Acceptance criteria
 
@@ -90,10 +90,10 @@ No new commands or events. From `protocol.md`:
   TestSavePureplayAddress)
 - AC3: Given a URL, an IPv6 address, a bad port or a name with spaces, when it is saved, then the page gets the reason
   and the address and connection stay as they were. (tests: TestPureplayAddress, TestBadPureplayAddress)
-- AC4: Given a connection to one game, when another game's address is saved, then SimCaddie disconnects from the first
+- AC4: Given a connection to one game, when another game's address is saved, then simcaddie disconnects from the first
   and connects to the second without a restart, and a club command reaches only the second.
   (test: TestChangePureplayAddress)
-- AC5: Given SimCaddie is waiting to retry or was refused, when a new address is saved, then it connects right away.
+- AC5: Given simcaddie is waiting to retry or was refused, when a new address is saved, then it connects right away.
   (test: TestChangeAddressWhileWaiting)
 - AC6: Given a command that Pureplay has not answered and a club waiting for the next shot, when the address changes,
   then both fail with a visible result. (test: TestChangeAddressAnswersEverything)
@@ -115,7 +115,7 @@ No new commands or events. From `protocol.md`:
 
 ## Garage check
 
-- Run SimCaddie on a Mac with Pureplay on the sim PC set to "Your network". Save the PC's address, approve SimCaddie,
+- Run simcaddie on a Mac with Pureplay on the sim PC set to "Your network". Save the PC's address, approve simcaddie,
   then try a club and an aim change.
 - Do the same with the PC's name instead of its IP address.
 - See whether macOS asks to allow access to the local network, and Windows Firewall asks about Pureplay. If so, add it to

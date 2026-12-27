@@ -71,7 +71,7 @@ var _ = Describe("An update", func() {
 		github.url = server.URL
 
 		home := GinkgoT().TempDir()
-		exe := filepath.Join(home, "My SimCaddie.exe")
+		exe := filepath.Join(home, "My simcaddie.exe")
 		old := github.build(oldVersion)
 		github.program = github.build(newVersion)
 		Expect(os.WriteFile(exe, old, 0o700)).To(Succeed()) //nolint:gosec // It is a program.

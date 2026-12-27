@@ -103,7 +103,7 @@ func (c *Config) Save(path string) error {
 
 const (
 	// Name is what the app calls its folders and its entry in Windows' startup list.
-	Name = "SimCaddie"
+	Name = "simcaddie"
 	// OldName is what the app was called first.
 	OldName = "SimVoice"
 )

@@ -43,7 +43,7 @@ func text(t *testing.T, resp *http.Response) string {
 func TestPage(t *testing.T) {
 	a, _ := newTestApp(t)
 	for path, part := range map[string]string{
-		"/": "<title>SimCaddie</title>", "/app.js": "EventSource", "/style.css": "Archivo", "/api/mics": "[]",
+		"/": "<title>simcaddie</title>", "/app.js": "EventSource", "/style.css": "Archivo", "/api/mics": "[]",
 	} {
 		resp := ask(t, a, http.MethodGet, path, "")
 		if resp.StatusCode != http.StatusOK || !strings.Contains(text(t, resp), part) {
@@ -60,10 +60,8 @@ func TestNoRecording(t *testing.T) {
 	if resp := ask(t, a, http.MethodGet, "/api/recording.wav", ""); resp.StatusCode != http.StatusNotFound {
 		t.Error(resp.Status)
 	}
-	page := text(t, ask(t, a, http.MethodGet, "/", ""))
-	if !strings.Contains(page, "<p>Audio is never saved, and never leaves this PC.</p>") ||
-		strings.Contains(page, "recording") {
-		t.Error("the page does not say that audio is never saved")
+	if page := text(t, ask(t, a, http.MethodGet, "/", "")); strings.Contains(page, "recording") {
+		t.Error("the page mentions a recording")
 	}
 }
 

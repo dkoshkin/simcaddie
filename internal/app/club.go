@@ -58,7 +58,7 @@ func (a *App) apply() {
 	}
 	club, ok := w.cmd.Resolve(p.Bag)
 	if !ok {
-		w.entry.finish(false, "There is no %s in %s's bag.", w.cmd.Label, p.Name)
+		w.entry.finish(false, "There is no %s in %s’s bag.", w.cmd.Label, p.Name)
 		a.want = nil
 		a.sound(false)
 		return

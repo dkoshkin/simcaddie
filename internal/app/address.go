@@ -57,7 +57,7 @@ func (a *App) waitForNewGame(ctx context.Context, client *pureplay.Client) {
 // setPureplay takes the address as the name.
 func (a *App) setPureplay(x *action) error {
 	if a.opts.PureplayAddr != "" {
-		return errors.New("the address was set when SimCaddie was started")
+		return errors.New("the address was set when simcaddie started")
 	}
 	addr, err := pureplay.Address(x.Name)
 	if err != nil {

@@ -7,6 +7,7 @@ import (
 	"errors"
 	"fmt"
 	"log"
+	"strings"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/keys"
@@ -51,7 +52,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 	switch cmd.Do {
 	case phrases.Sleep:
 		a.paused = true
-		e.finish(true, "Say “%s, wake up” to go on.", a.cfg.Wake)
+		e.finish(true, "Say “%s, wake up” to resume.", a.cfg.Wake)
 	case phrases.Wake:
 		a.paused = false
 		e.finish(true, "Ready.")
@@ -62,11 +63,11 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 		a.nudgeAim(cmd, e)
 	case phrases.ResetAim:
 		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string {
-			return "Aim is back to where Pureplay set it."
+			return "Back to Pureplay’s aim."
 		})
 	case phrases.SuggestClub:
 		a.dropWant("Replaced by your next command.")
-		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay's suggestion." })
+		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay’s suggestion." })
 	default:
 		a.wantClub(cmd, e, now)
 		if e.State == stateFailed {
@@ -78,21 +79,21 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 
 // press sends a key without holding the lock, because it can take a while.
 func (a *App) press(key string, e *Entry) {
-	e.Result = "Pressing " + keys.Name(key)
+	e.Result = "Pressing " + keys.Name(key) + "."
 	addr := a.handler.addr
 	go func() {
-		err := errors.New("keys only work when SimCaddie runs on the same computer as Pureplay")
+		err := errors.New("keys only work when simcaddie runs on the same computer as Pureplay")
 		if onThisComputer(addr) {
 			err = a.opts.Press(key)
 		}
 		a.update(func() {
 			if err != nil {
 				log.Printf("key %s: %v", key, err)
-				e.finish(false, "%s", phrases.Sentence(err.Error()))
+				e.finish(false, "%s.", strings.TrimSuffix(phrases.Sentence(err.Error()), "."))
 				a.sound(false)
 				return
 			}
-			e.finish(true, "Pressed %s", keys.Name(key))
+			e.finish(true, "Pressed %s.", keys.Name(key))
 			a.sound(true)
 		})
 	}()

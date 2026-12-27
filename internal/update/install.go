@@ -31,11 +31,11 @@ const (
 
 // What the player is told, so these do not name the package. The log has the details.
 var (
-	errUnzip      = errors.New("unzip SimCaddie to a folder first")
+	errUnzip      = errors.New("unzip simcaddie to a folder first")
 	errUnfinished = errors.New("the download did not finish")
 	errDamaged    = errors.New("the download was damaged")
 
-	errFolder = errors.New("SimCaddie cannot write to its folder")
+	errFolder = errors.New("cannot write to the simcaddie folder")
 	//nolint:staticcheck // It is a name.
 	errStart = errors.New("Windows did not let the new version start")
 )

@@ -211,15 +211,15 @@ func (a *App) linkLost() {
 	a.dropWant("Pureplay disconnected.")
 }
 
-// linkProblem says why nothing can be sent to Pureplay, or "".
+// linkProblem says why nothing can be sent to Pureplay, or "". The page shows names between asterisks in bold.
 func (a *App) linkProblem() string {
 	switch {
 	case a.game.link != linkConnected:
-		return "I understood you, but Pureplay is not connected."
+		return "Pureplay is not connected."
 	case !a.game.control:
-		return "Pureplay only lets this app read. Remove it in Settings > Accessories, then choose “Aim and club”."
+		return "Pureplay only lets simcaddie read. Remove it in *Settings > Accessories*, then choose *Aim and club*."
 	case slices.Contains(a.game.blockers, "controls_disabled"):
-		return "Turn on “Let Apps Change Aim and Club” in Pureplay's Accessories settings."
+		return "In Pureplay, open *Settings > Accessories* and turn on *Let Apps Change Aim and Club*."
 	}
 	return ""
 }
@@ -233,7 +233,7 @@ func (a *App) linkStatus() status {
 			s.Text = "Connected, read only"
 		}
 	case linkApprove:
-		s.Text = "Approve this app in Pureplay"
+		s.Text = "Needs approval"
 	case linkRefused:
 		s.Text = "Not approved"
 	default:

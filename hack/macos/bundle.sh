@@ -2,11 +2,11 @@
 # Copyright 2026 Dimitri Koshkin. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-# Completes and signs the SimCaddie.app around a program that GoReleaser just built, because only
+# Completes and signs the simcaddie.app around a program that GoReleaser just built, because only
 # the paid GoReleaser makes app bundles. Then it copies all but the program to the third argument,
 # where the archive finds it.
 #
-# Usage: bundle.sh <SimCaddie.app/Contents/MacOS/simcaddie> <version> <folder for the archive>
+# Usage: bundle.sh <simcaddie.app/Contents/MacOS/simcaddie> <version> <folder for the archive>
 set -euo pipefail
 
 readonly PROGRAM="$1" VERSION="${2#v}" EXTRA="$3"
@@ -16,7 +16,7 @@ contents="$(dirname "$(dirname "${PROGRAM}")")"
 readonly contents
 
 mkdir -p "${contents}/Resources"
-cp "${here}/SimCaddie.icns" "${contents}/Resources/"
+cp "${here}/simcaddie.icns" "${contents}/Resources/"
 # Apple allows only numbers in the build version.
 sed -e "s/@VERSION@/${VERSION}/" -e "s/@BUILD@/${VERSION%%-*}/" "${here}/Info.plist" >"${contents}/Info.plist"
 

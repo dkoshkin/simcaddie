@@ -9,7 +9,7 @@ import (
 
 // TestRegistry uses a key of its own, which does not start anything.
 func TestRegistry(t *testing.T) {
-	const key RegistryKey = `Software\SimCaddieTest`
+	const key RegistryKey = `Software\simcaddieTest`
 	t.Cleanup(func() { _ = reg("delete", `HKCU\`+string(key), "/f") })
 	testStartup(t, key)
 	const name, command = "Jos\u00e9", "\"C:\\Users\\Jos\u00e9\\simcaddie.exe\" -background"

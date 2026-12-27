@@ -1,7 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package app is SimCaddie itself: what was heard, what to do about it, and what to show.
+// Package app is simcaddie itself: what was heard, what to do about it, and what to show.
 package app
 
 import (

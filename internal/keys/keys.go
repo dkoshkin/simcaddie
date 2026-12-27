@@ -50,8 +50,7 @@ func parse(key string) ([]scanKey, error) {
 	for i, name := range names {
 		k, ok := scanKeys[name]
 		if !ok {
-			//nolint:staticcheck // “I” is always a capital.
-			return nil, fmt.Errorf("I do not know the key “%s”; use one like Y, F3 or Ctrl+M", name)
+			return nil, fmt.Errorf("unknown key “%s”; use one like Y, F3 or Ctrl+M", name)
 		}
 		modifier := name == "ctrl" || name == "shift" || name == "alt"
 		if modifier == (i == len(names)-1) {

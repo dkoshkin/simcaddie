@@ -88,8 +88,9 @@ func (cmd Command) Resolve(bag []Club) (Club, bool) {
 				return c, true
 			}
 		case SelectClub:
-			// "Gap wedge" means the one called that, before a "52" of the same type.
-			if c.Type == cmd.Arg && loftOf(c) == 0 {
+			// "Gap wedge" means the one called that, before a "52" of the same type. And "driver"
+			// means the full one, before a mini driver, which only its name tells apart.
+			if c.Type == cmd.Arg && loftOf(c) == 0 && !mini.MatchString(c.Name) {
 				return c, true
 			}
 			if c.Type == cmd.Arg && second == nil {

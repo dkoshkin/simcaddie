@@ -15,7 +15,7 @@ func TestPickGame(t *testing.T) {
 	for want, titles := range map[uintptr][]string{
 		2: {"Pureplay Launcher", "Pureplay  "},
 		1: {"Pureplay - St Andrews", "notes"},
-		0: {"Pureplay Golf Help - Google Chrome", "Pureplay Launcher", "SimCaddie"},
+		0: {"Pureplay Golf Help - Google Chrome", "Pureplay Launcher", "simcaddie"},
 	} {
 		list := make([]window, 0, len(titles))
 		for i, s := range titles {
@@ -41,7 +41,7 @@ func TestParse(t *testing.T) {
 		t.Errorf("ctrl+m: got %v, %v", got, err)
 	}
 	for key, part := range map[string]string{
-		"banana": "do not know", "": "do not know", "ctrl": "one key", "m+y": "one key",
+		"banana": "unknown key", "": "unknown key", "ctrl": "one key", "m+y": "one key",
 	} {
 		if err := Check(key); err == nil || !strings.Contains(err.Error(), part) {
 			t.Errorf("%q: got %v, want an error with %q", key, err, part)

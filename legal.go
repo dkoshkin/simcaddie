@@ -7,12 +7,12 @@ package simcaddie
 
 import "embed"
 
-// License is SimCaddie's own license.
+// License is simcaddie's own license.
 //
 //go:embed LICENSE
 var License []byte
 
-// Notices has the licenses of the software and font that SimCaddie includes, in the folder licenses.
+// Notices has the licenses of the software and font that simcaddie includes, in the folder licenses.
 //
 //go:embed licenses/*.txt
 var Notices embed.FS

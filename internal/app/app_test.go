@@ -135,7 +135,7 @@ func TestNotACommand(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.say("jupiter seven [unk] driver")
 	if e := a.last(); e.State != stateFailed || e.Said != "seven … driver" ||
-		e.Result != "That is not a command I know." {
+		e.Result != "That is not a command." {
 		t.Errorf("%+v", e)
 	}
 }
@@ -145,7 +145,7 @@ func TestKeyPressFails(t *testing.T) {
 	a.opts.Press = func(string) error { return errors.New("click on Pureplay once") }
 	a.say(sayMulligan)
 	until(t, "told about it", func() bool { return a.last().State == stateFailed })
-	if got := a.last().Result; got != "Click on Pureplay once" {
+	if got := a.last().Result; got != "Click on Pureplay once." {
 		t.Error(got)
 	}
 }
@@ -167,10 +167,10 @@ func TestSettings(t *testing.T) {
 		return action{Do: "key.save", Index: -1, Phrases: said, Key: key}
 	}
 	bad(newKey("ctrl", "tee up"), "one key")
-	bad(newKey("banana", "tee up"), "do not know")
+	bad(newKey("banana", "tee up"), "unknown key")
 	bad(newKey("p", "heat map"), "already presses Y")
 	bad(newKey("p", "seven iron"), "built-in")
-	bad(newKey("p", " "), "type what you want")
+	bad(newKey("p", " "), "enter what to say")
 
 	slopes := newKey("Ctrl + P", "Show the Slopes", "")
 	for _, x := range []*action{{Do: doWake, Name: " Rocket!"}, &slopes, {Do: doSounds}, {Do: "mic", Name: "USB"}} {
@@ -278,7 +278,7 @@ func TestMicStatus(t *testing.T) {
 		}
 		time.Sleep(silentAfter + time.Second)
 		hear(0)
-		is("On, but completely silent")
+		is("On, but silent")
 		time.Sleep(micTimeout + time.Second)
 		a.tick(time.Now())
 		is("Off")

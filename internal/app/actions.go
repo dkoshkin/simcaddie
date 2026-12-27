@@ -137,7 +137,7 @@ func (a *App) saveKey(x *action) error {
 		k.Phrases = append(k.Phrases, p)
 	}
 	if len(k.Phrases) == 0 {
-		return errors.New("type what you want to say")
+		return errors.New("enter what to say")
 	}
 	if err := a.checkFree(k.Phrases, x.Index); err != nil {
 		return err

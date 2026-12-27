@@ -180,7 +180,7 @@ func (s *session) run(ctx context.Context) error {
 	s.client.conn = conn
 	s.client.mu.Unlock()
 
-	pair := map[string]any{"client": "SimCaddie", "version": s.client.version, "token": nil}
+	pair := map[string]any{"client": "simcaddie", "version": s.client.version, "token": nil}
 	if s.client.token != "" {
 		pair["token"] = s.client.token
 	}

@@ -9,6 +9,13 @@ let nativeMics = [];
 let speakers = [];
 
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
+/** Like set, with the names between asterisks in bold: things to look for in Pureplay. */
+const setBold = (el, text) => {
+  if (el.dataset.text === text) return;
+  el.dataset.text = text;
+  el.replaceChildren(...bold(text));
+};
+const bold = (text) => text.split(/\*([^*]+)\*/).map((part, i) => i % 2 ? make('b', { textContent: part }) : part);
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const make = (tag, props = {}, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };
 
@@ -18,16 +25,12 @@ async function act(what, more = {}) {
     const res = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, ...more }) });
     return res.ok ? '' : (await res.text()).trim();
   } catch {
-    return 'SimCaddie is not running.';
+    return 'Simcaddie is not running.';
   }
 }
 
 // Leaving this page would turn off the browser's microphone.
 for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
-
-// Added here, because the website has the same footer in its HTML.
-const footerVersion = make('span');
-document.querySelector('footer p').append(' ', footerVersion);
 
 // ---- Pages ---------------------------------------------------------------
 
@@ -43,7 +46,6 @@ function render() {
   for (const a of $('nav').children) {
     if (a.hash === `#/${now}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
-  set(footerVersion, `Version ${state.version}.`);
   renderAlert();
   ({ status: renderStatus, commands: renderCommands, distances: renderDistances, settings: renderSettings })[now]();
 }
@@ -56,12 +58,12 @@ function renderAlert() {
   const link = state.pureplay.link;
   const toSettings = ['Settings', () => { location.hash = '/settings'; }];
   const [text, label, go] =
-    !online && isInstalling() ? ['SimCaddie is restarting with the new version. If it does not come back, start it again.'] :
-    !online ? ['SimCaddie has stopped. Start it again, and this page will reconnect.'] :
+    !online && isInstalling() ? ['Simcaddie is restarting with the new version. If it does not come back, start it again.'] :
+    !online ? ['Simcaddie has stopped. Start it again to reconnect.'] :
     state.problem ? [state.problem] :
     state.speech.text ? [state.speech.text] :
-    link === 'approve' ? ['Pureplay is asking about this app. Choose “Aim and club”, then Allow.'] :
-    link === 'refused' ? ['Pureplay did not approve this app.', 'Ask again', () => act('connect')] :
+    link === 'approve' ? ['Pureplay is asking about simcaddie. Choose *Aim and club*, then *Allow*.'] :
+    link === 'refused' ? ['Pureplay did not approve simcaddie.', 'Ask again', () => act('connect')] :
     micError ? [micError, ...toSettings] :
     micOff ? [state.mic.text === 'Off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
       ...(usesBrowserMic() && !mic.isLive() ? ['Start listening', startBrowserMic] : toSettings)] :
@@ -69,7 +71,7 @@ function renderAlert() {
     [];
   $('alert').hidden = !text;
   if (!text) return;
-  set($('alert').firstElementChild, text);
+  setBold($('alert').firstElementChild, text);
   $('alertDo').hidden = !label;
   set($('alertDo'), label ?? '');
   $('alertDo').onclick = go;
@@ -112,16 +114,16 @@ function renderStatus() {
   const wake = cap(state.wake);
   const last = state.history[0];
   const [kind, lead, big, line] =
-    state.paused ? ['paused', 'Not listening', 'Paused', state.micWaiting || state.micTest ? 'Select Resume to go on.' : `Say “${wake}, wake up”, or select Resume.`] :
+    state.paused ? ['paused', 'Not listening', 'Paused', state.micWaiting || state.micTest ? 'Choose Resume to continue.' : `Say “${wake}, wake up”, or choose Resume.`] :
     !state.speech.ok && !state.speech.text ? ['none', 'One moment', 'Starting', 'Loading speech recognition.'] :
     state.followUp ? ['none', 'Go on', `${wake}…`, 'Say a command, such as “driver”.'] :
-    last ? [last.state, last.said === 'clicked on the page' ? 'You chose' : `I heard “${last.said}”`, last.label || 'Sorry?', last.result] :
-    state.micWaiting || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'You can say commands once Pureplay is connected.'] :
-    ['none', 'Say', `${wake}, use driver`, 'Or “mulligan”, “heat map”, “aim left”. The Commands page has them all.'];
+    last ? [last.state, last.said === 'clicked on the page' ? 'You chose' : `Heard “${last.said}”`, last.label || 'Sorry?', last.result] :
+    state.micWaiting || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'Commands work once Pureplay connects.'] :
+    ['none', 'Say', `${wake}, use driver`, 'Or “mulligan”, “heat map” or “aim left”. See Commands for the full list.'];
   $('status').dataset.kind = kind;
   set($('lead'), lead);
   set($('big'), big);
-  set($('line'), line);
+  setBold($('line'), line);
   // As big as fits: the longest word sets the width, and long names wrap.
   const longest = Math.max(...big.split(' ').map((w) => w.length));
   $('big').style.setProperty('--size', `${Math.min(23, 165 / longest, big.length > 9 ? 14 : 23)}cqw`);
@@ -136,7 +138,7 @@ function renderStatus() {
   const key = JSON.stringify(earlier);
   if ($('history').dataset.key !== key) {
     $('history').dataset.key = key;
-    $('history').replaceChildren(...earlier.map((e) => make('li', { className: e.state }, make('b', { textContent: e.label || `“${e.said}”` }), make('span', { textContent: e.result }))));
+    $('history').replaceChildren(...earlier.map((e) => make('li', { className: e.state }, make('b', { textContent: e.label || `“${e.said}”` }), make('span', {}, ...bold(e.result)))));
   }
 }
 $('pause').onclick = () => act('pause', { on: !state.paused });
@@ -163,7 +165,7 @@ function renderCommands() {
     ...['use driver', 'using driver', 'switch to driver', 'give me the driver'].map((say) => [say, 'Driver', 'driver']),
     ['suggested club', 'Pureplay’s pick'],
   ]);
-  set($('bagTitle'), bag.length ? 'Your clubs, and what to say for each:' : 'Your own clubs appear here once a Pureplay round starts.');
+  set($('bagTitle'), bag.length ? 'Your clubs:' : 'Your clubs appear here once a Pureplay round starts.');
   says('bag', bag.map((c) => [c.say, c.name]));
   says('aimSay', [
     ['aim a little left', '2 yards left'], ['aim a little right', '2 yards right'],
@@ -206,27 +208,46 @@ $('keyForm').onsubmit = async (e) => {
 };
 $('keyDelete').onclick = () => { act('key.delete', { index: editing }); $('keyForm').hidden = true; };
 $('keyDefaults').onclick = () => {
-  if (confirm('Replace your shortcut commands with the original list?')) { act('key.defaults'); $('keyForm').hidden = true; }
+  if (confirm('Replace your shortcuts with the defaults?')) { act('key.defaults'); $('keyForm').hidden = true; }
 };
 
 // ---- Distances -----------------------------------------------------------
 
+/** The kinds of clubs in each column, from the top. */
+const clubColumns = [['Driver', 'Mini'], ['Wood', 'Hybrid'], ['Iron'], ['Wedge'], ['Other']];
+/** Pureplay has no type for a mini driver, so only its name tells. */
+const kindOf = ({ type, name }) => /^(Driver|Wood)/.test(type) && /\bmini/i.test(name) ? 'Mini' : type.match(/Driver$|^Wood|^Hybrid|^Iron|Wedge$/)?.[0] ?? 'Other';
+const clubNumber = (club) => Number(club.type.match(/\d+$/)?.[0] ?? 0);
+/** “7I” for “7 Iron”, and “PW” for “Pitching Wedge”. */
+const shortName = (club) => club.name
+  .replace(/(\d)\s+(wood|hybrid|iron)$/i, (_, n, kind) => n + kind[0].toUpperCase())
+  .replace(/^(pitching|gap|sand|lob)\s+wedge$/i, (_, kind) => `${kind[0].toUpperCase()}W`);
+
+function carryField(club) {
+  const input = make('input', { type: 'number', min: 1, max: 400, inputMode: 'numeric', autocomplete: 'off', ariaLabel: `${club.name}, yards` });
+  input.dataset.id = club.id;
+  input.onchange = async () => {
+    const problem = input.validity.badInput ? 'Enter a number of yards.' : await act('carry', { name: club.id, yards: Math.round(Number(input.value)) });
+    showError('carryError', problem && `${club.name}: ${problem}`);
+  };
+  return make('label', {}, make('span', { textContent: shortName(club) }), input);
+}
+
 function renderDistances() {
   const clubs = state.carry;
   $('carryNone').hidden = clubs.length > 0;
-  const key = JSON.stringify(clubs.map((c) => [c.id, c.name, c.owner]));
+  const key = JSON.stringify(clubs.map((c) => [c.id, c.type, c.name, c.owner]));
   if ($('carries').dataset.key !== key) {
     $('carries').dataset.key = key;
-    const shared = new Set(clubs.map((c) => c.owner)).size > 1;
-    $('carries').replaceChildren(...clubs.flatMap((c, i) => {
-      const input = make('input', { type: 'number', min: 1, max: 400, inputMode: 'numeric', autocomplete: 'off' });
-      input.dataset.id = c.id;
-      input.onchange = async () => {
-        const problem = input.validity.badInput ? 'Type a number of yards.' : await act('carry', { name: c.id, yards: Math.round(Number(input.value)) });
-        showError('carryError', problem && `${c.name}: ${problem}`);
-      };
-      const row = make('label', {}, make('span', { textContent: c.name }), input, make('small', { textContent: 'yards' }));
-      return shared && c.owner !== clubs[i - 1]?.owner ? [make('h2', { textContent: c.owner }), row] : [row];
+    const owners = [...new Set(clubs.map((c) => c.owner))];
+    const shared = owners.length > 1;
+    $('carries').replaceChildren(...owners.flatMap((owner) => {
+      const columns = clubColumns.flatMap((kinds) => {
+        const some = kinds.flatMap((kind) => clubs.filter((c) => c.owner === owner && kindOf(c) === kind).sort((a, b) => clubNumber(a) - clubNumber(b)));
+        return some.length ? [make('div', {}, ...some.map(carryField))] : [];
+      });
+      const bag = make('div', { className: 'bag' }, ...columns);
+      return shared ? [make('h2', { textContent: owner }), bag] : [bag];
     }));
   }
   for (const input of $('carries').querySelectorAll('input')) {
@@ -274,7 +295,7 @@ function renderSettings() {
   const { name, browser } = state.micChoice;
   if (state.nativeMic) {
     const names = name && !nativeMics.includes(name) ? [name, ...nativeMics] : nativeMics;
-    fill($('mic'), [['', 'Default microphone'], ...names.map((n) => [`w:${n}`, n]), ['browser', 'Use this web page’s microphone']],
+    fill($('mic'), [['', 'Default microphone'], ...names.map((n) => [`w:${n}`, n]), ['browser', 'This web page’s microphone']],
       browser ? 'browser' : name ? `w:${name}` : '');
   } else {
     const id = remembered.get();
@@ -285,26 +306,27 @@ function renderSettings() {
   $('testMic').hidden = usesBrowserMic() || state.pureplay.link === 'connected';
   set($('testMic'), state.micTest ? 'Stop test' : 'Test microphone');
   set($('micHelp'),
-    usesBrowserMic() ? 'Keep this page open while you play. In the background, the microphone stops with the page.' :
-    state.micTest ? 'The bars should move when you speak. Commands are ignored during the test, which ends by itself after 30 seconds.' :
-    state.micWaiting ? 'The microphone is off until Pureplay connects. Test it to see whether the bars move when you speak.' :
-    'Runs in the background while Pureplay is connected. The bars should move when you speak.');
+    usesBrowserMic() ? 'Keep this page open while you play, or the microphone stops.' :
+    state.micTest ? 'The bars should move when you talk. Commands are ignored during the test.' :
+    state.micWaiting ? 'The microphone is off until Pureplay connects.' :
+    'The bars should move when you talk.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
   if (!wakeTyped) $('wake').value = cap(state.wake);
   const { addr, fixed } = state.pureplayChoice;
   if (!addressTyped) $('pureplay').value = addr;
-  $('pureplay').disabled = $('pureplaySave').disabled = fixed;
-  $('pureplayFixed').hidden = !fixed;
-  set($('pureplayText'), `${state.pureplay.text}.`);
+  $('pureplay').readOnly = $('pureplaySave').disabled = fixed; // read-only, because a disabled one cannot be clicked
+  $('pureplayFixed').hidden = !fixed || document.activeElement !== $('pureplay');
+  set($('pureplayText'), state.pureplay.text);
+  $('pureplayText').className = state.pureplay.ok ? 'on' : ['approve', 'refused', 'connected'].includes(state.pureplay.link) ? 'bad' : '';
   $('sounds').checked = state.sounds;
-  set($('version'), state.version.includes('dev') ? `This is a development version, ${state.version}.` : `This is version ${state.version}.`);
+  set($('version'), state.version.includes('dev') ? `Development version ${state.version}.` : `Version ${state.version}.`);
   renderNewer($('settingsNewer'));
   renderInstall();
   $('checkUpdates').checked = state.checkUpdates;
   const names = state.speaker && !speakers.includes(state.speaker) ? [state.speaker, ...speakers] : speakers;
   fill($('speaker'), [['', 'Default output device'], ...names.map((n) => [n, n])], state.speaker);
   if (state.speakerProblem) speakerError = ''; // or it would show again once the device is back
-  showError('speakerError', state.speakerProblem ? `${state.speakerProblem}. No sounds play until it is back, or you choose another one.` : speakerError);
+  showError('speakerError', state.speakerProblem ? `${state.speakerProblem}. Reconnect it or choose another one.` : speakerError);
 }
 $('mic').onchange = async () => {
   const v = $('mic').value;
@@ -341,6 +363,7 @@ $('pureplayForm').onsubmit = async (e) => {
   render();
 };
 $('pureplay').oninput = () => { addressTyped = true; };
+$('pureplay').onfocus = $('pureplay').onblur = render; // shows why it cannot be changed
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
 
@@ -364,7 +387,7 @@ $('testSpeaker').onclick = async () => {
     speakerError = res.ok ? '' : (await res.text()).trim();
     await loadSpeakers();
   } catch {
-    speakerError = 'SimCaddie is not running.';
+    speakerError = 'Simcaddie is not running.';
   }
   render();
 };
@@ -379,7 +402,7 @@ const openStartup = async () => showError('startupError', await loadStartup());
 $('startup').onchange = async () => {
   const box = $('startup');
   box.disabled = true;
-  let problem = 'SimCaddie is not running.';
+  let problem = 'Simcaddie is not running.';
   try {
     const res = await fetch('/api/startup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: box.checked }) });
     problem = res.ok ? '' : (await res.text()).trim();

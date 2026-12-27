@@ -68,4 +68,5 @@ var (
 var (
 	notWord = regexp.MustCompile(`[^a-z0-9']+`)
 	number  = regexp.MustCompile(`\d+`)
+	mini    = regexp.MustCompile(`(?i)\bmini`)
 )

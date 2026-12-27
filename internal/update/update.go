@@ -26,7 +26,7 @@ var (
 )
 
 const (
-	userAgent = "SimCaddie" // GitHub refuses requests without one
+	userAgent = "simcaddie" // GitHub refuses requests without one
 
 	timeout   = 30 * time.Second
 	maxAnswer = 4 << 20

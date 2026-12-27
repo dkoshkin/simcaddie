@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>SimCaddie</title>
+<title>simcaddie</title>
 <link rel="icon" href="data:,">
 <link rel="stylesheet" href="shared.css">
 <link rel="stylesheet" href="style.css">
@@ -41,18 +41,18 @@
 <main id="commands" hidden>
   <div>
     <h1>Say <em id="wakeTitle"></em></h1>
-    <p>Then any of these. Select one to run it now.</p>
+    <p>Then any of these. Choose one to run it now.</p>
   </div>
   <section>
     <h2>Clubs</h2>
-    <p>Say the club by itself, or put “use”, “using”, “switch to” or “give me the” in front:</p>
+    <p>Say just the club, or start with “use”, “using”, “switch to” or “give me the”.</p>
     <div id="clubSay" class="says"></div>
     <p id="bagTitle"></p>
     <div id="bag" class="says"></div>
   </section>
   <section>
     <h2>Aim</h2>
-    <p>Amounts are to the side, measured where your target is. Say “yards” or “feet”; a number by itself is yards. “Aim ten feet left” works too. Each command moves from where you are aiming now, so you can repeat them. “Move” works the same as “aim”.</p>
+    <p>Each command moves your aim from where it is now, measured at the target. A number by itself is yards. “Move” works the same as “aim”.</p>
     <div id="aimSay" class="says"></div>
   </section>
   <section>
@@ -61,10 +61,10 @@
   </section>
   <section>
     <h2>Pureplay shortcuts</h2>
-    <p>These press a key in Pureplay. Change the words or the key, or add your own.</p>
+    <p>Each one presses a key in Pureplay. Edit them, or add your own.</p>
     <div id="keys"></div>
     <form id="keyForm" hidden>
-      <label>What you say, with commas between choices <input id="keyPhrases" autocomplete="off" placeholder="heat map, show the slopes"></label>
+      <label>What to say, separated by commas <input id="keyPhrases" autocomplete="off" placeholder="heat map, show the slopes"></label>
       <label>Key <input id="keyKey" autocomplete="off" placeholder="Y, F3 or Ctrl+M"></label>
       <p id="keyError" class="bad" role="alert" hidden></p>
       <div class="buttons">
@@ -74,16 +74,16 @@
       </div>
     </form>
     <div class="buttons">
-      <button id="keyAdd">Add a command</button>
-      <button id="keyDefaults" class="text">Restore the original list</button>
+      <button id="keyAdd">Add a shortcut</button>
+      <button id="keyDefaults" class="text">Restore defaults</button>
     </div>
   </section>
 </main>
 
 <main id="distances" hidden>
   <div>
-    <h1>Distances.</h1>
-    <p>Optional. How far each club carries, in yards. With it, “aim left ten” is right when you cannot reach the green, such as on a par 5. Leave any club empty.</p>
+    <h1>Distances</h1>
+    <p>Optional. Enter each club’s carry in yards, so aim amounts are also right when you cannot reach the green.</p>
   </div>
   <div id="carries"></div>
   <p id="carryError" class="bad" role="alert" hidden></p>
@@ -91,7 +91,7 @@
 </main>
 
 <main id="settings" hidden>
-  <h1>Settings.</h1>
+  <h1>Settings</h1>
   <section>
     <h2><label for="mic">Microphone</label></h2>
     <div class="buttons">
@@ -101,19 +101,17 @@
     </div>
     <div id="meter" role="img" aria-label="Microphone level"></div>
     <p id="micHelp"></p>
-    <p>Audio is never saved, and never leaves this PC.</p>
   </section>
   <section>
     <h2>Sounds</h2>
     <div id="speakerChoice" hidden>
-      <label for="speaker">Output device</label>
       <div class="buttons">
-        <select id="speaker"></select>
+        <select id="speaker" aria-label="Output device"></select>
         <button id="testSpeaker">Test sound</button>
       </div>
       <p id="speakerError" class="bad" role="alert" hidden></p>
     </div>
-    <label class="check"><input type="checkbox" id="sounds"> <span>Play a short sound when a command is understood, and a lower one when it is not</span></label>
+    <label class="check"><input type="checkbox" id="sounds"> <span>Play a confirmation sound after commands</span></label>
   </section>
   <section>
     <h2><label for="wake">Wake word</label></h2>
@@ -122,7 +120,7 @@
       <button>Save</button>
     </form>
     <p id="wakeError" class="bad" role="alert" hidden></p>
-    <p>Two or more syllables works best. Avoid words you say while playing.</p>
+    <p>Two or more syllables work best. Avoid words you say while playing.</p>
   </section>
   <section>
     <h2><label for="pureplay">Pureplay address</label></h2>
@@ -130,16 +128,17 @@
       <input id="pureplay" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="This computer">
       <button id="pureplaySave">Save</button>
     </form>
+    <p id="pureplayFixed" role="status" hidden>The address was set when simcaddie started, so it cannot be changed here.</p>
     <p id="pureplayError" class="bad" role="alert" hidden></p>
     <p id="pureplayText"></p>
-    <p id="pureplayFixed" hidden>The address was set when SimCaddie was started, so it cannot be changed here.</p>
-    <p>Leave it empty when Pureplay runs on this computer. Otherwise type that computer’s IP address or name. In Pureplay, open Settings &gt; Accessories and set “Allow apps from” to “Your network”. The connection is not encrypted, so only use a network you trust.</p>
+    <p>Leave it empty if Pureplay runs on this computer. Otherwise, enter the other computer’s IP address or name.</p>
+    <p>In Pureplay, open <b>Settings &gt; Accessories</b> and set <b>Allow apps from</b> to <b>Your network</b>.</p>
   </section>
   <section id="startupSection" hidden>
     <h2>Startup</h2>
     <label class="check"><input type="checkbox" id="startup"> <span>Start with Windows</span></label>
     <p id="startupError" class="bad" role="alert" hidden></p>
-    <p>SimCaddie then waits next to the clock, with the microphone off, until Pureplay connects.</p>
+    <p>Simcaddie waits next to the clock until Pureplay connects.</p>
   </section>
   <section>
     <h2>Updates</h2>
@@ -148,7 +147,6 @@
     <button id="install" hidden>Update and restart</button>
     <p id="installText" role="status" hidden></p>
     <label class="check"><input type="checkbox" id="checkUpdates"> <span>Check for updates</span></label>
-    <p>SimCaddie then asks GitHub for the latest version when it starts, and once a day. It sends nothing about you or your game.</p>
   </section>
 </main>
 <footer>

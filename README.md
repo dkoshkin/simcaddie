@@ -3,7 +3,7 @@
  SPDX-License-Identifier: Apache-2.0
  -->
 
-# SimCaddie
+# simcaddie
 
 [![build](https://github.com/dkoshkin/simcaddie/actions/workflows/build.yaml/badge.svg)](https://github.com/dkoshkin/simcaddie/actions/workflows/build.yaml)
 [![codecov](https://codecov.io/github/dkoshkin/simcaddie/graph/badge.svg)](https://codecov.io/github/dkoshkin/simcaddie)
@@ -11,7 +11,7 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-Speech is recognized on your PC. Audio is never saved, and never leaves it. SimCaddie only contacts GitHub, to
+Speech is recognized on your PC. Audio is never saved, and never leaves it. Simcaddie only contacts GitHub, to
 [look for a newer version](#updates).
 
 See <https://simcaddie.dimitrikoshkin.com> for a short demo.
@@ -22,33 +22,33 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
    is inside that one file. Its page opens at <http://127.0.0.1:8772>.
    - Windows: download the `.exe` and double-click it. Windows may warn that the publisher is unknown,
      because the program is not signed. The `.zip` has the same program with its licenses.
-   - Mac: choose the `arm64` zip for Apple silicon and `amd64` for Intel. Unzip it, move `SimCaddie.app` to
+   - Mac: choose the `arm64` zip for Apple silicon and `amd64` for Intel. Unzip it, move `simcaddie.app` to
      Applications and open it. macOS blocks it the first time, because it is not from a paid Apple developer.
      Close that message, then choose "Open Anyway" in System Settings > Privacy & Security. You may have to do
-     this again after an update. SimCaddie is then in the menu bar, and not in the Dock. Allow the microphone
+     this again after an update. Simcaddie is then in the menu bar, and not in the Dock. Allow the microphone
      when macOS asks, which is when it is first used.
 2. In Pureplay, open Settings > Accessories. Set "Allow apps from" to This PC and turn on
-   "Let Apps Change Aim and Club". If SimCaddie runs on another computer, see
-   [below](#pureplay-on-another-computer) first. When it asks about SimCaddie, choose "Aim and club".
+   "Let Apps Change Aim and Club". If simcaddie runs on another computer, see
+   [below](#pureplay-on-another-computer) first. When it asks about simcaddie, choose "Aim and club".
 3. Choose your microphone in Settings and check that the bars move when you talk. The microphone is only on while
    Pureplay is connected. Before that, choose "Test microphone" to try it. Below it, you can choose where
-   SimCaddie's sounds play.
-4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. If you
+   simcaddie's sounds play.
+4. On Windows, turn on "Start with Windows" in Settings if you want simcaddie to be ready whenever you play. If you
    move the program or download it again, open the new one once.
 
 ### Updates
 
-SimCaddie asks GitHub for the latest version when it starts, and once a day. The Status page, Settings and the menu of
+Simcaddie asks GitHub for the latest version when it starts, and once a day. The Status page, Settings and the menu of
 the icon say when there is a newer one. Your settings are kept in every update.
 
-- Windows: choose "Update and restart" in Settings. SimCaddie downloads the new version, checks it and starts it in the
+- Windows: choose "Update and restart" in Settings. Simcaddie downloads the new version, checks it and starts it in the
   place of the old one. It never does this by itself, and not during a round.
-- Mac: download it as you did the first time, quit the old SimCaddie and open the new one.
+- Mac: download it as you did the first time, quit the old simcaddie and open the new one.
 
 If the new version does not start on Windows, the old one is still next to it, as `simcaddie.before-update.exe`. Delete
 `simcaddie.exe` if it is there, and rename the old one to that. If you renamed the program, the names start with yours.
 
-GitHub sees your computer's IP address, as with any website. SimCaddie sends nothing about you or your game. To stop it,
+GitHub sees your computer's IP address, as with any website. Simcaddie sends nothing about you or your game. To stop it,
 turn off "Check for updates" in Settings.
 
 ## What to say
@@ -72,17 +72,17 @@ Aim amounts are measured where your target is. The Distances page is optional: w
 they are also right when you cannot reach the hole.
 
 Mulligans and views press a key, so Pureplay comes to the front first. If Pureplay runs as
-administrator, Windows blocks those keys unless SimCaddie does too.
+administrator, Windows blocks those keys unless simcaddie does too.
 
 ### Pureplay on another computer
 
-SimCaddie can run on another computer on your network, such as a Mac:
+Simcaddie can run on another computer on your network, such as a Mac:
 
 1. In Pureplay, open Settings > Accessories and set "Allow apps from" to Your network. It shows the address to use.
-2. In SimCaddie's Settings, type that address, or the computer's name, under "Pureplay address".
+2. In simcaddie's Settings, type that address, or the computer's name, under "Pureplay address".
 
 The connection is not encrypted, so only use a network you trust. Mulligans, views and your own keys do not work this
-way, because SimCaddie can only press keys on the computer it runs on.
+way, because simcaddie can only press keys on the computer it runs on.
 
 ### Differences between Windows and Mac
 
@@ -94,8 +94,8 @@ way, because SimCaddie can only press keys on the computer it runs on.
 | Sounds | On the output device you choose | On the output device you choose |
 | Pause and Quit | Click the icon next to the clock | Click the icon in the menu bar |
 | Start at login | In Settings | Not yet |
-| Settings and a log of the commands it heard | `%AppData%\SimCaddie` | `~/Library/Application Support/SimCaddie` |
-| Speech engine, unpacked on first start | `%LocalAppData%\SimCaddie` | `~/Library/Caches/SimCaddie` |
+| Settings and a log of the commands it heard | `%AppData%\simcaddie` | `~/Library/Application Support/simcaddie` |
+| Speech engine, unpacked on first start | `%LocalAppData%\simcaddie` | `~/Library/Caches/simcaddie` |
 
 ## Development
 
@@ -157,7 +157,7 @@ The voice in the demo is made with Gemini. To change what is said, edit `hack/de
 make build-snapshot
 ```
 
-This builds the Windows program and a `SimCaddie.app` for each kind of Mac into `./dist`. No C compiler is needed.
+This builds the Windows program and a `simcaddie.app` for each kind of Mac into `./dist`. No C compiler is needed.
 
 ### Lint
 
