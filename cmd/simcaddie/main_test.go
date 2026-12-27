@@ -51,7 +51,7 @@ func TestRun(t *testing.T) {
 	defer quit()
 	ended := make(chan error, 1)
 	go func() {
-		ended <- run(ctx, []string{"-background", "-addr", addr, "-pureplay", game, "-data", data}, io.Discard)
+		ended <- run(ctx, []string{background, "-addr", addr, "-pureplay", game, "-data", data}, io.Discard)
 	}()
 
 	waitForSpeech(t, "http://"+addr+"/api/events")

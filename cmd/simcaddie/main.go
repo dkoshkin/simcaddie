@@ -16,6 +16,8 @@ import (
 	"os"
 	"os/signal"
 	"path/filepath"
+	"runtime"
+	"sync/atomic"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/app"
@@ -44,6 +46,9 @@ type settings struct {
 	game       string
 	dir        string
 	background bool
+
+	updates   app.Updates
+	installer installer // nil when the player has to install updates
 }
 
 func run(ctx context.Context, args []string, out io.Writer) error {
@@ -77,16 +82,42 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err := os.MkdirAll(s.dir, 0o700); err != nil {
 		return err
 	}
-	return serve(ctx, &s)
+	s.updates = update.New(version)
+	exe, err := os.Executable()
+	switch {
+	case err != nil:
+		log.Printf("updates: %v", err)
+	case runtime.GOOS == "windows": // a Mac would need the whole .app replaced
+		s.installer = update.NewInstaller(exe)
+	}
+	return runAgain(ctx, &s, exe, args)
 }
 
-// serve runs the app until ctx is done.
-func serve(ctx context.Context, s *settings) error {
+// runAgain runs the app, and starts the program again when it installed an update.
+func runAgain(ctx context.Context, s *settings, exe string, args []string) error {
+	dir, err := os.Getwd() // starting the speech engine changes it, and the options can be relative to it
+	if err != nil {
+		log.Printf("current folder: %v", err)
+	}
+	updated, err := serve(ctx, s)
+	if !updated {
+		return err
+	}
+	return errors.Join(err, startAgain(
+		s,
+		exe,
+		dir,
+		args,
+	))
+}
+
+// serve runs the app until ctx is done, or until it has installed an update.
+func serve(ctx context.Context, s *settings) (updated bool, err error) {
 	url := "http://" + s.addr + "/"
 	listener, err := new(net.ListenConfig).Listen(ctx, "tcp", s.addr)
 	if err != nil {
 		log.Printf("%v; it is probably already running, so opening its page", err)
-		return desktop.OpenBrowser(url)
+		return false, desktop.OpenBrowser(url)
 	}
 	// The Windows build has no console, so the log also goes to a file, new each run.
 	if f, err := os.Create(filepath.Join(s.dir, "log.txt")); err == nil {
@@ -100,7 +131,10 @@ func serve(ctx context.Context, s *settings) error {
 	if err != nil {
 		cache = s.dir
 	}
-	a, err := app.New(&app.Options{
+	ctx, quit := context.WithCancel(ctx)
+	defer quit()
+	var restarting atomic.Bool
+	opts := &app.Options{
 		SettingsPath: filepath.Join(s.dir, "config.json"),
 		CacheDir:     filepath.Join(cache, config.Name),
 		Version:      version,
@@ -110,10 +144,19 @@ func serve(ctx context.Context, s *settings) error {
 		Speakers:     speakers(),
 		Mic:          microphone(),
 		Startup:      startup(),
-		Updates:      update.New(version),
-	})
+		Updates:      s.updates,
+		Restart: func() {
+			restarting.Store(ctx.Err() == nil) // not when the player has just quit
+			quit()
+		},
+	}
+	if s.installer != nil {
+		s.installer.DeleteTemp() // from a download that was cut off
+		opts.Installer = s.installer
+	}
+	a, err := app.New(opts)
 	if err != nil {
-		return errors.Join(err, listener.Close())
+		return false, errors.Join(err, listener.Close())
 	}
 
 	server := &http.Server{Handler: a.Handler(), ReadHeaderTimeout: 5 * time.Second}
@@ -128,9 +171,9 @@ func serve(ctx context.Context, s *settings) error {
 			log.Printf("open page: %v", err)
 		}
 	}
-	ctx, quit := context.WithCancel(ctx)
-	defer quit()
 	go a.Run(ctx)
 	desktop.RunTray(ctx, desktop.Tray{App: a, URL: url, Quit: quit})
-	return server.Close()
+	quit()
+	a.FinishInstall()
+	return restarting.Load(), server.Close()
 }

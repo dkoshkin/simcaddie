@@ -1,7 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package update finds newer versions of the app on GitHub.
+// Package update finds newer versions of the app on GitHub, and installs them.
 package update
 
 import (
@@ -18,23 +18,35 @@ import (
 	"time"
 )
 
-const (
+// Where releases come from. The e2e tests build a program with another address, using -ldflags. This
+// must never be a flag or a setting, because whoever can change it can install any program.
+var (
 	latestURL = "https://api.github.com/repos/dkoshkin/simcaddie/releases/latest"
-	pages     = "https://github.com/dkoshkin/simcaddie/releases/tag/"
+	releases  = "https://github.com/dkoshkin/simcaddie/releases"
+)
+
+const (
+	userAgent = "SimCaddie" // GitHub refuses requests without one
 
 	timeout   = 30 * time.Second
 	maxAnswer = 4 << 20
+
+	digestPrefix = "sha256:"
 )
 
 var (
 	versionForm = regexp.MustCompile(`^v?(\d{1,9})\.(\d{1,9})\.(\d{1,9})$`)
-	digestForm  = regexp.MustCompile(`^sha256:[0-9a-f]{64}$`)
+	digestForm  = regexp.MustCompile(`^` + digestPrefix + `[0-9a-f]{64}$`)
 )
 
 // Release is a version that can be downloaded.
 type Release struct {
 	Version string `json:"version"` // such as 0.2.0
 	URL     string `json:"url"`     // its page on GitHub
+
+	file   string // the address of the file for this computer
+	size   int64
+	sha256 string // in hex
 }
 
 // Checker asks GitHub for releases.
@@ -64,7 +76,7 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 		return nil, err
 	}
 	req.Header.Set("Accept", "application/vnd.github+json")
-	req.Header.Set("User-Agent", "SimCaddie") // GitHub refuses requests without one
+	req.Header.Set("User-Agent", userAgent)
 	resp, err := c.client.Do(req)
 	if err != nil {
 		return nil, err
@@ -78,20 +90,29 @@ func (c *Checker) Latest(ctx context.Context) (*Release, error) {
 		URL    string `json:"html_url"`
 		Assets []struct {
 			Name   string `json:"name"`
+			URL    string `json:"browser_download_url"`
+			Size   int64  `json:"size"`
 			Digest string `json:"digest"`
 		} `json:"assets"`
 	}
 	if err := json.NewDecoder(io.LimitReader(resp.Body, maxAnswer)).Decode(&latest); err != nil {
 		return nil, fmt.Errorf("read GitHub's answer: %w", err)
 	}
-	if !newer(latest.Tag, c.version) || latest.URL != pages+latest.Tag {
+	if !newer(latest.Tag, c.version) || latest.URL != releases+"/tag/"+latest.Tag {
 		return nil, nil
 	}
 	version := strings.TrimPrefix(latest.Tag, "v")
 	file := fileName(version, c.os, c.arch)
 	for _, a := range latest.Assets {
-		if a.Name == file && digestForm.MatchString(a.Digest) {
-			return &Release{Version: version, URL: latest.URL}, nil
+		isOurs := a.Name == file && a.URL == releases+"/download/"+latest.Tag+"/"+file
+		if isOurs && digestForm.MatchString(a.Digest) {
+			return &Release{
+				Version: version,
+				URL:     latest.URL,
+				file:    a.URL,
+				size:    a.Size,
+				sha256:  strings.TrimPrefix(a.Digest, digestPrefix),
+			}, nil
 		}
 	}
 	return nil, nil // GoReleaser is still adding the files

@@ -313,6 +313,8 @@ func TestSpeechStarts(t *testing.T) {
 	t.Chdir(home) // starting the engine changes folder, and this puts it back
 	a, _ := newTestApp(t)
 	a.known = nil
+	installer := &fakeInstaller{}
+	a.opts.Installer = installer
 	a.opts.CacheDir = filepath.Join(os.TempDir(), "simcaddie-test")
 	if err := a.act(
 		&action{Do: doWake, Name: "rocket"},
@@ -325,6 +327,11 @@ func TestSpeechStarts(t *testing.T) {
 	go func() { a.runSpeech(ctx); close(done) }()
 	defer func() { stop(); <-done }()
 	until(t, "ready", func() bool { return a.view().Speech.OK })
+	until(t, "deleted the version before the update", func() bool {
+		installer.mu.Lock()
+		defer installer.mu.Unlock()
+		return len(installer.did) == 1 && installer.did[0] == deleteBackup
+	})
 	for range 20 {
 		if err := a.hear("browser 1", 16000, make([]float32, 800), time.Now()); err != nil {
 			t.Fatal(err)
