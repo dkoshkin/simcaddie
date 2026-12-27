@@ -1,5 +1,18 @@
 # Changelog
 
+## 0.2.1 (2026-12-27)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Fixes 🔧
+* fix: show version by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/39
+* fix: use one page width in the app by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/41
+* fix: minor copy and UX changes by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/42
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.2.0...v0.2.1
+
 ## 0.2.0 (2026-12-27)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
