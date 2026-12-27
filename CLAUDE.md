@@ -15,7 +15,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 
 | Area | File | Look for |
 | --- | --- | --- |
-| State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick`, and `expire...` for each thing that times out |
+| State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick` (runs each `expire...`) |
 | Audio and what was heard | `internal/app/listen.go` | `hear`, `heard`, `answer` |
 | Running commands | `internal/app/commands.go` | `run`, `press`, `Entry`, `fail` |
 | Changes from the web page | `internal/app/actions.go` | `actions`, `act` |
