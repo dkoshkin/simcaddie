@@ -21,6 +21,7 @@ type TrayApp interface {
 	TrayStatus() (tip string, icon Icon)
 	Paused() bool
 	SetPaused(on bool)
+	NewVersion() string // that is available, or ""
 }
 
 // Tray is the icon next to the clock, or in a Mac's menu bar.

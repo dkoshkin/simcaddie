@@ -11,6 +11,7 @@ import (
 const (
 	appURL     = "http://app/"
 	statusPage = appURL + "#/status"
+	updateLine = "Version 0.2.0 is available"
 )
 
 // fakeApp is always in one state.
@@ -18,14 +19,18 @@ type fakeApp struct {
 	tip    string
 	icon   Icon
 	paused bool
+	newer  string
 }
 
 func (a *fakeApp) TrayStatus() (tip string, icon Icon) { return a.tip, a.icon }
 func (a *fakeApp) Paused() bool                        { return a.paused }
 func (a *fakeApp) SetPaused(on bool)                   { a.paused = on }
+func (a *fakeApp) NewVersion() string                  { return a.newer }
 
 func TestMenu(t *testing.T) {
-	for _, app := range []*fakeApp{{tip: "Waiting for Pureplay"}, {tip: "Paused", paused: true}} {
+	for _, app := range []*fakeApp{
+		{tip: "Waiting for Pureplay"}, {tip: "Paused", paused: true}, {tip: "Ready", newer: "0.2.0"},
+	} {
 		tray := Tray{App: app, Quit: func() {}}
 		lines := tray.menuLines()
 		got := make([]string, 0, len(lines))
@@ -39,6 +44,9 @@ func TestMenu(t *testing.T) {
 			}
 		}
 		want := []string{app.tip, "", "Open status", "Pause", "", "Quit"}
+		if app.newer != "" {
+			want = slices.Insert(want, 4, "", updateLine)
+		}
 		if !slices.Equal(got, want) {
 			t.Errorf("got %q, want %q", got, want)
 		}
@@ -46,7 +54,7 @@ func TestMenu(t *testing.T) {
 }
 
 func TestMenuChoices(t *testing.T) {
-	app := &fakeApp{tip: "Ready"}
+	app := &fakeApp{tip: "Ready", newer: "0.2.0"}
 	var did []string
 	tray := Tray{
 		App: app, URL: appURL,
@@ -63,8 +71,9 @@ func TestMenuChoices(t *testing.T) {
 		lines[i].choose()
 	}
 	choose("Open status")
+	choose(updateLine)
 	choose("Quit")
-	if want := []string{statusPage, "quit"}; !slices.Equal(did, want) {
+	if want := []string{statusPage, appURL + "#/settings", "quit"}; !slices.Equal(did, want) {
 		t.Errorf("got %q, want %q", did, want)
 	}
 	for _, want := range []bool{true, false} {

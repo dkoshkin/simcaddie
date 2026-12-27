@@ -11,7 +11,8 @@
 Run Pureplay by voice: clubs, aim, mulligans and views.
 This is an unofficial app, not affiliated with Pureplay.
 
-Speech is recognized on your PC. Audio never leaves it.
+Speech is recognized on your PC. Audio never leaves it. SimCaddie only contacts GitHub, to [look for a newer
+version](#updates).
 
 See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 
@@ -33,6 +34,15 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
    Pureplay is connected. Before that, choose "Test microphone" to try it.
 4. On Windows, turn on "Start with Windows" in Settings if you want SimCaddie to be ready whenever you play. After an
    update, quit the old SimCaddie and open the new one once.
+
+### Updates
+
+SimCaddie asks GitHub for the latest version when it starts, and once a day. The Status page, Settings and the menu of
+the icon say when there is a newer one. Download it as you did the first time, quit the old SimCaddie and open the new
+one. Your settings are kept.
+
+GitHub sees your computer's IP address, as with any website. SimCaddie sends nothing about you or your game. To stop it,
+turn off "Check for updates" in Settings.
 
 ## What to say
 
@@ -157,8 +167,8 @@ make pre-commit
 ## Releases
 
 [release-please-action][release-please-action] keeps a release PR open with the changes since the last release.
-Merging it creates the tag, and [GoReleaser][GoReleaser] attaches a zip for Windows and
-one for each kind of Mac to the GitHub release.
+Merging it creates the tag, and [GoReleaser][GoReleaser] attaches the `.exe` and a zip
+for Windows, and a zip for each kind of Mac, to the GitHub release.
 
 Pull requests are squash merged and their titles must follow [Conventional Commits][conventional-commits].
 

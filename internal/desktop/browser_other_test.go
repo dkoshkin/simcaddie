@@ -29,7 +29,7 @@ func TestOpenBrowser(t *testing.T) {
 		}
 	}
 	tray := Tray{URL: appURL}
-	tray.openStatus()
+	tray.open("status")
 	for end := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
 		got, err := os.ReadFile(opened) //nolint:gosec // Made by the script above.
 		if err == nil {
@@ -53,7 +53,7 @@ func TestNoBrowser(t *testing.T) {
 	log.SetOutput(&out)
 	defer log.SetOutput(os.Stderr)
 	tray := Tray{URL: appURL}
-	tray.openStatus()
+	tray.open("status")
 	if !strings.Contains(out.String(), "open page: ") {
 		t.Errorf("logged %q", out.String())
 	}

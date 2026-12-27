@@ -24,7 +24,7 @@ func read(t *testing.T, path string) string {
 	if err != nil {
 		t.Fatal(err)
 	}
-	return string(b)
+	return strings.ReplaceAll(string(b), "\r\n", "\n") // git on Windows changes the ends of lines
 }
 
 func page(t *testing.T) string {
@@ -33,32 +33,18 @@ func page(t *testing.T) string {
 }
 
 func TestDownloadMatchesRelease(t *testing.T) {
-	m := regexp.MustCompile(`endsWith\('([^']+)'\)`).FindStringSubmatch(read(t, "public/script.js"))
-	if m == nil {
-		t.Fatal("the script does not look for a file")
+	const link = repo + "/releases/latest/download/simcaddie_windows_amd64.exe"
+	if !strings.Contains(page(t), `<a class="primary" href="`+link+`"><b>Download for Windows</b>`) {
+		t.Error("the button does not download the program from the latest release")
 	}
-	release := read(t, "../.goreleaser.yaml")
-	const name = `'{{ .ProjectName }}_v{{ trimprefix .Version "v" }}_{{ .Os }}_{{ .Arch }}'`
-	if !strings.Contains(release, "name_template: &name "+name) || strings.Count(release, "- zip") != 2 ||
-		strings.Count(release, "- binary") != 1 {
-		t.Fatal("the files of a release have other names now: change the script and this test")
-	}
-	for file, want := range map[string]bool{
-		"simcaddie_v0.1.0_windows_amd64.exe": true,
-		"simcaddie_v0.1.0_windows_amd64.zip": false,
-		"simcaddie_v0.1.0_darwin_amd64.zip":  false,
-		"simcaddie_v0.1.0_darwin_arm64.zip":  false,
-		"checksums.txt":                      false,
-	} {
-		if strings.HasSuffix(file, m[1]) != want {
-			t.Errorf("%s: chosen is %v", file, !want)
-		}
-	}
-}
-
-func TestDownloadWorksWithoutScript(t *testing.T) {
-	if !strings.Contains(page(t), `<a id="download" class="primary" href="`+repo+`/releases/latest">`) {
-		t.Error("the download button does not link to the latest release")
+	const file = `    name_template: '{{ .ProjectName }}_{{ .Os }}_{{ .Arch }}'
+    ids:
+      - windows
+    formats:
+      - binary
+`
+	if !strings.Contains(read(t, "../.goreleaser.yaml"), file) {
+		t.Error("the program has another name in a release, so the button's link is broken")
 	}
 }
 
@@ -119,8 +105,7 @@ func TestPageFiles(t *testing.T) {
 		exists(t, m[1])
 	}
 	outside := regexp.MustCompile(`https?://[^'"\s)]+`).FindAllString(script+read(t, "public/style.css"), -1)
-	const releases = "https://api.github.com/repos/dkoshkin/simcaddie/releases/latest"
-	if len(outside) != 1 || outside[0] != releases {
+	if len(outside) != 0 {
 		t.Errorf("loads something from another site: %q", outside)
 	}
 }

@@ -41,6 +41,7 @@ The menu is the same as on Windows, from the same code:
 - The status in gray, such as "Waiting for Pureplay"
 - Open status
 - Pause, with a check mark while paused
+- "Version 0.2.0 is available", when there is a newer one. See [Updates](updates.md)
 - Quit
 
 The icon shows the same three states as on Windows (good, idle, problem) and the same tooltip. It has to be readable on
