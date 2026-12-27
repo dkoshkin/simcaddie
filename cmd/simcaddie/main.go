@@ -62,10 +62,11 @@ func main() {
 }
 
 type settings struct {
-	addr       string
-	game       string
-	dir        string
-	background bool
+	addr        string
+	game        string
+	dir         string
+	background  bool
+	showVersion bool
 
 	updates   app.Updates
 	installer installer // nil when the player has to install updates
@@ -76,24 +77,15 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	if err != nil {
 		home = "."
 	}
-	defaultDir := filepath.Join(home, config.Name)
-
-	var s settings
-	flags := flag.NewFlagSet("simcaddie", flag.ContinueOnError)
-	flags.StringVar(&s.addr, "addr", "127.0.0.1:8772", "address of the web page")
-	flags.StringVar(&s.game, "pureplay", "", "address of Pureplay's Accessory API, instead of the one in Settings")
-	flags.StringVar(&s.dir, "data", defaultDir, "folder for settings and the log")
-	flags.BoolVar(&s.background, "background", false, "do not open the web page")
-	showVersion := flags.Bool("version", false, "print the version and exit")
-	if err := flags.Parse(args); err != nil {
+	s, err := parseFlags(args, filepath.Join(home, config.Name))
+	if err != nil {
 		return err
 	}
-	if *showVersion {
+	if s.showVersion {
 		_, err := fmt.Fprintln(out, appVersion)
 		return err
 	}
-
-	if s.dir == defaultDir {
+	if s.dir == filepath.Join(home, config.Name) {
 		config.KeepOldFolder(home)
 	}
 	if abs, err := filepath.Abs(s.dir); err == nil {
@@ -110,7 +102,18 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 	case runtime.GOOS == "windows": // a Mac would need the whole .app replaced
 		s.installer = update.NewInstaller(exe)
 	}
-	return runAgain(ctx, &s, exe, args)
+	return runAgain(ctx, s, exe, args)
+}
+
+func parseFlags(args []string, defaultDir string) (*settings, error) {
+	s := &settings{}
+	flags := flag.NewFlagSet("simcaddie", flag.ContinueOnError)
+	flags.StringVar(&s.addr, "addr", "127.0.0.1:8772", "address of the web page")
+	flags.StringVar(&s.game, "pureplay", "", "address of Pureplay's Accessory API, instead of the one in Settings")
+	flags.StringVar(&s.dir, "data", defaultDir, "folder for settings and the log")
+	flags.BoolVar(&s.background, "background", false, "do not open the web page")
+	flags.BoolVar(&s.showVersion, "version", false, "print the version and exit")
+	return s, flags.Parse(args)
 }
 
 // runAgain runs the app, and starts the program again when it installed an update.
@@ -157,13 +160,8 @@ func serve(ctx context.Context, s *settings) (updated bool, err error) {
 		return false, errors.Join(err, listener.Close())
 	}
 
-	server := &http.Server{Handler: a.Handler(), ReadHeaderTimeout: 5 * time.Second}
-	go func() {
-		if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
-			log.Printf("web page: %v", err)
-		}
-	}()
-	log.Printf("open %s", url)
+	server := serveWeb(listener, a.Handler())
+	log.Printf("open %s", url) //nolint:gosec // Whoever starts the app chooses it.
 	if !s.background {
 		if err := desktop.OpenBrowser(url); err != nil {
 			log.Printf("open page: %v", err)
@@ -174,6 +172,17 @@ func serve(ctx context.Context, s *settings) (updated bool, err error) {
 	quit()
 	a.FinishInstall()
 	return restarting.Load(), server.Close()
+}
+
+// serveWeb serves the web page until the server is closed.
+func serveWeb(listener net.Listener, handler http.Handler) *http.Server {
+	server := &http.Server{Handler: handler, ReadHeaderTimeout: 5 * time.Second}
+	go func() {
+		if err := server.Serve(listener); !errors.Is(err, http.ErrServerClosed) {
+			log.Printf("web page: %v", err)
+		}
+	}()
+	return server
 }
 
 // logToFile also sends the log to a file, new each run, because the Windows build has no console. It

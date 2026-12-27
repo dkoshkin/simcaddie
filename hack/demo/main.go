@@ -107,18 +107,7 @@ func speak(ctx context.Context, url, key string, l line) ([]byte, error) {
 	if key == "" {
 		return nil, errors.New("set GEMINI_API_KEY to make the voice")
 	}
-	text := strings.Replace(l.say, "Hey, ", "Hey, <short pause> ", 1) // or it runs into the command
-	type obj = map[string]any
-	const kind = "type"
-	body, err := json.Marshal(obj{
-		"model": model,
-		"input": []obj{{kind: "user_input", "content": []obj{{
-			kind: "text", "text": text,
-			"annotations": []obj{{kind: "speech_metadata", "style": l.style}},
-		}}}},
-		"response_format":   obj{kind: "audio"},
-		"generation_config": obj{"speech_config": []obj{{"voice": voice}}},
-	})
+	body, err := speechRequest(l)
 	if err != nil {
 		return nil, err
 	}
@@ -143,6 +132,34 @@ func speak(ctx context.Context, url, key string, l line) ([]byte, error) {
 		why := strings.ReplaceAll(string(b), key, "[key]")
 		return nil, fmt.Errorf("gemini refused %q: %s: %s", l.say, res.Status, why)
 	}
+	wav, err := findAudio(b)
+	if err != nil {
+		return nil, err
+	}
+	if wav == nil {
+		return nil, fmt.Errorf("gemini sent no audio for %q", l.say)
+	}
+	return wav, nil
+}
+
+// speechRequest asks for a line in JSON.
+func speechRequest(l line) ([]byte, error) {
+	text := strings.Replace(l.say, "Hey, ", "Hey, <short pause> ", 1) // or it runs into the command
+	type obj = map[string]any
+	const kind = "type"
+	return json.Marshal(obj{
+		"model": model,
+		"input": []obj{{kind: "user_input", "content": []obj{{
+			kind: "text", "text": text,
+			"annotations": []obj{{kind: "speech_metadata", "style": l.style}},
+		}}}},
+		"response_format":   obj{kind: "audio"},
+		"generation_config": obj{"speech_config": []obj{{"voice": voice}}},
+	})
+}
+
+// findAudio gives the sound in Gemini's answer, or nil when it has none.
+func findAudio(data []byte) ([]byte, error) {
 	var answer struct {
 		Steps []struct {
 			Content []struct {
@@ -150,7 +167,7 @@ func speak(ctx context.Context, url, key string, l line) ([]byte, error) {
 			}
 		}
 	}
-	if err := json.Unmarshal(b, &answer); err != nil {
+	if err := json.Unmarshal(data, &answer); err != nil {
 		return nil, fmt.Errorf("read Gemini's answer: %w", err)
 	}
 	for _, s := range answer.Steps {
@@ -160,7 +177,7 @@ func speak(ctx context.Context, url, key string, l line) ([]byte, error) {
 			}
 		}
 	}
-	return nil, fmt.Errorf("gemini sent no audio for %q", l.say)
+	return nil, nil
 }
 
 // decode reads a 16-bit mono WAV file, as loud as it can be without distorting.

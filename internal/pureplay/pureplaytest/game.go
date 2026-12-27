@@ -97,30 +97,53 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	defer func() {
-		_ = conn.Close()
-		g.mu.Lock()
-		defer g.mu.Unlock()
-		if g.conn == conn {
-			g.conn = nil
-		}
-	}()
-	//nolint:gosec // The WebSocket protocol asks for SHA-1, and it protects nothing here.
-	sum := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
-	if _, err := fmt.Fprintf(conn, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
-		"Sec-WebSocket-Protocol: binary\r\nSec-WebSocket-Accept: %s\r\n\r\n",
-		base64.StdEncoding.EncodeToString(sum[:])); err != nil {
+	defer g.hangUp(conn)
+	if err := acceptWebSocket(conn, r.Header.Get("Sec-WebSocket-Key")); err != nil {
 		return
 	}
+	g.greet(conn)
+	if !g.answerAll(rw.Reader) {
+		return
+	}
+	// Wait for the client to close too. Otherwise Windows can drop the last messages to it.
+	if conn.SetReadDeadline(time.Now().Add(time.Second)) == nil {
+		_, _ = io.Copy(io.Discard, rw)
+	}
+}
+
+func acceptWebSocket(conn net.Conn, key string) error {
+	//nolint:gosec // The WebSocket protocol asks for SHA-1, and it protects nothing here.
+	sum := sha1.Sum([]byte(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+	_, err := fmt.Fprintf(conn, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
+		"Sec-WebSocket-Protocol: binary\r\nSec-WebSocket-Accept: %s\r\n\r\n",
+		base64.StdEncoding.EncodeToString(sum[:]))
+	return err
+}
+
+// greet makes this the connection that the game uses.
+func (g *Game) greet(conn net.Conn) {
 	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.conn, g.seq, g.paired = conn, 0, false
 	g.write(opPing, []byte("hi")) // the client must answer pings and carry on
 	g.send(object{keyType: "hello", keyData: object{"protocol": "ppaccessory", "version": 1}})
-	g.mu.Unlock()
+}
+
+func (g *Game) hangUp(conn net.Conn) {
+	_ = conn.Close()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.conn == conn {
+		g.conn = nil
+	}
+}
+
+// answerAll returns true when the game ended the connection, and false when the client did.
+func (g *Game) answerAll(r *bufio.Reader) bool {
 	for {
-		op, body, err := readClientFrame(rw.Reader)
+		op, body, err := readClientFrame(r)
 		if err != nil {
-			return
+			return false
 		}
 		if op != opText {
 			continue
@@ -128,15 +151,11 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var m request
 		if err := json.Unmarshal(body, &m); err != nil {
 			log.Printf("fake game: unreadable message: %v", err)
-			return
+			return false
 		}
 		if !g.answer(&m) {
-			break
+			return true
 		}
-	}
-	// Wait for the client to close too. Otherwise Windows can drop the last messages to it.
-	if conn.SetReadDeadline(time.Now().Add(time.Second)) == nil {
-		_, _ = io.Copy(io.Discard, rw)
 	}
 }
 

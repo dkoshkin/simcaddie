@@ -68,10 +68,13 @@ func onThisComputer(addr string) bool {
 		log.Printf("pureplay: %v", err)
 		return false
 	}
-	return len(ips) > 0 && !slices.ContainsFunc(ips, func(ip net.IP) bool {
-		return !ip.IsLoopback() && !slices.ContainsFunc(own, func(o net.Addr) bool {
-			n, ok := o.(*net.IPNet)
-			return ok && n.IP.Equal(ip)
-		})
+	isElsewhere := func(ip net.IP) bool { return !ip.IsLoopback() && !hasIP(own, ip) }
+	return len(ips) > 0 && !slices.ContainsFunc(ips, isElsewhere)
+}
+
+func hasIP(addrs []net.Addr, ip net.IP) bool {
+	return slices.ContainsFunc(addrs, func(addr net.Addr) bool {
+		n, ok := addr.(*net.IPNet)
+		return ok && n.IP.Equal(ip)
 	})
 }

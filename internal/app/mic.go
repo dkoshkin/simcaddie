@@ -140,7 +140,7 @@ func (a *App) micStatus() status {
 		return status{Text: "On, but silent"}
 	case a.mic.source != "":
 		return status{OK: true, Text: "Listening"}
-	case a.cfg.Mic.Browser || a.opts.Mic == nil:
+	case !a.usesOwnMic():
 		return status{Text: "Off"}
 	}
 	return status{Text: micStarting}

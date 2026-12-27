@@ -138,19 +138,7 @@ func TestRestart(t *testing.T) {
 			case <-time.After(time.Minute):
 				t.Fatal("did not close")
 			}
-			var got report
-			for end := time.Now().Add(20 * time.Second); ; time.Sleep(20 * time.Millisecond) {
-				data, err := os.ReadFile(result) //nolint:gosec // Made by this test.
-				if err == nil {
-					if err := json.Unmarshal(data, &got); err != nil {
-						t.Fatal(err)
-					}
-					break
-				}
-				if time.Now().After(end) {
-					t.Fatal("nothing was started")
-				}
-			}
+			got := waitForReport(t, result)
 			if !slices.Equal(got.Args, x.want) || got.AddrInUse || got.Dir != here {
 				t.Errorf("started with %+v, want %q in %s", got, x.want, here)
 			}
@@ -162,6 +150,23 @@ func TestRestart(t *testing.T) {
 			}
 		})
 	}
+}
+
+// waitForReport reads what the program that was started says about itself.
+func waitForReport(t *testing.T, path string) (r report) {
+	t.Helper()
+	for end := time.Now().Add(20 * time.Second); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
+		data, err := os.ReadFile(path) //nolint:gosec // Made by this test.
+		if err != nil {
+			continue
+		}
+		if err := json.Unmarshal(data, &r); err != nil {
+			t.Fatal(err)
+		}
+		return r
+	}
+	t.Fatal("nothing was started")
+	return r
 }
 
 // clickInstall asks for the update as soon as it is offered.

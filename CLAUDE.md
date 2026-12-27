@@ -29,13 +29,13 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Sending it commands | `internal/app/send.go` | `command`, `send`, `reply` |
 | Pureplay's address | `internal/pureplay/address.go`, `internal/app/address.go` | `Address`, `setPureplay` |
 | Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `apply` |
-| Key presses | `internal/keys/` | `parse`, `Check`, `pickGame`, `Press` |
+| Key presses | `internal/keys/` | `press`, `screen`, `parse`, `Check`, `pickGame` |
 | Speech engine | `internal/speech/` | `Start`, `Model`, `Recognizer` |
 | Feeding it audio | `internal/app/speech.go` | `runSpeech`, `listener` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
-| Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic`, `micState` |
+| Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `readBuffers`, `PlayTone`, `micState` |
 | Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `findSpeaker`, `watchSpeaker` |
-| Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
+| Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `watchStatus`, `menuLines`, `Startup` |
 | Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `runUpdates` |
 | Installing them | `install.go` in both, `cmd/simcaddie/restart.go` | `Installer`, `installNewer`, `startAgain` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
@@ -43,7 +43,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Calling Windows | `internal/winapi/` | `SystemDLL` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
-| Starting up | `cmd/simcaddie/main.go` | `run`, `serve`, `appOptions` |
+| Starting up | `cmd/simcaddie/main.go` | `parseFlags`, `run`, `serve`, `appOptions` |
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
 | Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
 | Whole-program tests | `test/e2e/` | `startApp`, `say` |

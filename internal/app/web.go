@@ -52,7 +52,7 @@ func localOnly(next http.Handler) http.Handler {
 		if err != nil {
 			host = r.Host
 		}
-		if ip := net.ParseIP(host); host != "localhost" && (ip == nil || !ip.IsLoopback()) {
+		if host != "localhost" && !isLoopback(host) {
 			http.Error(w, "open this app at http://127.0.0.1", http.StatusForbidden)
 			return
 		}
@@ -85,10 +85,7 @@ func (a *App) getEvents(w http.ResponseWriter, r *http.Request) {
 	beat := time.NewTicker(15 * time.Second)
 	defer beat.Stop()
 	for {
-		a.mu.Lock()
-		data, _ := json.Marshal(a.state()) // these types always encode
-		watch := a.watchers
-		a.mu.Unlock()
+		data, changed := a.encodedState()
 		if !bytes.Equal(data, last) {
 			last = data
 			if _, err := w.Write(slices.Concat([]byte("data: "), data, []byte("\n\n"))); err != nil {
@@ -101,13 +98,21 @@ func (a *App) getEvents(w http.ResponseWriter, r *http.Request) {
 		select {
 		case <-r.Context().Done():
 			return
-		case <-watch:
+		case <-changed:
 		case <-beat.C:
 			if _, err := io.WriteString(w, ": still here\n\n"); err != nil || rc.Flush() != nil {
 				return
 			}
 		}
 	}
+}
+
+// encodedState is what the page shows now, and a channel that closes when that may have changed.
+func (a *App) encodedState() (data []byte, changed <-chan struct{}) {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	data, _ = json.Marshal(a.state()) // these types always encode
+	return data, a.watchers
 }
 
 func (a *App) postDo(w http.ResponseWriter, r *http.Request) {
@@ -131,12 +136,21 @@ func (a *App) postAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	a.mu.Lock()
-	wanted := a.cfg.Mic.Browser || a.opts.Mic == nil
+	isUnwanted := a.usesOwnMic()
 	a.mu.Unlock()
-	if !wanted {
+	if isUnwanted {
 		http.Error(w, "another microphone is in use", http.StatusConflict)
 		return
 	}
+	source := "browser " + r.URL.Query().Get("session")
+	if err := a.hear(source, rate, decodeSamples(body), time.Now()); err != nil {
+		http.Error(w, err.Error(), http.StatusBadRequest)
+		return
+	}
+	w.WriteHeader(http.StatusNoContent)
+}
+
+func decodeSamples(body []byte) []float32 {
 	samples := make([]float32, len(body)/4)
 	for i := range samples {
 		v := math.Float32frombits(binary.LittleEndian.Uint32(body[i*4:]))
@@ -144,11 +158,7 @@ func (a *App) postAudio(w http.ResponseWriter, r *http.Request) {
 			samples[i] = v
 		}
 	}
-	if err := a.hear("browser "+r.URL.Query().Get("session"), rate, samples, time.Now()); err != nil {
-		http.Error(w, err.Error(), http.StatusBadRequest)
-		return
-	}
-	w.WriteHeader(http.StatusNoContent)
+	return samples
 }
 
 // readJSON reads a small request. When it cannot, it has answered that and returns false.
