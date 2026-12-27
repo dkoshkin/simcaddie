@@ -107,4 +107,4 @@ checksum:
   name_template: 'checksums.txt'
 
 snapshot:
-  version_template: "{{ incminor .Tag }}-dev"
+  version_template: '{{ trimprefix (incminor .Tag) "v" }}-dev-{{ .ShortCommit }}'
