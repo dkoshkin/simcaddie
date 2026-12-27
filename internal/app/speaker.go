@@ -9,8 +9,6 @@ import (
 	"net/http"
 	"slices"
 	"time"
-
-	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
 
 const speakerCheck = 3 * time.Second // how often to look for the chosen output device
@@ -23,7 +21,7 @@ type speakersView struct {
 func (a *App) setSpeaker(x *action) error {
 	a.cfg.Speaker, a.speakerProblem = x.Name, ""
 	a.save()
-	poke(a.speakerChanged)
+	a.speakerChanged.send()
 	return nil
 }
 
@@ -86,7 +84,7 @@ func (a *App) postTestSpeaker(w http.ResponseWriter, _ *http.Request) {
 	}
 	name := a.speaker()
 	if problem := a.findSpeaker(name); problem != "" {
-		http.Error(w, phrases.Sentence(problem)+".", http.StatusUnprocessableEntity)
+		writeProblem(w, problem)
 		return
 	}
 	a.opts.Tone(name, true)

@@ -277,7 +277,7 @@ func TestReadOnly(t *testing.T) {
 func TestApproval(t *testing.T) {
 	a, _ := newTestApp(t)
 	h := a.handler
-	is := func(link string) {
+	is := func(link linkState) {
 		t.Helper()
 		if got := a.view().Pureplay.Link; got != link {
 			t.Errorf("got %q, want %q", got, link)

@@ -19,7 +19,6 @@ import (
 	"time"
 
 	"github.com/dkoshkin/simcaddie"
-	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
 
 //go:embed web
@@ -113,12 +112,11 @@ func (a *App) getEvents(w http.ResponseWriter, r *http.Request) {
 
 func (a *App) postDo(w http.ResponseWriter, r *http.Request) {
 	var x action
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&x); err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+	if !readJSON(w, r, &x) {
 		return
 	}
 	if err := a.act(&x); err != nil {
-		http.Error(w, phrases.Sentence(err.Error())+".", http.StatusUnprocessableEntity)
+		writeProblem(w, err.Error())
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
@@ -151,6 +149,20 @@ func (a *App) postAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
+}
+
+// readJSON reads a small request. When it cannot, it has answered that and returns false.
+func readJSON(w http.ResponseWriter, r *http.Request, v any) bool {
+	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(v); err != nil {
+		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+		return false
+	}
+	return true
+}
+
+// writeProblem answers with text that the page shows to the player.
+func writeProblem(w http.ResponseWriter, problem string) {
+	http.Error(w, sentence(problem), http.StatusUnprocessableEntity)
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

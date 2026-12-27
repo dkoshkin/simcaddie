@@ -15,9 +15,9 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 
 | Area | File | Look for |
 | --- | --- | --- |
-| State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick` |
-| Audio and what was heard | `internal/app/listen.go` | `hear`, `heard` |
-| Running commands | `internal/app/commands.go` | `run`, `press`, `Entry` |
+| State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick`, and `expire...` for each thing that times out |
+| Audio and what was heard | `internal/app/listen.go` | `hear`, `heard`, `answer` |
+| Running commands | `internal/app/commands.go` | `run`, `press`, `Entry`, `fail` |
 | Changes from the web page | `internal/app/actions.go` | `actions`, `act` |
 | Status page data | `internal/app/state.go` | `State`, `state` |
 | Phrases and the Vosk grammar | `internal/phrases/phrases.go`, `constants.go` | `New`, `builder`, `DefaultKeys` |
@@ -25,13 +25,15 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Aim amounts | `internal/phrases/aim.go`, `internal/app/aim.go` | `Command.Aim`, `aimYards` |
 | Pureplay connection | `internal/pureplay/` | `Client`, `Handler`, `session`, `backoff` |
 | Pureplay's events and commands | `internal/pureplay/protocol.go` | `gameEvents`, `Event`, `SetClub` |
-| Pureplay's address | `internal/pureplay/address.go`, `internal/app/address.go` | `Address`, `setPureplay`, `runGame` |
-| Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `linkLost`, `apply` |
+| Staying connected to it | `internal/app/link.go` | `gameHandler`, `runGame`, `linkLost`, `linkProblem` |
+| Sending it commands | `internal/app/send.go` | `command`, `send`, `reply` |
+| Pureplay's address | `internal/pureplay/address.go`, `internal/app/address.go` | `Address`, `setPureplay` |
+| Golf rules | `internal/app/game.go`, `club.go` | `onEvent`, `setReadiness`, `apply` |
 | Key presses | `internal/keys/` | `parse`, `Check`, `pickGame`, `Press` |
 | Speech engine | `internal/speech/` | `Start`, `Model`, `Recognizer` |
-| Feeding it audio | `internal/app/speech.go` | `runSpeech` |
+| Feeding it audio | `internal/app/speech.go` | `runSpeech`, `listener` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
-| Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic` |
+| Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `PlayTone`, `runMic`, `micState` |
 | Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `findSpeaker`, `watchSpeaker` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `menuLines`, `OpenBrowser`, `startsWithWindows` |
 | Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `runUpdates` |

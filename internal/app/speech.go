@@ -14,11 +14,40 @@ import (
 
 // runSpeech listens for as long as the app runs.
 func (a *App) runSpeech(ctx context.Context) {
-	model, err := speech.Start(a.opts.CacheDir)
+	model, err := a.startSpeech()
 	if err != nil {
 		log.Printf("speech: %v", err)
 		a.update(func() { a.speechProblem = "Speech recognition could not start: " + err.Error() })
 		return
+	}
+	l := &listener{model: model, grammar: a.grammar}
+	defer l.startOver()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-a.newBook:
+			l.startOver()
+		case chunk := <-a.audioIn:
+			words, err := l.listen(chunk)
+			if err != nil {
+				log.Printf("speech: %v", err)
+				a.update(func() { a.speechProblem = phrases.Sentence(err.Error()) })
+				return
+			}
+			if len(words) > 0 {
+				//nolint:contextcheck // A key press goes on by itself, with its own time limit.
+				a.update(func() { a.heard(words, time.Now()) })
+			}
+		}
+	}
+}
+
+// startSpeech loads the model, and with it the words that phrases can have.
+func (a *App) startSpeech() (*speech.Model, error) {
+	model, err := speech.Start(a.opts.CacheDir)
+	if err != nil {
+		return nil, err
 	}
 	log.Print("speech: ready")
 	a.update(func() {
@@ -28,42 +57,45 @@ func (a *App) runSpeech(ctx context.Context) {
 	if a.opts.Installer != nil {
 		a.opts.Installer.DeleteBackup() // this version works
 	}
-	var rec *speech.Recognizer // for the current phrases and audio, or nil
-	stop := func() {
-		if rec != nil {
-			rec.Close()
-			rec = nil
-		}
+	return model, nil
+}
+
+func (a *App) grammar() string {
+	a.mu.Lock()
+	defer a.mu.Unlock()
+	return a.book.Grammar
+}
+
+// listener finds the sentences in the audio. A recognizer only works for one grammar and one kind of
+// audio, so it makes a new one when either changes.
+type listener struct {
+	model   *speech.Model
+	grammar func() string // the one to use now
+
+	recognizer *speech.Recognizer // nil until there is audio for it
+	source     string             // of the audio it is for
+	rate       int
+}
+
+// listen returns the words of a sentence once it has ended.
+func (l *listener) listen(chunk audioChunk) ([]phrases.Word, error) {
+	if chunk.source != l.source || chunk.rate != l.rate {
+		l.startOver()
 	}
-	defer stop()
-	var from audioChunk
-	for {
-		var chunk audioChunk
-		select {
-		case <-ctx.Done():
-			return
-		case <-a.newBook:
-			stop()
-			continue
-		case chunk = <-a.audioIn:
+	if l.recognizer == nil {
+		recognizer, err := l.model.NewRecognizer(chunk.rate, l.grammar())
+		if err != nil {
+			return nil, err
 		}
-		if chunk.source != from.source || chunk.rate != from.rate {
-			stop()
-		}
-		if rec == nil {
-			a.mu.Lock()
-			grammar := a.book.Grammar
-			a.mu.Unlock()
-			if rec, err = model.NewRecognizer(chunk.rate, grammar); err != nil {
-				log.Printf("speech: %v", err)
-				a.update(func() { a.speechProblem = phrases.Sentence(err.Error()) })
-				return
-			}
-			from = chunk
-		}
-		if words := rec.Push(chunk.samples); len(words) > 0 {
-			//nolint:contextcheck // A key press goes on by itself, with its own time limit.
-			a.update(func() { a.heard(words, time.Now()) })
-		}
+		l.recognizer, l.source, l.rate = recognizer, chunk.source, chunk.rate
+	}
+	return l.recognizer.Push(chunk.samples), nil
+}
+
+// startOver forgets a sentence that has not ended.
+func (l *listener) startOver() {
+	if l.recognizer != nil {
+		l.recognizer.Close()
+		l.recognizer = nil
 	}
 }

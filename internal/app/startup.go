@@ -4,11 +4,8 @@
 package app
 
 import (
-	"encoding/json"
 	"log"
 	"net/http"
-
-	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
 
 // Startup is whether the app starts with the PC. It can be slow, so call it without holding the lock.
@@ -41,7 +38,7 @@ func (a *App) getStartup(w http.ResponseWriter, _ *http.Request) {
 		on, err := a.opts.Startup.On()
 		view = startupView{Supported: true, On: on}
 		if err != nil {
-			view.Problem = phrases.Sentence(err.Error()) + "."
+			view.Problem = sentence(err.Error())
 		}
 	}
 	writeJSON(w, view)
@@ -55,13 +52,12 @@ func (a *App) postStartup(w http.ResponseWriter, r *http.Request) {
 	var x struct {
 		On bool `json:"on"`
 	}
-	if err := json.NewDecoder(http.MaxBytesReader(w, r.Body, 4096)).Decode(&x); err != nil {
-		http.Error(w, "bad request: "+err.Error(), http.StatusBadRequest)
+	if !readJSON(w, r, &x) {
 		return
 	}
 	if err := a.opts.Startup.Set(x.On); err != nil {
 		log.Printf("start with the PC: %v", err)
-		http.Error(w, phrases.Sentence(err.Error())+".", http.StatusUnprocessableEntity)
+		writeProblem(w, err.Error())
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)

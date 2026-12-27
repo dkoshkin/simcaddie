@@ -8,7 +8,6 @@ import (
 	"errors"
 	"log"
 
-	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
@@ -60,7 +59,7 @@ func (a *App) installUpdate(*action) error {
 		return errors.New("finish the round first")
 	}
 	a.install.isRunning, a.install.percent, a.install.problem = true, 0, ""
-	poke(a.installNow)
+	a.installNow.send()
 	return nil
 }
 
@@ -78,7 +77,7 @@ func (a *App) runInstall(ctx context.Context) {
 		a.update(func() {
 			a.install.isRunning = false
 			if err != nil {
-				a.install.ready, a.install.problem = "", phrases.Sentence(err.Error())+"."
+				a.install.ready, a.install.problem = "", sentence(err.Error())
 			}
 		})
 	}

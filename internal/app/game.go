@@ -4,94 +4,22 @@
 package app
 
 import (
-	"fmt"
-	"net"
 	"slices"
-	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
 )
 
-// How the connection to Pureplay is doing.
-const (
-	linkSearching = "searching" // Pureplay is not running, or accessories are off
-	linkApprove   = "approve"   // waiting for the player to approve us
-	linkRefused   = "refused"   // needs a click before we ask again
-	linkConnected = "connected"
-)
-
-const replyWithin = 5 * time.Second // before giving up on an answer
-
-// pendingReply is a command that Pureplay has not answered yet.
-type pendingReply struct {
-	done  func(*pureplay.Reply) // gets nil when there will be no answer
-	until time.Time
-}
-
 // game is what Pureplay last told us.
 type game struct {
-	link      string // one of the link... constants
-	control   bool   // the player allowed "Aim and club"
-	isPlaying bool   // a round is being played
+	link      linkState
+	control   bool // the player allowed "Aim and club"
+	isPlaying bool // a round is being played
 	players   []pureplay.Player
 	active    int // playerId who is up, 0 when nobody is
 	shot      string
 	allowed   []string // commands Pureplay accepts right now
 	blockers  []string
-}
-
-// gameHandler applies what the Pureplay client for one address reports.
-type gameHandler struct {
-	*App
-	addr string
-}
-
-// update runs f, unless the app has moved on to another address since.
-func (h *gameHandler) update(f func()) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.handler == h {
-		f()
-		h.followPureplay()
-		h.changed()
-	}
-}
-
-func (h *gameHandler) Approving() {
-	h.update(func() { h.game.link = linkApprove })
-}
-
-func (h *gameHandler) Connected(token string, control bool) {
-	h.update(func() {
-		h.game.link, h.game.control = linkConnected, control
-		if h.cfg.TokenFor(h.addr) != token {
-			h.cfg.SetToken(h.addr, token)
-			h.save()
-		}
-	})
-}
-
-func (h *gameHandler) Event(e pureplay.Event) {
-	h.update(func() { h.onEvent(e) })
-}
-
-func (h *gameHandler) Reply(id string, r pureplay.Reply) {
-	h.update(func() { h.reply(id, &r) })
-}
-
-func (h *gameHandler) Disconnected(why pureplay.Disconnect) {
-	h.update(func() {
-		if why.TokenRevoked {
-			h.cfg.SetToken(h.addr, "")
-			h.save()
-		}
-		h.game = game{link: linkSearching}
-		if why.Refused {
-			h.game.link = linkRefused
-		}
-		h.linkLost()
-	})
 }
 
 // onEvent applies one event. The caller holds a.mu.
@@ -154,95 +82,10 @@ func (a *App) setReadiness(r *pureplay.Readiness) {
 func (a *App) startShot(id string) {
 	if id != a.game.shot {
 		a.game.shot = id
-		if a.want != nil && a.want.done {
+		if a.want != nil && a.want.isDone {
 			a.want = nil // it was for the shot before
 		}
 	}
-}
-
-// command sends one command for the player who is up and reports how it went.
-func (a *App) command(name string, data map[string]any, e *Entry, done func(pureplay.Reply) string) {
-	if problem := a.linkProblem(); problem != "" {
-		e.finish(false, "%s", problem)
-		return
-	}
-	if a.active() == nil || !slices.Contains(a.game.allowed, name) {
-		e.finish(false, "Pureplay cannot do that right now.")
-		return
-	}
-	a.send(name, data, func(r *pureplay.Reply) {
-		switch {
-		case r == nil:
-			e.finish(false, "Pureplay did not answer.")
-		case !r.OK:
-			e.finish(false, "Pureplay did not accept it.")
-		default:
-			e.finish(true, "%s", done(*r))
-			return
-		}
-		a.sound(false)
-	})
-}
-
-func (a *App) send(name string, data map[string]any, done func(*pureplay.Reply)) {
-	if data == nil {
-		data = map[string]any{}
-	}
-	data["playerId"] = a.game.active
-	a.commandNo++
-	id := fmt.Sprint("c-", a.commandNo)
-	a.pending[id] = pendingReply{done: done, until: time.Now().Add(replyWithin)}
-	a.client.Send(id, name, data)
-}
-
-// reply gives a command its answer, or nil if there is none. An answer that comes too late is ignored.
-func (a *App) reply(id string, r *pureplay.Reply) {
-	if p, ok := a.pending[id]; ok {
-		delete(a.pending, id)
-		p.done(r)
-	}
-}
-
-// linkLost answers everything that was waiting for Pureplay.
-func (a *App) linkLost() {
-	for id := range a.pending {
-		a.reply(id, nil)
-	}
-	a.dropWant("Pureplay disconnected.")
-}
-
-// linkProblem says why nothing can be sent to Pureplay, or "". The page shows names between asterisks in bold.
-func (a *App) linkProblem() string {
-	switch {
-	case a.game.link != linkConnected:
-		return "Pureplay is not connected."
-	case !a.game.control:
-		return "Pureplay only lets simcaddie read. Remove it in *Settings > Accessories*, then choose *Aim and club*."
-	case slices.Contains(a.game.blockers, "controls_disabled"):
-		return "In Pureplay, open *Settings > Accessories* and turn on *Let Apps Change Aim and Club*."
-	}
-	return ""
-}
-
-func (a *App) linkStatus() status {
-	s := status{Link: a.game.link}
-	switch a.game.link {
-	case linkConnected:
-		s.OK, s.Text = a.game.control, "Connected"
-		if !a.game.control {
-			s.Text = "Connected, read only"
-		}
-	case linkApprove:
-		s.Text = "Needs approval"
-	case linkRefused:
-		s.Text = "Not approved"
-	default:
-		s.Text = "Not connected"
-		if host, _, err := net.SplitHostPort(a.handler.addr); err != nil || !isLoopback(host) {
-			s.Text += " to " + pureplay.ShortAddress(a.handler.addr)
-		}
-	}
-	return s
 }
 
 func (a *App) player(id int) *pureplay.Player {

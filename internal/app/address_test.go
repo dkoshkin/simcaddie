@@ -108,7 +108,10 @@ func TestChangeAddressWhileWaiting(t *testing.T) {
 	refusing, refusingAddr := serveGame(t)
 	refusing.Refuse(4403)
 
-	for name, x := range map[string]struct{ addr, link string }{
+	for name, x := range map[string]struct {
+		addr string
+		link linkState
+	}{
 		"refused": {refusingAddr, linkRefused},
 		"hanging": {silent.Addr().String(), linkSearching},
 		"closed":  {"127.0.0.1:1", linkSearching},
@@ -118,7 +121,7 @@ func TestChangeAddressWhileWaiting(t *testing.T) {
 			a, _ := newTestApp(t)
 			setAddress(t, a, x.addr)
 			runGame(t, a)
-			until(t, x.link, func() bool { return a.view().Pureplay.Link == x.link })
+			until(t, string(x.link), func() bool { return a.view().Pureplay.Link == x.link })
 			time.Sleep(100 * time.Millisecond) // into the wait before the next attempt
 			began := time.Now()
 			setAddress(t, a, addr)

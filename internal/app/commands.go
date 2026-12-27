@@ -5,7 +5,6 @@ package app
 
 import (
 	"errors"
-	"fmt"
 	"log"
 	"strings"
 	"time"
@@ -17,27 +16,32 @@ import (
 
 const historyLength = 8
 
-// How a command is going.
+// entryState is how a command is going.
+type entryState string
+
 const (
-	stateWaiting = "waiting"
-	stateDone    = "done"
-	stateFailed  = "failed"
+	stateWaiting entryState = "waiting"
+	stateDone    entryState = "done"
+	stateFailed  entryState = "failed"
 )
 
 // Entry is one command and how it went.
 type Entry struct {
-	Said   string `json:"said"`
-	Label  string `json:"label"`
-	Result string `json:"result"`
-	State  string `json:"state"` // waiting, done, failed
-	At     int64  `json:"at"`
+	Said   string     `json:"said"`
+	Label  string     `json:"label"`
+	Result string     `json:"result"`
+	State  entryState `json:"state"`
+	At     int64      `json:"at"`
 }
 
-func (e *Entry) finish(ok bool, format string, args ...any) {
-	e.State, e.Result = stateDone, fmt.Sprintf(format, args...)
-	if !ok {
-		e.State = stateFailed
-	}
+func (e *Entry) succeed(result string) { e.State, e.Result = stateDone, result }
+
+func (e *Entry) fail(why string) { e.State, e.Result = stateFailed, why }
+
+// fail ends a command that did not work, and lets the player hear that.
+func (a *App) fail(e *Entry, why string) {
+	e.fail(why)
+	a.sound(false)
 }
 
 func (a *App) add(said, label string, now time.Time) *Entry {
@@ -52,35 +56,32 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 	switch cmd.Do {
 	case phrases.Sleep:
 		a.paused = true
-		e.finish(true, "Say “%s, wake up” to resume.", a.cfg.Wake)
+		e.succeed("Say “" + a.cfg.Wake + ", wake up” to resume.")
 	case phrases.Wake:
 		a.paused = false
-		e.finish(true, "Ready.")
+		e.succeed("Ready.")
 	case phrases.PressKey:
 		a.press(cmd.Arg, e)
 		return // the sound comes after the key press
 	case phrases.NudgeAim:
 		a.nudgeAim(cmd, e)
 	case phrases.ResetAim:
-		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string {
-			return "Back to Pureplay’s aim."
-		})
+		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string { return "Back to Pureplay’s aim." })
 	case phrases.SuggestClub:
 		a.dropWant("Replaced by your next command.")
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay’s suggestion." })
 	default:
 		a.wantClub(cmd, e, now)
-		if e.State == stateFailed {
-			return
-		}
 	}
-	a.sound(e.State != stateFailed)
+	if e.State != stateFailed { // or it has played the sound for that
+		a.sound(true)
+	}
 }
 
 // press sends a key without holding the lock, because it can take a while.
 func (a *App) press(key string, e *Entry) {
-	e.Result = "Pressing " + keys.Name(key) + "."
-	addr := a.handler.addr
+	name, addr := keys.Name(key), a.handler.addr
+	e.Result = "Pressing " + name + "."
 	go func() {
 		err := errors.New("keys only work when simcaddie runs on the same computer as Pureplay")
 		if onThisComputer(addr) {
@@ -89,12 +90,14 @@ func (a *App) press(key string, e *Entry) {
 		a.update(func() {
 			if err != nil {
 				log.Printf("key %s: %v", key, err)
-				e.finish(false, "%s.", strings.TrimSuffix(phrases.Sentence(err.Error()), "."))
-				a.sound(false)
+				a.fail(e, sentence(err.Error()))
 				return
 			}
-			e.finish(true, "Pressed %s.", keys.Name(key))
+			e.succeed("Pressed " + name + ".")
 			a.sound(true)
 		})
 	}()
 }
+
+// sentence makes a full sentence for the player, such as from an error.
+func sentence(text string) string { return strings.TrimSuffix(phrases.Sentence(text), ".") + "." }
