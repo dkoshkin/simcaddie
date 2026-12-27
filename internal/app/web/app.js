@@ -124,7 +124,7 @@ function renderStatus() {
   set($('line'), line);
   // As big as fits: the longest word sets the width, and long names wrap.
   const longest = Math.max(...big.split(' ').map((w) => w.length));
-  $('big').style.setProperty('--size', `${Math.min(21, 150 / longest, big.length > 9 ? 13 : 21)}vw`);
+  $('big').style.setProperty('--size', `${Math.min(23, 165 / longest, big.length > 9 ? 14 : 23)}cqw`);
   set($('micText'), state.mic.text);
   $('micText').className = state.mic.ok || state.micWaiting ? '' : 'bad';
   set($('gameText'), state.pureplay.text);
