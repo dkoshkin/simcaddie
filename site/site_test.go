@@ -94,17 +94,19 @@ func TestPageCommandsWork(t *testing.T) {
 
 func TestPageFiles(t *testing.T) {
 	text := page(t)
+	styles := read(t, "public/shared.css") + read(t, "public/style.css")
 	for _, m := range regexp.MustCompile(`(?:src|<link[^>]* href)="([^"]+)"`).FindAllStringSubmatch(text, -1) {
 		exists(t, m[1])
 	}
-	for _, m := range regexp.MustCompile(`url\(([^)]+)\)`).FindAllStringSubmatch(read(t, "public/style.css"), -1) {
+	for _, m := range regexp.MustCompile(`url\(([^)]+)\)`).FindAllStringSubmatch(styles, -1) {
 		exists(t, m[1])
 	}
 	script := read(t, "public/script.js")
 	for _, m := range regexp.MustCompile(`new Audio\('([^']+)'\)`).FindAllStringSubmatch(script, -1) {
 		exists(t, m[1])
 	}
-	outside := regexp.MustCompile(`https?://[^'"\s)]+`).FindAllString(script+read(t, "public/style.css"), -1)
+	outside := regexp.MustCompile(`https?://[^'"\s)]+`).
+		FindAllString(script+styles, -1)
 	if len(outside) != 0 {
 		t.Errorf("loads something from another site: %q", outside)
 	}
@@ -157,5 +159,39 @@ func TestSourceCodeLink(t *testing.T) {
 	_, footer, _ := strings.Cut(page(t), "<footer>")
 	if !strings.Contains(footer, `<a href="`+repo+`">Source code</a>`) {
 		t.Error("the bottom of the page does not link to the source code")
+	}
+}
+
+// TestSameAsApp checks that the app and the website look the same, and have the same footer.
+func TestSameAsApp(t *testing.T) {
+	const app = "../internal/app/web/"
+	for _, name := range []string{"shared.css", "notices.html", "archivo.woff"} {
+		if read(t, "public/"+name) != read(t, app+name) {
+			t.Errorf("%s is not the same in site/public and internal/app/web", name)
+		}
+	}
+	footer := regexp.MustCompile(`(?s)<footer>.*</footer>`)
+	want := footer.FindString(page(t))
+	if want == "" {
+		t.Fatal("the page has no footer")
+	}
+	for _, path := range []string{app + "index.html", "public/notices.html"} {
+		if got := footer.FindString(read(t, path)); got != want {
+			t.Errorf("%s has another footer:\n%s\nand not:\n%s", path, got, want)
+		}
+	}
+}
+
+// TestNotices checks that each license is linked. hack/site/assemble.sh adds the files to the website.
+func TestNotices(t *testing.T) {
+	text := read(t, "public/notices.html")
+	files, err := filepath.Glob("../licenses/*.txt")
+	if err != nil || len(files) == 0 {
+		t.Fatalf("no licenses: %v", err)
+	}
+	for _, file := range files {
+		if link := `href="licenses/` + filepath.Base(file) + `"`; !strings.Contains(text, link) {
+			t.Errorf("notices.html has no %s", link)
+		}
 	}
 }

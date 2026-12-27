@@ -204,7 +204,8 @@ Apache License 2.0, see [`LICENSE`](LICENSE). It includes software by others, un
 [`licenses`](licenses)):
 
 - [Vosk][Vosk] 0.3.45 (0.3.42 on Mac) and its small US English model, by Alpha Cephei: Apache License 2.0. The Windows
-  build of Vosk comes with the GCC runtime libraries (GPL with the runtime library exception) and winpthreads (MIT).
+  build of Vosk contains OpenBLAS and CLAPACK (BSD 3-Clause) and libf2c (its own license). It comes with the GCC runtime
+  libraries (GPL 3.0 with the runtime library exception) and winpthreads (MIT and BSD 3-Clause).
 - [purego][purego], in the Mac build: Apache License 2.0. Parts of it come from Go (BSD 3-Clause).
 - Archivo font: SIL Open Font License.
 

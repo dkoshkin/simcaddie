@@ -18,6 +18,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/dkoshkin/simcaddie"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
 
@@ -32,6 +33,8 @@ func (a *App) Handler() http.Handler {
 	}
 	mux := http.NewServeMux()
 	mux.Handle("GET /", http.FileServerFS(web))
+	mux.Handle("GET /licenses/", http.FileServerFS(simcaddie.Notices))
+	mux.HandleFunc("GET /LICENSE.txt", getLicense)
 	mux.HandleFunc("GET /api/events", a.getEvents)
 	mux.HandleFunc("POST /api/do", a.postDo)
 	mux.HandleFunc("GET /api/mics", a.getMics)
@@ -56,6 +59,13 @@ func localOnly(next http.Handler) http.Handler {
 		}
 		next.ServeHTTP(w, r)
 	})
+}
+
+func getLicense(w http.ResponseWriter, _ *http.Request) {
+	w.Header().Set("Content-Type", "text/plain; charset=utf-8")
+	if _, err := w.Write(simcaddie.License); err != nil {
+		log.Printf("send license: %v", err)
+	}
 }
 
 // getMics lists the microphones that can be read without the web page.
