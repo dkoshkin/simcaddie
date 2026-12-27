@@ -107,6 +107,7 @@ func serve(ctx context.Context, s *settings) error {
 		PureplayAddr: s.game,
 		Press:        keys.Press,
 		Tone:         audio.PlayTone,
+		Speakers:     speakers(),
 		Mic:          microphone(),
 		Startup:      startup(),
 		Updates:      update.New(version),

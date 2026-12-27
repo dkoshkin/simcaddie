@@ -40,6 +40,7 @@ var (
 	propQueueRunning  = fourCC("aqrn")
 	scopeGlobal       = fourCC("glob")
 	scopeInput        = fourCC("inpt")
+	scopeOutput       = fourCC("outp")
 	formatPCM         = fourCC("lpcm")
 )
 
@@ -221,26 +222,35 @@ func (m *realMac) text(object, selector uint32) string {
 }
 
 func (m *realMac) microphones() (mics []device, usual uint32) {
+	return m.devices(scopeInput), m.number(systemObject, propDefaultInput)
+}
+
+func systemSpeaker() (speaker, error) { return apple() }
+
+func (m *realMac) speakers() []device { return m.devices(scopeOutput) }
+
+// devices has those with sound in one direction, without the hidden ones.
+func (m *realMac) devices(scope uint32) (found []device) {
 	var size uint32
 	a := propertyAddress{propDevices, scopeGlobal, 0}
 	if m.propertySize(systemObject, &a, 0, 0, &size) != 0 || size < 4 {
-		return nil, 0
+		return nil
 	}
 	ids := make([]uint32, size/4)
 	if m.property(systemObject, &a, 0, 0, &size, unsafe.Pointer(&ids[0])) != 0 {
-		return nil, 0
+		return nil
 	}
 	for _, id := range ids[:size/4] { // one may just have been unplugged
 		var streams uint32
-		inputs := propertyAddress{propStreams, scopeInput, 0}
-		if m.propertySize(id, &inputs, 0, 0, &streams) != 0 || streams == 0 || m.number(id, propHidden) != 0 {
+		direction := propertyAddress{propStreams, scope, 0}
+		if m.propertySize(id, &direction, 0, 0, &streams) != 0 || streams == 0 || m.number(id, propHidden) != 0 {
 			continue
 		}
 		if d := (device{id, m.text(id, propUID), m.text(id, propName)}); d.uid != "" && d.name != "" {
-			mics = append(mics, d)
+			found = append(found, d)
 		}
 	}
-	return mics, m.number(systemObject, propDefaultInput)
+	return found
 }
 
 func (m *realMac) open(uid string, hear func(samples []float32)) (shut func(), err error) {
@@ -276,11 +286,7 @@ func (m *realMac) start(queue *uintptr, id uintptr, uid string) int32 {
 	if code := m.queueNew(&format, m.callback, id, 0, 0, 0, queue); code != 0 {
 		return code
 	}
-	code := int32(-1)
-	m.withString(uid, func(s uintptr) {
-		code = m.queueSet(*queue, propQueueDevice, unsafe.Pointer(&s), uint32(unsafe.Sizeof(s)))
-	})
-	if code != 0 {
+	if code := m.useDevice(*queue, uid); code != 0 {
 		return code
 	}
 	for range queueBuffers {
@@ -293,6 +299,14 @@ func (m *realMac) start(queue *uintptr, id uintptr, uid string) int32 {
 		}
 	}
 	return m.queueStart(*queue, 0)
+}
+
+func (m *realMac) useDevice(queue uintptr, uid string) int32 {
+	code := int32(-1)
+	m.withString(uid, func(s uintptr) {
+		code = m.queueSet(queue, propQueueDevice, unsafe.Pointer(&s), uint32(unsafe.Sizeof(s)))
+	})
+	return code
 }
 
 func (m *realMac) keepAwake() (letGo func()) {
@@ -310,15 +324,14 @@ func (m *realMac) keepAwake() (letGo func()) {
 	return func() { m.assertionFree(id) }
 }
 
-// play starts a sound on the speaker that is the default now.
-func (m *realMac) play(wav []byte) (playing func() bool, shut func(), err error) {
+func (m *realMac) play(to *device, wav []byte) (playing func() bool, shut func(), err error) {
 	var queue uintptr
 	shut = func() {
 		if queue != 0 {
 			m.queueDispose(queue, true) // waits until macOS is done with it, and frees the buffer
 		}
 	}
-	if code := m.startTone(&queue, wav[wavHeader:]); code != 0 {
+	if code := m.startTone(&queue, to, wav[wavHeader:]); code != 0 {
 		shut()
 		return nil, nil, fmt.Errorf("the Mac could not play it (%d)", code)
 	}
@@ -337,13 +350,18 @@ func (m *realMac) play(wav []byte) (playing func() bool, shut func(), err error)
 }
 
 // startTone gives Apple's error code, or 0. The samples are copied.
-func (m *realMac) startTone(queue *uintptr, samples []byte) int32 {
+func (m *realMac) startTone(queue *uintptr, to *device, samples []byte) int32 {
 	format := streamFormat{
 		sampleRate: toneRate, formatID: formatPCM, flags: formatInt, bytesPerPacket: 2, framesPerPacket: 1,
 		bytesPerFrame: 2, channelsPerFrame: 1, bitsPerChannel: 16,
 	}
 	if code := m.queueNewOut(&format, m.played, 0, 0, 0, 0, queue); code != 0 {
 		return code
+	}
+	if to != nil {
+		if code := m.useDevice(*queue, to.uid); code != 0 {
+			return code
+		}
 	}
 	var buffer *queueBuffer
 	if code := m.queueBuffer(*queue, uint32(len(samples)), &buffer); code != 0 {

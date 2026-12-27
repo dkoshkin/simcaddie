@@ -149,7 +149,7 @@ func TestNoCommandsWithoutPureplay(t *testing.T) {
 	a, pressed := newTestApp(t)
 	a.opts.Mic = &fakeMic{}
 	sounds := 0
-	a.opts.Tone = func(bool) { sounds++ }
+	a.opts.Tone = func(string, bool) { sounds++ }
 	try := func() {
 		t.Helper()
 		for _, said := range []string{sayMulligan, saySevenIron, "jupiter seven zorblax driver", wake} {

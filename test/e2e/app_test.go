@@ -242,6 +242,17 @@ var _ = Describe("SimCaddie", func() {
 		Expect(json.NewDecoder(resp.Body).Decode(&names)).To(Succeed())
 	})
 
+	It("lists the PC's output devices", func(ctx SpecContext) {
+		a := startApp(ctx)
+		resp, err := request(ctx, http.MethodGet, a.url+"/api/speakers", nil)
+		Expect(err).NotTo(HaveOccurred())
+		defer func() { _ = resp.Body.Close() }()
+		Expect(resp).To(HaveHTTPStatus(http.StatusOK))
+		var speakers struct{ Names []string } // there may be none
+		Expect(json.NewDecoder(resp.Body).Decode(&speakers)).To(Succeed())
+		Expect(speakers.Names).NotTo(BeNil())
+	})
+
 	It("keeps its settings and Pureplay's approval after a restart", func(ctx SpecContext) {
 		a := startApp(ctx)
 		Expect(a.state(ctx)).To(And(HaveField("Wake", "hey"), HaveField("Sounds", BeTrue())))

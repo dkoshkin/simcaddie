@@ -50,26 +50,28 @@ type carryView struct {
 
 // State is everything the page shows.
 type State struct {
-	Wake        string       `json:"wake"`
-	Paused      bool         `json:"paused"`
-	FollowUp    bool         `json:"followUp"` // heard the wake word, waiting for the rest
-	History     []Entry      `json:"history"`
-	Club        string       `json:"club"` // what Pureplay is on now
-	Player      string       `json:"player"`
-	Mic         status       `json:"mic"`
-	MicWaiting  bool         `json:"micWaiting"` // closed until Pureplay connects, which is not a problem
-	MicTest     bool         `json:"micTest"`
-	MicCfg      config.Mic   `json:"micChoice"`
-	Native      bool         `json:"nativeMic"`
-	Level       int          `json:"level"`
-	Pureplay    status       `json:"pureplay"`
-	Speech      status       `json:"speech"`
-	PureplayCfg pureplayView `json:"pureplayChoice"`
-	Sounds      bool         `json:"sounds"`
-	Keys        []keyView    `json:"keys"`
-	Clubs       []sayView    `json:"clubs"` // the bag, and what to say for each
-	Carry       []carryView  `json:"carry"`
-	Problem     string       `json:"problem"`
+	Wake           string       `json:"wake"`
+	Paused         bool         `json:"paused"`
+	FollowUp       bool         `json:"followUp"` // heard the wake word, waiting for the rest
+	History        []Entry      `json:"history"`
+	Club           string       `json:"club"` // what Pureplay is on now
+	Player         string       `json:"player"`
+	Mic            status       `json:"mic"`
+	MicWaiting     bool         `json:"micWaiting"` // closed until Pureplay connects, which is not a problem
+	MicTest        bool         `json:"micTest"`
+	MicCfg         config.Mic   `json:"micChoice"`
+	Native         bool         `json:"nativeMic"`
+	Level          int          `json:"level"`
+	Pureplay       status       `json:"pureplay"`
+	Speech         status       `json:"speech"`
+	PureplayCfg    pureplayView `json:"pureplayChoice"`
+	Sounds         bool         `json:"sounds"`
+	Speaker        string       `json:"speaker"` // "" for the default output device
+	SpeakerProblem string       `json:"speakerProblem"`
+	Keys           []keyView    `json:"keys"`
+	Clubs          []sayView    `json:"clubs"` // the bag, and what to say for each
+	Carry          []carryView  `json:"carry"`
+	Problem        string       `json:"problem"`
 
 	Version      string          `json:"version"`
 	Newer        *update.Release `json:"newer"` // null when there is none
@@ -83,7 +85,8 @@ func (a *App) state() *State {
 		Mic: a.micStatus(), MicWaiting: a.waitsForPureplay(), MicTest: !a.testUntil.IsZero(), MicCfg: a.cfg.Mic,
 		Native: a.opts.Mic != nil, Level: a.level, Pureplay: a.linkStatus(),
 		Speech: status{OK: a.known != nil && a.speechProblem == "", Text: a.speechProblem},
-		Sounds: a.cfg.Sounds, Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
+		Sounds: a.cfg.Sounds, Speaker: a.cfg.Speaker, SpeakerProblem: a.speakerProblem,
+		Keys: []keyView{}, Clubs: []sayView{}, Carry: []carryView{}, Problem: a.saveProblem,
 		Version: a.opts.Version, Newer: a.newer, CheckUpdates: a.cfg.CheckUpdates,
 	}
 	if a.handler.addr != pureplay.DefaultAddr {

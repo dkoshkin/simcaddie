@@ -30,7 +30,7 @@ const (
 	allowed
 )
 
-// device is a microphone. Its uid stays the same, and its id is new each time it is plugged in.
+// device is a microphone or a speaker. Its uid stays the same, and its id is new each time it is plugged in.
 type device struct {
 	id        uint32
 	uid, name string

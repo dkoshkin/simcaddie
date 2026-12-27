@@ -6,6 +6,7 @@ let online = true;
 let micError = '';
 let browserMics = [];
 let nativeMics = [];
+let speakers = [];
 
 const set = (el, text) => { if (el.textContent !== text) el.textContent = text; };
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
@@ -55,6 +56,7 @@ function renderAlert() {
     micError ? [micError, ...toSettings] :
     micOff ? [state.mic.text === 'Off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
       ...(usesBrowserMic() && !mic.isLive() ? ['Start listening', startBrowserMic] : toSettings)] :
+    state.sounds && state.speakerProblem ? [`Sounds: ${state.speakerProblem}.`, ...toSettings] :
     [];
   $('alert').hidden = !text;
   if (!text) return;
@@ -216,6 +218,13 @@ async function loadMics() {
   render();
 }
 
+async function loadSpeakers() {
+  const { supported, names } = await (await fetch('/api/speakers')).json();
+  $('speakerChoice').hidden = !supported;
+  speakers = names;
+  render();
+}
+
 function fill(select, options, value) {
   const key = JSON.stringify(options);
   if (select.dataset.key !== key) {
@@ -261,6 +270,10 @@ function renderSettings() {
   set($('version'), state.version === 'dev' ? 'This is a development version.' : `This is version ${state.version}.`);
   renderNewer($('settingsNewer'));
   $('checkUpdates').checked = state.checkUpdates;
+  const names = state.speaker && !speakers.includes(state.speaker) ? [state.speaker, ...speakers] : speakers;
+  fill($('speaker'), [['', 'Default output device'], ...names.map((n) => [n, n])], state.speaker);
+  if (state.speakerProblem) speakerError = ''; // or it would show again once the device is back
+  showError('speakerError', state.speakerProblem ? `${state.speakerProblem}. No sounds play until it is back, or you choose another one.` : speakerError);
 }
 $('mic').onchange = async () => {
   const v = $('mic').value;
@@ -299,6 +312,25 @@ $('pureplayForm').onsubmit = async (e) => {
 $('pureplay').oninput = () => { addressTyped = true; };
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
+
+let speakerError = ''; // from the last test
+let speakerSaved; // so that a test uses the device that was just chosen
+$('speaker').onchange = async () => {
+  speakerSaved = act('speaker', { name: $('speaker').value });
+  speakerError = await speakerSaved;
+  render();
+};
+$('testSpeaker').onclick = async () => {
+  await speakerSaved;
+  try {
+    const res = await fetch('/api/speakers/test', { method: 'POST' });
+    speakerError = res.ok ? '' : (await res.text()).trim();
+    await loadSpeakers();
+  } catch {
+    speakerError = 'SimCaddie is not running.';
+  }
+  render();
+};
 
 async function loadStartup() {
   const { supported, on, problem } = await (await fetch('/api/startup')).json();
@@ -344,7 +376,8 @@ async function startBrowserMic() {
 const events = new EventSource('/api/events');
 events.onmessage = ({ data }) => { state = JSON.parse(data); online = true; render(); };
 events.onerror = () => { online = false; render(); };
-addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') { loadMics(); openStartup(); } render(); });
-navigator.mediaDevices?.addEventListener('devicechange', loadMics);
+addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') { loadMics(); loadSpeakers(); openStartup(); } render(); });
+navigator.mediaDevices?.addEventListener('devicechange', () => { loadMics(); loadSpeakers(); });
 loadMics();
+loadSpeakers();
 openStartup();

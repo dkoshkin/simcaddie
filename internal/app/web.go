@@ -18,7 +18,6 @@ import (
 	"strconv"
 	"time"
 
-	"github.com/dkoshkin/simcaddie/internal/audio"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
 
@@ -38,7 +37,8 @@ func (a *App) Handler() http.Handler {
 	mux.HandleFunc("GET /api/mics", a.getMics)
 	mux.HandleFunc("GET /api/startup", a.getStartup)
 	mux.HandleFunc("POST /api/startup", a.postStartup)
-	mux.HandleFunc("GET /api/recording.wav", a.getRecording)
+	mux.HandleFunc("GET /api/speakers", a.getSpeakers)
+	mux.HandleFunc("POST /api/speakers/test", a.postTestSpeaker)
 	mux.HandleFunc("POST /api/audio", a.postAudio)
 	return localOnly(http.NewCrossOriginProtection().Handler(mux))
 }
@@ -141,21 +141,6 @@ func (a *App) postAudio(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func (a *App) getRecording(w http.ResponseWriter, _ *http.Request) {
-	a.mu.Lock()
-	samples, rate := slices.Clone(a.audio), a.rate
-	a.mu.Unlock()
-	if len(samples) == 0 {
-		http.Error(w, "nothing recorded yet", http.StatusNotFound)
-		return
-	}
-	w.Header().Set("Content-Type", "audio/wav")
-	w.Header().Set("Content-Disposition", `attachment; filename="simcaddie.wav"`)
-	if _, err := w.Write(audio.EncodeWAV(samples, rate)); err != nil {
-		log.Printf("send recording: %v", err)
-	}
 }
 
 func writeJSON(w http.ResponseWriter, v any) {

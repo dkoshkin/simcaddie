@@ -15,7 +15,6 @@ import (
 )
 
 const (
-	recordSeconds = 15
 	minConfidence = 0.6             // the least sure word of a command
 	followUp      = 5 * time.Second // to finish after saying only the wake word
 	silence       = -120.0          // dB
@@ -44,7 +43,7 @@ func (a *App) hear(source string, rate int, samples []float32, now time.Time) er
 		return nil // the last bit before it closed
 	}
 	if a.micSource != source || a.rate != rate {
-		a.micSource, a.rate, a.audio, a.soundAt = source, rate, nil, now
+		a.micSource, a.rate, a.soundAt = source, rate, now
 		a.changed()
 	}
 	a.micHeardAt = now
@@ -59,10 +58,6 @@ func (a *App) hear(source string, rate int, samples []float32, now time.Time) er
 	if level := int(max(0, min(10, (db+60)/5))); level != a.level {
 		a.level = level
 		a.changed()
-	}
-	a.audio = append(a.audio, pcm...)
-	if drop := len(a.audio) - recordSeconds*rate; drop > 0 {
-		a.audio = slices.Delete(a.audio, 0, drop)
 	}
 	if a.known == nil {
 		return nil // the speech engine is still starting
@@ -147,6 +142,6 @@ func transcript(words []phrases.Word) string {
 
 func (a *App) sound(good bool) {
 	if a.cfg.Sounds {
-		a.opts.Tone(good)
+		a.opts.Tone(a.cfg.Speaker, good)
 	}
 }

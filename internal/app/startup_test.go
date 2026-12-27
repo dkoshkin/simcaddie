@@ -101,8 +101,8 @@ func TestStartupSetting(t *testing.T) {
 	}
 }
 
-// TestRunRefreshesStartup runs the whole app, but without a folder for the speech engine.
-func TestRunRefreshesStartup(t *testing.T) {
+// TestRunStartsEverything runs the whole app, but without a folder for the speech engine.
+func TestRunStartsEverything(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.opts.CacheDir = filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(a.opts.CacheDir, nil, 0o600); err != nil {
@@ -111,6 +111,8 @@ func TestRunRefreshesStartup(t *testing.T) {
 	setAddress(t, a, "127.0.0.1:1")
 	s := &fakeStartup{}
 	a.opts.Startup = s
+	a.opts.Speakers = (&fakeSpeakers{}).list
+	chooseSpeaker(t, a, headset)
 	ctx, stop := context.WithCancel(t.Context())
 	done := make(chan struct{})
 	go func() { a.Run(ctx); close(done) }()
@@ -119,6 +121,7 @@ func TestRunRefreshesStartup(t *testing.T) {
 		defer s.mu.Unlock()
 		return s.refreshed == 1
 	})
+	until(t, "looked for the speaker", func() bool { return a.view().SpeakerProblem == unplugged })
 	until(t, "speech failed", func() bool { return a.view().Speech.Text != "" })
 	stop()
 	<-done
