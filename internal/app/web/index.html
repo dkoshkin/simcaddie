@@ -5,6 +5,7 @@
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title>SimCaddie</title>
 <link rel="icon" href="data:,">
+<link rel="stylesheet" href="shared.css">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
@@ -27,14 +28,14 @@
   </div>
   <ol id="history" aria-label="Earlier commands"></ol>
   <p id="statusNewer" class="newer" hidden></p>
-  <footer>
+  <div class="details">
     <dl>
       <div><dt>Microphone</dt><dd id="micText"></dd></div>
       <div><dt>Pureplay</dt><dd id="gameText"></dd></div>
       <div><dt>Up now</dt><dd id="playerText"></dd></div>
     </dl>
     <button id="pause"></button>
-  </footer>
+  </div>
 </main>
 
 <main id="commands" hidden>
@@ -148,6 +149,14 @@
     <p>SimCaddie then asks GitHub for the latest version when it starts, and once a day. It sends nothing about you or your game.</p>
   </section>
 </main>
+<footer>
+  <a href="https://github.com/dkoshkin/simcaddie">Source code</a>
+  <a href="https://github.com/dkoshkin/simcaddie#readme">Read me</a>
+  <a href="https://github.com/dkoshkin/simcaddie/issues">Report a problem</a>
+  <a href="LICENSE.txt">License</a>
+  <a href="notices.html">Notices</a>
+  <p>© 2026 Dimitri Koshkin. Open source under Apache 2.0. Not affiliated with Pureplay.</p>
+</footer>
 <script type="module" src="app.js"></script>
 </body>
 </html>

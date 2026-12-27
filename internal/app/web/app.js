@@ -22,6 +22,9 @@ async function act(what, more = {}) {
   }
 }
 
+// Leaving this page would turn off the browser's microphone.
+for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
+
 // ---- Pages ---------------------------------------------------------------
 
 const page = () => {

@@ -1,0 +1,14 @@
+/* The look that the app and the website share. internal/app/web and site/public have the same copy, and a test checks it. */
+@font-face { font-family: Archivo; src: url(archivo.woff) format("woff"); font-weight: 100 900; font-display: swap; }
+:root { color-scheme: dark; --bg: #0b0d0a; --panel: #151813; --line: #2b3027; --edge: #6b7263; --ink: #f2f3ec; --soft: #b4b8ab; --lime: #c9ff4a; --warn: #ffb45c; }
+* { box-sizing: border-box; }
+[hidden] { display: none !important; }
+body { margin: 0; padding: 36px clamp(20px, 5vw, 72px) 48px; background: var(--bg); color: var(--ink); font: 18px/1.5 Archivo, sans-serif; }
+em { font-style: normal; color: var(--lime); }
+a { color: var(--lime); }
+:focus-visible { outline: 3px solid var(--lime); outline-offset: 3px; }
+.brand { font-size: 22px; font-weight: 800; letter-spacing: -.03em; }
+footer { display: flex; flex-wrap: wrap; gap: 0 28px; padding-top: 20px; border-top: 1px solid var(--line); font-size: 16px; color: var(--soft); }
+footer a { padding: 10px 0; color: inherit; }
+footer a:hover { color: var(--ink); }
+footer p { flex-basis: 100%; margin: 0; padding: 10px 0; }

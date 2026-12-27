@@ -8,12 +8,15 @@ import (
 	"encoding/binary"
 	"encoding/json"
 	"io"
+	"io/fs"
 	"math"
 	"net/http"
 	"net/http/httptest"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dkoshkin/simcaddie"
 )
 
 // ask sends a request the way a browser on this PC would, unless change says otherwise.
@@ -61,6 +64,25 @@ func TestNoRecording(t *testing.T) {
 	if !strings.Contains(page, "<p>Audio is never saved, and never leaves this PC.</p>") ||
 		strings.Contains(page, "recording") {
 		t.Error("the page does not say that audio is never saved")
+	}
+}
+
+// The footer has the same links on the website, where hack/site/assemble.sh puts the same files.
+func TestLicenseLinks(t *testing.T) {
+	a, _ := newTestApp(t)
+	pages := text(t, ask(t, a, http.MethodGet, "/", "")) + text(t, ask(t, a, http.MethodGet, "/notices.html", ""))
+	paths, err := fs.Glob(simcaddie.Notices, "licenses/*.txt")
+	if err != nil || len(paths) == 0 {
+		t.Fatalf("no licenses: %v", err)
+	}
+	for _, path := range append(paths, "LICENSE.txt", "notices.html") {
+		if !strings.Contains(pages, `href="`+path+`"`) {
+			t.Errorf("nothing links to %s", path)
+		}
+		resp := ask(t, a, http.MethodGet, "/"+path, "")
+		if resp.StatusCode != http.StatusOK || len(text(t, resp)) < 1000 {
+			t.Errorf("%s: %s", path, resp.Status)
+		}
 	}
 }
 

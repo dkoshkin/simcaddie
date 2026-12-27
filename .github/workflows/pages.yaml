@@ -10,6 +10,8 @@ on:
     paths: &paths
       - site/public/**
       - hack/site/**
+      - LICENSE
+      - licenses/**
       - .github/workflows/pages.yaml
   # This runs the workflow and the script from main, never those of the pull request. It has to, because only main
   # may publish to GitHub Pages. The pull request's files are only copied.
