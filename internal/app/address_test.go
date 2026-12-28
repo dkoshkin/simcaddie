@@ -139,7 +139,7 @@ func TestChangeAddressAnswersEverything(t *testing.T) {
 	g.NewShot(1, "d")
 	ready(t, a)
 	g.Mute()
-	a.say("jupiter aim left")
+	a.say(sayAimLeft)
 	g.Hit()
 	until(t, "the ball in the air", func() bool {
 		a.mu.Lock()

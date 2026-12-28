@@ -26,7 +26,7 @@ func tone(notes ...float64) []byte {
 	return EncodeWAV(x, toneRate)
 }
 
-// PlayTone plays a short sound: a higher one when a command is understood, and a lower one when
+// PlayTone plays a short sound: a higher one when a command is done, and a lower one when
 // it is not. It does not wait for the sound, and a new sound replaces one that is still playing.
 // An empty name is the default output device.
 func PlayTone(speaker string, good bool) { playTone(speaker, good, playSound) }

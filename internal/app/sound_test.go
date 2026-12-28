@@ -8,8 +8,10 @@ import (
 	"slices"
 	"sync"
 	"testing"
+	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
+	"github.com/dkoshkin/simcaddie/test/fakes"
 )
 
 const high, low = true, false
@@ -78,8 +80,8 @@ func TestSounds(t *testing.T) {
 	is("wake up", high)
 
 	g.Mute()
-	a.say("jupiter aim left")
-	is("before Pureplay answers", high)
+	a.say(sayAimLeft)
+	is("before Pureplay answers")
 	refuse := func() {
 		a.update(func() {
 			for id := range a.pending {
@@ -91,21 +93,92 @@ func TestSounds(t *testing.T) {
 	refuse()
 	is("Pureplay refused", low)
 	a.say("jupiter eight iron")
-	is("before Pureplay answers", high)
+	is("before Pureplay answers")
 	for range maxTries {
 		is("not given up yet")
 		refuse()
 	}
 	is("Pureplay refused the club", low)
 
-	a.say("jupiter aim left")
-	is("before Pureplay answers", high)
+	a.say(sayAimLeft)
+	is("before Pureplay answers")
 	g.Disconnect()
 	until(t, "no answer", func() bool { return a.last().State == stateFailed })
 	is("Pureplay did not answer", low)
-	for _, say := range []string{"jupiter aim left", saySevenIron} {
+	for _, say := range []string{sayAimLeft, saySevenIron} {
 		a.say(say)
 		is("not connected: "+say, low)
+	}
+}
+
+// TestSoundWhenDone is about commands that Pureplay carries out: they sound once, when it did.
+func TestSoundWhenDone(t *testing.T) {
+	a, g := play(t)
+	s := &sounds{}
+	a.opts.Tone = s.tone
+	is := func(what string, want ...bool) {
+		t.Helper()
+		if got := s.take(); !slices.Equal(got, want) {
+			t.Errorf("%s: played %v, want %v", what, got, want)
+		}
+	}
+	done := func() {
+		t.Helper()
+		until(t, "done", func() bool { return a.last().State == stateDone })
+	}
+
+	a.say(saySevenIron)
+	is("no shot yet")
+	g.NewShot(1, "d")
+	done()
+	is("the shot is ready", high)
+	a.say(saySevenIron)
+	is("already on that club", high)
+	for _, say := range []string{sayAimLeft, "jupiter reset aim", "jupiter suggested club"} {
+		a.say(say)
+		done()
+		is(say, high)
+	}
+
+	g.Hit()
+	until(t, "the ball in the air", func() bool {
+		a.mu.Lock()
+		defer a.mu.Unlock()
+		return !a.isAllowed(pureplay.SetClub)
+	})
+	is("a club that was used")
+	a.say(saySevenIron)
+	a.say("jupiter eight iron")
+	is("replaced while waiting")
+	g.Choose("9")
+	until(t, "replaced", func() bool { return a.last().State == stateFailed })
+	is("a club chosen by hand")
+}
+
+// TestSoundWhenDropped is about a club that was still waiting for a shot.
+func TestSoundWhenDropped(t *testing.T) {
+	for what, drop := range map[string]func(a *App, g *fakes.Game){
+		"no shot in time": func(a *App, _ *fakes.Game) { a.tick(time.Now().Add(wantFor + time.Second)) },
+		"disconnected":    func(_ *App, g *fakes.Game) { g.Disconnect() },
+		"hit first":       func(_ *App, g *fakes.Game) { g.Hit() },
+	} {
+		t.Run(what, func(t *testing.T) {
+			a, g := play(t)
+			s := &sounds{}
+			a.opts.Tone = s.tone
+			g.NewShot(1, "d")
+			ready(t, a)
+			g.Mute() // so the club is never confirmed
+			a.say(saySevenIron)
+			if got := s.take(); len(got) != 0 {
+				t.Errorf("played %v while waiting", got)
+			}
+			drop(a, g)
+			until(t, "dropped", func() bool { return a.last().State == stateFailed })
+			if got := s.take(); !slices.Equal(got, []bool{low}) {
+				t.Errorf("played %v, want the low sound", got)
+			}
+		})
 	}
 }
 

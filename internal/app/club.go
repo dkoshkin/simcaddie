@@ -30,7 +30,7 @@ type want struct {
 
 // wantClub asks for a club now, or as soon as the next shot is ready.
 func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
-	a.dropWant("Replaced by your next command.")
+	a.replaceWant("Replaced by your next command.")
 	if problem := a.linkProblem(); problem != "" {
 		a.fail(e, problem)
 		return
@@ -40,10 +40,18 @@ func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
 	a.apply()
 }
 
-// dropWant forgets the club that was asked for, and says why if it was still waiting.
+// dropWant gives up on the club that was asked for. If it was still waiting, the player hears that.
 func (a *App) dropWant(why string) {
 	if a.want != nil && !a.want.isDone {
-		a.want.entry.fail(why)
+		a.fail(a.want.entry, why)
+	}
+	a.want = nil
+}
+
+// replaceWant is for when the player asked for something else. That needs no sound for the club before it.
+func (a *App) replaceWant(why string) {
+	if a.want != nil && !a.want.isDone {
+		a.want.entry.State, a.want.entry.Result = stateFailed, why
 	}
 	a.want = nil
 }
@@ -72,7 +80,7 @@ func (a *App) apply() {
 		if !w.isDone {
 			w.isDone = true
 			w.entry.Label = club.Name
-			w.entry.succeed("Pureplay is on your " + club.Name + ".")
+			a.succeed(w.entry, "Pureplay is on your "+club.Name+".")
 		}
 	case w.tries >= maxTries:
 		if !w.isDone {
