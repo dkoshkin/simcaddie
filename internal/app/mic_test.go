@@ -123,9 +123,8 @@ func TestNativeMic(t *testing.T) {
 	})
 }
 
-// TestOldSettingsUseNativeMic has settings from a Mac without its own microphone, which kept the
-// choice in the browser.
-func TestOldSettingsUseNativeMic(t *testing.T) {
+// TestSavedMicIsUsed starts with settings from an earlier run.
+func TestSavedMicIsUsed(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "config.json")
 	old := `{"token": "PPA-1", "wake": "hey", "mic": {"browser": false, "name": ""}, "sounds": true}`
 	if err := os.WriteFile(path, []byte(old), 0o600); err != nil {

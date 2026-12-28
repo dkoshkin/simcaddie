@@ -41,7 +41,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
 | Calling Windows and macOS | `internal/winapi/`, `internal/macapi/` | `SystemDLL`, `SystemFile`, `Framework`, `Bind` |
-| Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
+| Settings | `internal/config/config.go` | `Config`, `Load`, `Save` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
 | Starting up | `cmd/simcaddie/main.go` | `parseFlags`, `run`, `serve`, `appOptions` |
 | Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |

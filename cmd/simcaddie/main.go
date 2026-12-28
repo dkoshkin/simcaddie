@@ -86,9 +86,6 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		_, err := fmt.Fprintln(out, appVersion)
 		return err
 	}
-	if s.dir == filepath.Join(home, config.Name) {
-		config.KeepOldFolder(home)
-	}
 	if abs, err := filepath.Abs(s.dir); err == nil {
 		s.dir = abs // starting the speech engine changes the current folder
 	}

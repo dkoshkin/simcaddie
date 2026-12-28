@@ -123,7 +123,7 @@ No new fields, and an existing `config.json` is unchanged. "Start with Windows" 
 - When the microphone opens, closes or changes, or a test ends because Pureplay connected, the recognizer starts over.
   Half a sentence from before is then not joined to the next one. (test: TestHalfASentence)
 - `app.Options` gets the startup setting as an interface, nil on other systems, so tests can use a fake one. The code
-  in `startup_windows.go` stays there. Renaming the old SimVoice entry keeps working.
+  in `startup_windows.go` stays there.
 - Updating the path runs in the background after the web page's address is taken, so it does not slow down starting, and
   a second copy never gets that far.
 - The README's setup steps, its table of differences, and the parts of `mac-app.md` and `mac-microphone.md` that this

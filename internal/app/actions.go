@@ -101,7 +101,7 @@ func (a *App) setWake(x *action) error {
 	if _, taken := a.book.Command(wake); taken {
 		return fmt.Errorf("“%s” is already a command", wake)
 	}
-	a.cfg.Wake, a.cfg.WakeChosen = wake, true
+	a.cfg.Wake = wake
 	a.save()
 	a.rebuild()
 	return nil

@@ -9,9 +9,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"log"
 	"os"
-	"path/filepath"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
@@ -19,17 +17,16 @@ import (
 
 // Config is everything kept between runs.
 type Config struct {
-	Token      string               `json:"token"`              // from Pureplay on this computer, sent on every connection
-	Pureplay   string               `json:"pureplay,omitempty"` // host:port, or "" for this computer
-	Tokens     map[string]string    `json:"tokens,omitempty"`   // by host:port, for Pureplay anywhere else
-	Wake       string               `json:"wake"`
-	WakeChosen bool                 `json:"wakeChosen"` // false while it is only the default
-	Mic        Mic                  `json:"mic"`
-	Sounds     bool                 `json:"sounds"`
-	Speaker    string               `json:"speaker,omitempty"` // the output device, or "" for the default one
-	Keys       []phrases.KeyCommand `json:"keys"`
-	Bags       []phrases.Club       `json:"clubs"` // last clubs Pureplay sent, for their names
-	Carry      map[string]int       `json:"carry"` // yards by clubId, for the clubs the player filled in
+	Token    string               `json:"token"`              // from Pureplay on this computer, sent on every connection
+	Pureplay string               `json:"pureplay,omitempty"` // host:port, or "" for this computer
+	Tokens   map[string]string    `json:"tokens,omitempty"`   // by host:port, for Pureplay anywhere else
+	Wake     string               `json:"wake"`
+	Mic      Mic                  `json:"mic"`
+	Sounds   bool                 `json:"sounds"`
+	Speaker  string               `json:"speaker,omitempty"` // the output device, or "" for the default one
+	Keys     []phrases.KeyCommand `json:"keys"`
+	Bags     []phrases.Club       `json:"clubs"` // last clubs Pureplay sent, for their names
+	Carry    map[string]int       `json:"carry"` // yards by clubId, for the clubs the player filled in
 
 	CheckUpdates bool `json:"checkUpdates"`
 }
@@ -58,12 +55,6 @@ func Load(path string) (Config, error) {
 	cfg.Keys = nil // or saved commands would be merged into the defaults
 	if err := json.Unmarshal(data, &cfg); err != nil {
 		return cfg, fmt.Errorf("read %s: %w", path, err)
-	}
-	if !cfg.WakeChosen {
-		cfg.Wake = DefaultWake // the default used to be another word
-	}
-	if cfg.Carry == nil {
-		cfg.Carry = map[string]int{}
 	}
 	return cfg, nil
 }
@@ -101,20 +92,5 @@ func (c *Config) Save(path string) error {
 	return os.Rename(tmp, path)
 }
 
-const (
-	// Name is what the app calls its folders and its entry in Windows' startup list.
-	Name = "simcaddie"
-	// OldName is what the app was called first.
-	OldName = "SimVoice"
-)
-
-// KeepOldFolder carries settings over from before the app was renamed.
-func KeepOldFolder(home string) {
-	from, to := filepath.Join(home, OldName), filepath.Join(home, Name)
-	if _, err := os.Stat(to); err == nil {
-		return
-	}
-	if err := os.Rename(from, to); err != nil && !os.IsNotExist(err) {
-		log.Printf("settings were not carried over from %s: %v", from, err)
-	}
-}
+// Name is what the app calls its folders and its entry in Windows' startup list.
+const Name = "simcaddie"
