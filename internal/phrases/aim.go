@@ -11,7 +11,7 @@ import (
 // Aim works out the angle for a command, and the yards it comes to.
 func (cmd Command) Aim(distance float64) (degrees, sideways float64) {
 	sideways = math.Abs(float64(cmd.FeetRight)) / 3
-	if cmd.Arg == aimScaled {
+	if cmd.Unit == aimScaled {
 		// Without a number, a chip gets a smaller change than a full shot.
 		sideways = min(sideways, distance*sideways/50)
 	}
@@ -37,7 +37,7 @@ func (cmd Command) AimResult(degrees, distance float64) string {
 	}
 	moved := math.Tan(math.Abs(degrees)*math.Pi/180) * distance
 	amount := count(int(math.Round(moved)), "yard", "yards")
-	if cmd.Arg == aimFeet || moved < 1.5 {
+	if cmd.Unit == aimFeet || moved < 1.5 {
 		amount = count(int(math.Round(moved*3)), "foot", "feet")
 	}
 	away := count(int(math.Round(distance)), "yard", "yards")

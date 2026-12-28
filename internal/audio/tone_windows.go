@@ -36,12 +36,6 @@ type waveOutCaps struct {
 // This fails to compile if Go lays the struct out differently from Windows.
 var _ [84]byte = [unsafe.Sizeof(waveOutCaps{})]byte{}
 
-// device is a speaker. Its id is its place in Windows' list.
-type device struct {
-	id   uint32
-	name string
-}
-
 // winSpeaker plays through Windows' waveOut API.
 type winSpeaker struct{}
 
@@ -64,35 +58,55 @@ func (winSpeaker) play(to *device, wav []byte) (playing func() bool, shut func()
 	if to != nil {
 		id = uintptr(to.id)
 	}
-	format := waveFormat{
-		Tag: 1, Channels: 1, SamplesPerSec: toneRate, AvgPerSec: toneRate * 2, BlockAlign: 2, Bits: 16,
-	}
+	format := pcmFormat(toneRate)
 	var handle uintptr
 	if r, _, _ := waveOutOpen.Call(
 		uintptr(unsafe.Pointer(&handle)), id, uintptr(unsafe.Pointer(&format)), 0, 0, 0,
 	); r != 0 {
 		return nil, nil, waveError(r)
 	}
-	// Windows uses these from outside Go, so they must stay put until it is done.
-	samples := wav[wavHeader:]
-	header := &waveHeader{Data: (*int16)(unsafe.Pointer(&samples[0])), BufferLength: uint32(len(samples))}
-	pin := &runtime.Pinner{}
-	pin.Pin(&samples[0])
-	pin.Pin(header)
-	h, size := uintptr(unsafe.Pointer(header)), unsafe.Sizeof(*header)
-	shut = func() {
-		_, _, _ = waveOutReset.Call(handle)
-		_, _, _ = waveOutUnprepare.Call(handle, h, size)
-		_, _, _ = waveOutClose.Call(handle)
-		pin.Unpin()
+	s := newOpenedSpeaker(handle, wav[wavHeader:])
+	if err := s.start(); err != nil {
+		s.close()
+		return nil, nil, err
 	}
-	if r, _, _ := waveOutPrepare.Call(handle, h, size); r != 0 {
-		shut()
-		return nil, nil, waveError(r)
+	return s.isPlaying, s.close, nil
+}
+
+// openedSpeaker is playing one sound. Windows uses the header and the samples from outside Go, so they
+// are pinned until it is closed.
+type openedSpeaker struct {
+	handle uintptr
+	header *waveHeader
+	pin    runtime.Pinner
+}
+
+func newOpenedSpeaker(handle uintptr, samples []byte) *openedSpeaker {
+	s := &openedSpeaker{
+		handle: handle,
+		header: &waveHeader{Data: (*int16)(unsafe.Pointer(&samples[0])), BufferLength: uint32(len(samples))},
 	}
-	if r, _, _ := waveOutWrite.Call(handle, h, size); r != 0 {
-		shut()
-		return nil, nil, waveError(r)
+	s.pin.Pin(&samples[0])
+	s.pin.Pin(s.header)
+	return s
+}
+
+func (s *openedSpeaker) start() error {
+	if r, _, _ := waveOutPrepare.Call(s.handle, uintptr(unsafe.Pointer(s.header)), headerSize); r != 0 {
+		return waveError(r)
 	}
-	return func() bool { return readFlags(header)&headerDone == 0 }, shut, nil
+	if r, _, _ := waveOutWrite.Call(s.handle, uintptr(unsafe.Pointer(s.header)), headerSize); r != 0 {
+		return waveError(r)
+	}
+	return nil
+}
+
+func (s *openedSpeaker) isPlaying() bool { return readFlags(s.header)&headerDone == 0 }
+
+// close also ends a sound that is still playing.
+func (s *openedSpeaker) close() {
+	_, _, _ = waveOutReset.Call(s.handle)
+	_, _, _ = waveOutUnprepare.Call(s.handle, uintptr(unsafe.Pointer(s.header)), headerSize)
+	_, _, _ = waveOutClose.Call(s.handle)
+	s.pin.Unpin()
 }

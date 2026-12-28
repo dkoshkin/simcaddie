@@ -29,7 +29,7 @@ Do not write code in this stage.
    - "Sending commands": apps can only change aim and club. There is no command to play a shot, and
      `aim.set` is only for apps Pureplay has approved.
    - "Readiness": `allowedCommands` and `blockers` decide what can be sent now.
-   - "Event reference": a new event must also be added to `subscriptions`.
+   - "Event reference": a new event must also be added to `gameEvents`.
 
    If the API cannot do it, say so and ask whether a keyboard shortcut is acceptable. Shortcuts come
    from Pureplay's "Keyboard shortcuts" help page.

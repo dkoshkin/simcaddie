@@ -12,3 +12,7 @@ coverage:
     patch:
       default:
         target: 75%
+
+# Helpers and fakes for the tests of other packages. Go only counts what a package's own tests run.
+ignore:
+  - test

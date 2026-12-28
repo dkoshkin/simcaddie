@@ -21,10 +21,11 @@ import (
 
 // A minimal WebSocket client (RFC 6455): just what Pureplay's Accessory API needs.
 const (
-	wsText, wsBinary, wsClose, wsPing, wsPong = 1, 2, 8, 9, 10
+	wsText, wsClose, wsPing, wsPong = 1, 8, 9, 10
 
-	wsMaxMessage = 16 << 20
-	wsTimeout    = 5 * time.Second
+	wsMaxMessage  = 16 << 20
+	wsTimeout     = 5 * time.Second
+	wsNoCloseCode = 1005 // stands for a close frame without a code
 )
 
 type wsConn struct {
@@ -90,52 +91,75 @@ func (c *wsConn) Close() error { return c.conn.Close() }
 func (c *wsConn) Read() ([]byte, error) {
 	var msg []byte
 	for {
-		var head [2]byte
-		if _, err := io.ReadFull(c.r, head[:]); err != nil {
+		f, err := c.readFrame(wsMaxMessage - uint64(len(msg)))
+		if err != nil {
 			return nil, err
 		}
-		final, op, size := head[0]&0x80 != 0, int(head[0]&0x0f), uint64(head[1]&0x7f)
-		if head[1]&0x80 != 0 {
-			return nil, errors.New("server sent a masked frame")
-		}
-		var ext [8]byte
-		switch size {
-		case 126:
-			if _, err := io.ReadFull(c.r, ext[:2]); err != nil {
-				return nil, err
-			}
-			size = uint64(binary.BigEndian.Uint16(ext[:2]))
-		case 127:
-			if _, err := io.ReadFull(c.r, ext[:]); err != nil {
-				return nil, err
-			}
-			size = binary.BigEndian.Uint64(ext[:])
-		}
-		if size > wsMaxMessage || uint64(len(msg))+size > wsMaxMessage {
-			return nil, errors.New("message is too large")
-		}
-		body := make([]byte, size)
-		if _, err := io.ReadFull(c.r, body); err != nil {
-			return nil, err
-		}
-		switch op {
+		switch f.op {
 		case wsPing:
-			_ = c.write(wsPong, body) // if this fails, why it was closed may still be there to read
+			_ = c.write(wsPong, f.body) // if this fails, why it was closed may still be there to read
 		case wsPong:
 		case wsClose:
-			code := 1005
-			if len(body) >= 2 {
-				code = int(binary.BigEndian.Uint16(body))
-			}
-			_ = c.write(wsClose, body) // it is closing either way
-			return nil, closeError{code}
+			_ = c.write(wsClose, f.body) // it is closing either way
+			return nil, closeError{f.closeCode()}
 		default:
-			msg = append(msg, body...)
-			if final {
+			msg = append(msg, f.body...)
+			if f.isFinal {
 				return msg, nil
 			}
 		}
 	}
+}
+
+// frame is one part of a message, or a whole one.
+type frame struct {
+	op      byte
+	isFinal bool // the last part of its message
+	body    []byte
+}
+
+// closeCode is why the other side closed the connection.
+func (f *frame) closeCode() int {
+	if len(f.body) < 2 {
+		return wsNoCloseCode
+	}
+	return int(binary.BigEndian.Uint16(f.body))
+}
+
+// readFrame reads one frame with a body of at most this many bytes.
+func (c *wsConn) readFrame(most uint64) (*frame, error) {
+	var head [2]byte
+	if _, err := io.ReadFull(c.r, head[:]); err != nil {
+		return nil, err
+	}
+	if head[1]&0x80 != 0 {
+		return nil, errors.New("server sent a masked frame")
+	}
+	size, err := c.readSize(head[1])
+	if err != nil {
+		return nil, err
+	}
+	if size > most {
+		return nil, errors.New("message is too large")
+	}
+	f := &frame{op: head[0] & 0x0f, isFinal: head[0]&0x80 != 0, body: make([]byte, size)}
+	_, err = io.ReadFull(c.r, f.body)
+	return f, err
+}
+
+// readSize gives the size of a body. Only a small one fits in the header, and 126 and 127 stand for a
+// larger one in the next 2 or 8 bytes.
+func (c *wsConn) readSize(inHeader byte) (uint64, error) {
+	var ext [8]byte
+	switch inHeader {
+	case 126:
+		_, err := io.ReadFull(c.r, ext[:2])
+		return uint64(binary.BigEndian.Uint16(ext[:2])), err
+	case 127:
+		_, err := io.ReadFull(c.r, ext[:])
+		return binary.BigEndian.Uint64(ext[:]), err
+	}
+	return uint64(inHeader), nil
 }
 
 func (c *wsConn) Write(msg []byte) error { return c.write(wsText, msg) }

@@ -25,6 +25,12 @@ var modelZip []byte
 // speechVersion names the cache folder, so change it whenever one of the zip files changes.
 const speechVersion = "vosk-0.3.45-small-en-us-0.15"
 
+// The folders in the cache folder.
+const (
+	modelDir  = "model"
+	engineDir = "engine"
+)
+
 // Model is the loaded speech model.
 type Model struct{ handle uintptr }
 
@@ -68,22 +74,10 @@ func parseWords(text string) []phrases.Word {
 // current folder.
 func Start(cache string) (*Model, error) {
 	dir := filepath.Join(cache, speechVersion)
-	done := filepath.Join(dir, "complete")
-	if _, err := os.Stat(done); err != nil {
-		if err := os.RemoveAll(dir); err != nil {
-			return nil, err
-		}
-		if err := unpack(modelZip, filepath.Join(dir, "model")); err != nil {
-			return nil, err
-		}
-		if err := unpack(engineZip, filepath.Join(dir, "engine")); err != nil {
-			return nil, err
-		}
-		if err := os.WriteFile(done, nil, 0o600); err != nil {
-			return nil, err
-		}
+	if err := unpackOnce(dir); err != nil {
+		return nil, err
 	}
-	if err := voskLoad(filepath.Join(dir, "engine")); err != nil {
+	if err := voskLoad(filepath.Join(dir, engineDir)); err != nil {
 		return nil, err
 	}
 	// The engine cannot open folders whose names have letters outside the Windows code
@@ -91,11 +85,29 @@ func Start(cache string) (*Model, error) {
 	if err := os.Chdir(dir); err != nil {
 		return nil, err
 	}
-	model := voskModel("model")
+	model := voskModel(modelDir)
 	if model == 0 {
 		return nil, fmt.Errorf("the speech model in %s did not load", dir)
 	}
 	return &Model{model}, nil
+}
+
+// unpackOnce starts over when the app was closed before it was done.
+func unpackOnce(dir string) error {
+	done := filepath.Join(dir, "complete")
+	if _, err := os.Stat(done); err == nil {
+		return nil
+	}
+	if err := os.RemoveAll(dir); err != nil {
+		return err
+	}
+	if err := unpack(modelZip, filepath.Join(dir, modelDir)); err != nil {
+		return err
+	}
+	if err := unpack(engineZip, filepath.Join(dir, engineDir)); err != nil {
+		return err
+	}
+	return os.WriteFile(done, nil, 0o600)
 }
 
 func unpack(data []byte, dir string) error {

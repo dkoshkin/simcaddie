@@ -12,6 +12,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const (
@@ -139,9 +141,7 @@ func TestSpeakerProblem(t *testing.T) {
 		a, _ := newTestApp(t)
 		s := &fakeSpeakers{names: []string{headset}}
 		a.opts.Speakers = s.list
-		ctx, stop := context.WithCancel(t.Context())
-		done := make(chan struct{})
-		go func() { a.watchSpeaker(ctx); close(done) }()
+		helpers.Background(t, a.watchSpeaker)
 		is := func(want string) {
 			t.Helper()
 			if got := a.view().SpeakerProblem; got != want {
@@ -176,8 +176,6 @@ func TestSpeakerProblem(t *testing.T) {
 		time.Sleep(speakerCheck)
 		synctest.Wait()
 		is("")
-		stop()
-		<-done
 	})
 }
 

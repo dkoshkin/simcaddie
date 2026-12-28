@@ -17,10 +17,7 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
-const (
-	tickEvery  = 250 * time.Millisecond
-	micTimeout = 3 * time.Second // without audio, before the microphone counts as off
-)
+const tickEvery = 250 * time.Millisecond
 
 // Options are the parts that depend on the PC.
 type Options struct {
@@ -41,48 +38,48 @@ type Options struct {
 // App holds all state behind one lock. The microphone, Pureplay and the web page each
 // change it, and everything on screen is worked out from it.
 type App struct {
-	mu     sync.Mutex
-	opts   Options
-	cfg    config.Config
-	game   game
-	client *pureplay.Client
-	// handler is what the client reports to. It is replaced along with the client.
-	handler *gameHandler
-	book    *phrases.Phrasebook
-	known   func(string) bool // whether the model has a word; nil until it is loaded
-	paused  bool
+	mu   sync.Mutex
+	opts Options
+	cfg  config.Config
 
-	want      *want
-	pending   map[string]pendingReply // by command id
-	commandNo int
-	followBy  time.Time
-	history   []*Entry // newest first
+	// The connection to Pureplay.
+	game        game
+	addr        string // of Pureplay, as host:port
+	client      *pureplay.Client
+	handler     *gameHandler            // what the client reports to; replaced along with it
+	gameChanged signal                  // the client was replaced
+	pending     map[string]pendingReply // by command id
+	commandNo   int
 
+	// What was said, and what came of it.
+	book     *phrases.Phrasebook
+	says     []sayView // what to say for each club, made along with book
+	paused   bool
+	followBy time.Time
+	want     *want
+	history  []*Entry // newest first
+
+	// The speech engine.
+	known         func(string) bool // whether the model has a word; nil until it is loaded
 	speechProblem string
-	micOn         bool      // whether the PC's own microphone should be open
-	testUntil     time.Time // when the microphone test ends, or zero
-	micSource     string    // who is feeding audio: "pc" for its own microphone, a browser session, or ""
-	micProblem    string
-	micHeardAt    time.Time
-	soundAt       time.Time // last time the audio was not pure zeros
-	rate          int
-	level         int // what the page shows, 0 to 10
+	audioIn       chan audioChunk
+	newBook       signal // the recognizer has to start over
 
+	// The microphone and the output device.
+	mic            micState
+	micChanged     signal // another microphone was chosen, or mic.isOn changed
+	speakerProblem string // why the chosen output device cannot be used, or ""
+	speakerChanged signal // another output device was chosen
+
+	// Updates of the app.
 	newer        *update.Release // that is available, or nil
-	checkChanged chan struct{}   // checking for updates was turned on or off
+	checkChanged signal          // checking for updates was turned on or off
 	install      install
-	installNow   chan struct{} // the player asked for it
+	installNow   signal        // the player asked for it
 	replacing    chan struct{} // has something in it while the program is replaced
 
-	speakerProblem string // why the chosen output device cannot be used, or ""
-
-	saveProblem    string
-	audioIn        chan audioChunk
-	newBook        chan struct{}
-	micChanged     chan struct{} // another microphone was chosen, or micOn changed
-	speakerChanged chan struct{} // another output device was chosen
-	gameChanged    chan struct{} // the client was replaced
-	watchers       chan struct{} // closed and replaced on every change
+	saveProblem string
+	watchers    chan struct{} // closed and replaced on every change
 }
 
 // New loads the settings and makes an app that is not listening yet.
@@ -107,13 +104,13 @@ func New(opts *Options) (*App, error) {
 		game:           game{link: linkSearching},
 		pending:        map[string]pendingReply{},
 		audioIn:        make(chan audioChunk, 100),
-		newBook:        make(chan struct{}, 1),
-		micChanged:     make(chan struct{}, 1),
-		speakerChanged: make(chan struct{}, 1),
-		checkChanged:   make(chan struct{}, 1),
-		installNow:     make(chan struct{}, 1),
+		newBook:        newSignal(),
+		micChanged:     newSignal(),
+		speakerChanged: newSignal(),
+		checkChanged:   newSignal(),
+		installNow:     newSignal(),
 		replacing:      make(chan struct{}, 1),
-		gameChanged:    make(chan struct{}, 1),
+		gameChanged:    newSignal(),
 		watchers:       make(chan struct{}),
 	}
 	a.useGame(addr)
@@ -164,13 +161,6 @@ func (a *App) save() {
 	}
 }
 
-func poke(c chan struct{}) {
-	select {
-	case c <- struct{}{}:
-	default:
-	}
-}
-
 // rebuild makes the phrasebook again after the wake word, commands or clubs change.
 func (a *App) rebuild() {
 	known := a.known
@@ -181,35 +171,24 @@ func (a *App) rebuild() {
 	if a.known != nil && len(a.book.Dropped) > 0 {
 		log.Printf("speech: phrases with unknown words: %q", a.book.Dropped)
 	}
-	poke(a.newBook)
+	a.says = a.sayViews()
+	a.newBook.send()
 }
 
 // tick moves things that depend on time passing rather than on something happening.
 func (a *App) tick(now time.Time) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if a.micSource != "" && now.Sub(a.micHeardAt) > micTimeout {
-		a.micSource, a.level = "", 0
-		a.changed()
-	}
-	if !a.testUntil.IsZero() && !now.Before(a.testUntil) {
-		a.testUntil = time.Time{}
-		a.followPureplay()
-		a.changed()
-	}
-	if !a.followBy.IsZero() && now.After(a.followBy) {
-		a.followBy = time.Time{}
-		a.changed()
-	}
-	for id, p := range a.pending {
-		if now.After(p.until) {
-			log.Printf("pureplay: no answer to command %s", id)
-			a.reply(id, nil)
+	// Each of these says whether it changed something.
+	for _, expire := range []func(now time.Time) bool{
+		a.expireMic,
+		a.expireMicTest,
+		a.expireFollowUp,
+		a.expireReplies,
+		a.expireWant,
+	} {
+		if expire(now) {
 			a.changed()
 		}
-	}
-	if w := a.want; w != nil && !w.done && now.After(w.until) {
-		a.dropWant("No shot was ready within a minute, so this was dropped.")
-		a.changed()
 	}
 }

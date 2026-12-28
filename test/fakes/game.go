@@ -1,8 +1,8 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package pureplaytest is a stand-in for Pureplay, for tests and for trying the app without it.
-package pureplaytest
+// Package fakes has stand-ins for what the app works with, which the tests of more than one package use.
+package fakes
 
 import (
 	"bufio"
@@ -17,8 +17,10 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
@@ -61,8 +63,8 @@ type Game struct {
 	bag      []phrases.Club
 }
 
-// New is a game that has not started a round. Player 1 is on this PC and player 2 is not.
-func New() *Game {
+// NewGame is a game that has not started a round. Player 1 is on this PC and player 2 is not.
+func NewGame() *Game {
 	return &Game{active: 1, club: map[int]string{1: "d", 2: "d"}, bag: []phrases.Club{
 		{ID: "d", Type: "Driver", Name: "Driver"},
 		{ID: "4w", Type: "Wood4", Name: "4 Wood"},
@@ -74,6 +76,15 @@ func New() *Game {
 		{ID: "sw", Type: "SandWedge", Name: "Sand Wedge"},
 		{ID: "p", Type: "Putter", Name: "Putter"},
 	}}
+}
+
+// ServeGame starts a game until the test ends, and gives its address.
+func ServeGame(tb testing.TB) (g *Game, addr string) {
+	tb.Helper()
+	g = NewGame()
+	server := httptest.NewServer(g)
+	tb.Cleanup(func() { g.Disconnect(); server.Close() })
+	return g, server.Listener.Addr().String()
 }
 
 // request is anything the app sends.
@@ -97,30 +108,53 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		http.Error(w, err.Error(), http.StatusInternalServerError)
 		return
 	}
-	defer func() {
-		_ = conn.Close()
-		g.mu.Lock()
-		defer g.mu.Unlock()
-		if g.conn == conn {
-			g.conn = nil
-		}
-	}()
-	//nolint:gosec // The WebSocket protocol asks for SHA-1, and it protects nothing here.
-	sum := sha1.Sum([]byte(r.Header.Get("Sec-WebSocket-Key") + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
-	if _, err := fmt.Fprintf(conn, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
-		"Sec-WebSocket-Protocol: binary\r\nSec-WebSocket-Accept: %s\r\n\r\n",
-		base64.StdEncoding.EncodeToString(sum[:])); err != nil {
+	defer g.hangUp(conn)
+	if err := acceptWebSocket(conn, r.Header.Get("Sec-WebSocket-Key")); err != nil {
 		return
 	}
+	g.greet(conn)
+	if !g.answerAll(rw.Reader) {
+		return
+	}
+	// Wait for the client to close too. Otherwise Windows can drop the last messages to it.
+	if conn.SetReadDeadline(time.Now().Add(time.Second)) == nil {
+		_, _ = io.Copy(io.Discard, rw)
+	}
+}
+
+func acceptWebSocket(conn net.Conn, key string) error {
+	//nolint:gosec // The WebSocket protocol asks for SHA-1, and it protects nothing here.
+	sum := sha1.Sum([]byte(key + "258EAFA5-E914-47DA-95CA-C5AB0DC85B11"))
+	_, err := fmt.Fprintf(conn, "HTTP/1.1 101 Switching Protocols\r\nUpgrade: websocket\r\nConnection: Upgrade\r\n"+
+		"Sec-WebSocket-Protocol: binary\r\nSec-WebSocket-Accept: %s\r\n\r\n",
+		base64.StdEncoding.EncodeToString(sum[:]))
+	return err
+}
+
+// greet makes this the connection that the game uses.
+func (g *Game) greet(conn net.Conn) {
 	g.mu.Lock()
+	defer g.mu.Unlock()
 	g.conn, g.seq, g.paired = conn, 0, false
 	g.write(opPing, []byte("hi")) // the client must answer pings and carry on
 	g.send(object{keyType: "hello", keyData: object{"protocol": "ppaccessory", "version": 1}})
-	g.mu.Unlock()
+}
+
+func (g *Game) hangUp(conn net.Conn) {
+	_ = conn.Close()
+	g.mu.Lock()
+	defer g.mu.Unlock()
+	if g.conn == conn {
+		g.conn = nil
+	}
+}
+
+// answerAll returns true when the game ended the connection, and false when the client did.
+func (g *Game) answerAll(r *bufio.Reader) bool {
 	for {
-		op, body, err := readClientFrame(rw.Reader)
+		op, body, err := readClientFrame(r)
 		if err != nil {
-			return
+			return false
 		}
 		if op != opText {
 			continue
@@ -128,15 +162,11 @@ func (g *Game) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 		var m request
 		if err := json.Unmarshal(body, &m); err != nil {
 			log.Printf("fake game: unreadable message: %v", err)
-			return
+			return false
 		}
 		if !g.answer(&m) {
-			break
+			return true
 		}
-	}
-	// Wait for the client to close too. Otherwise Windows can drop the last messages to it.
-	if conn.SetReadDeadline(time.Now().Add(time.Second)) == nil {
-		_, _ = io.Copy(io.Discard, rw)
 	}
 }
 

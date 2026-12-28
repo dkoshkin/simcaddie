@@ -4,13 +4,13 @@
 package desktop
 
 import (
-	"os"
 	"os/exec"
-	"path/filepath"
+
+	"github.com/dkoshkin/simcaddie/internal/winapi"
 )
 
 // OpenBrowser opens a page in the default browser.
 func OpenBrowser(url string) error {
-	program := filepath.Join(os.Getenv("SystemRoot"), "System32", "rundll32.exe")
-	return exec.Command(program, "url.dll,FileProtocolHandler", url).Start() //nolint:gosec // The app's own page.
+	//nolint:gosec // The app's own page.
+	return exec.Command(winapi.SystemFile("rundll32.exe"), "url.dll,FileProtocolHandler", url).Start()
 }

@@ -4,18 +4,15 @@
 package app
 
 import (
-	"bytes"
 	"context"
 	"errors"
-	"log"
-	"os"
 	"strings"
-	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const doTestMic = "mic.test"
@@ -34,16 +31,13 @@ func testMic(t *testing.T, test func(m *micTester)) {
 		a, pressed := newTestApp(t)
 		mic := &fakeMic{sound: 0.1}
 		a.opts.Mic = mic
-		ctx, stop := context.WithCancel(t.Context())
-		var running sync.WaitGroup
-		running.Go(func() { a.runMic(ctx) })
-		running.Go(func() {
+		helpers.Background(t, a.runMic)
+		helpers.Background(t, func(ctx context.Context) {
 			for ctx.Err() == nil {
 				a.tick(time.Now())
 				time.Sleep(tickEvery)
 			}
 		})
-		defer func() { stop(); running.Wait() }()
 		test(&micTester{T: t, app: a, mic: mic, pressed: pressed})
 	})
 }
@@ -58,8 +52,8 @@ func (m *micTester) is(open string, times int, status string) {
 		m.Fatalf("open: %q, after opening %q, want %q and %d times", got, m.mic.opened, open, times)
 	}
 	s := m.app.view()
-	if s.Mic.Text != status || (s.Level > 0) != (open != "") || s.MicWaiting != (status == micWaiting) {
-		m.Fatalf("got %+v, level %d, waiting %v, want %q", s.Mic, s.Level, s.MicWaiting, status)
+	if s.Mic.Text != status || (s.Level > 0) != (open != "") || (s.Mic.Mode == modeWaiting) != (status == micWaiting) {
+		m.Fatalf("got %+v, level %d, want %q", s.Mic, s.Level, status)
 	}
 }
 
@@ -143,9 +137,7 @@ func TestPausedKeepsMicOpen(t *testing.T) {
 }
 
 func TestNoCommandsWithoutPureplay(t *testing.T) {
-	var logged bytes.Buffer
-	log.SetOutput(&logged)
-	defer log.SetOutput(os.Stderr)
+	logged := helpers.CaptureLog(t)
 	a, pressed := newTestApp(t)
 	a.opts.Mic = &fakeMic{}
 	sounds := 0

@@ -6,13 +6,13 @@
 package desktop
 
 import (
-	"bytes"
-	"log"
 	"os"
 	"path/filepath"
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // TestOpenBrowser opens a page from the menu, with a fake of the program that finds the browser.
@@ -30,17 +30,14 @@ func TestOpenBrowser(t *testing.T) {
 	}
 	tray := Tray{URL: appURL}
 	tray.open("status")
-	for end := time.Now().Add(10 * time.Second); ; time.Sleep(10 * time.Millisecond) {
-		got, err := os.ReadFile(opened) //nolint:gosec // Made by the script above.
-		if err == nil {
-			if string(got) != statusPage {
-				t.Errorf("opened %q, want %q", got, statusPage)
-			}
-			return
-		}
-		if time.Now().After(end) {
-			t.Fatal(err)
-		}
+	var got []byte
+	helpers.Until(t, 10*time.Second, "a page opened", func() (ok bool) {
+		var err error
+		got, err = os.ReadFile(opened) //nolint:gosec // Made by the script above.
+		return err == nil
+	})
+	if string(got) != statusPage {
+		t.Errorf("opened %q, want %q", got, statusPage)
 	}
 }
 
@@ -49,9 +46,7 @@ func TestNoBrowser(t *testing.T) {
 	if err := OpenBrowser(appURL); err == nil {
 		t.Error("no error without a program to open the page")
 	}
-	var out bytes.Buffer
-	log.SetOutput(&out)
-	defer log.SetOutput(os.Stderr)
+	out := helpers.CaptureLog(t)
 	tray := Tray{URL: appURL}
 	tray.open("status")
 	if !strings.Contains(out.String(), "open page: ") {

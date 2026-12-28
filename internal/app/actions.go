@@ -76,14 +76,14 @@ func (a *App) runNamed(x *action) error {
 
 func (a *App) setMic(x *action) error {
 	a.cfg.Mic = config.Mic{Browser: x.On, Name: x.Name}
-	a.micSource, a.micProblem, a.level = "", "", 0
+	a.mic.stop("")
 	if x.On {
-		a.testUntil = time.Time{}
+		a.mic.testUntil = time.Time{}
 	}
-	a.micOn = a.micWanted()
+	a.mic.isOn = a.micWanted()
 	a.save()
-	poke(a.newBook) // the rest of a sentence would come from another microphone
-	poke(a.micChanged)
+	a.newBook.send() // the rest of a sentence would come from another microphone
+	a.micChanged.send()
 	return nil
 }
 
@@ -101,7 +101,7 @@ func (a *App) setWake(x *action) error {
 	if _, taken := a.book.Command(wake); taken {
 		return fmt.Errorf("“%s” is already a command", wake)
 	}
-	a.cfg.Wake, a.cfg.WakeChosen = wake, true
+	a.cfg.Wake = wake
 	a.save()
 	a.rebuild()
 	return nil

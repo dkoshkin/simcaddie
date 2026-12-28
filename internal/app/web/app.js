@@ -19,15 +19,18 @@ const bold = (text) => text.split(/\*([^*]+)\*/).map((part, i) => i % 2 ? make('
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const make = (tag, props = {}, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };
 
+const notRunning = 'Simcaddie is not running.';
+
 /** Returns what went wrong, or '' when it worked. */
-async function act(what, more = {}) {
+async function post(path, body = {}) {
   try {
-    const res = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, ...more }) });
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return res.ok ? '' : (await res.text()).trim();
   } catch {
-    return 'Simcaddie is not running.';
+    return notRunning;
   }
 }
+const act = (what, more = {}) => post('/api/do', { do: what, ...more });
 
 // Leaving this page would turn off the browser's microphone.
 for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
@@ -51,10 +54,11 @@ function render() {
 }
 
 const usesBrowserMic = () => state.micChoice.browser || !state.nativeMic;
+const micWaits = () => state.mic.mode === 'waiting'; // for Pureplay
 
 /** One line for the most important thing that needs doing. */
 function renderAlert() {
-  const micOff = !state.mic.ok && !state.micWaiting && state.mic.text !== 'Starting';
+  const micOff = ['silent', 'failed', 'off'].includes(state.mic.mode);
   const link = state.pureplay.link;
   const toSettings = ['Settings', () => { location.hash = '/settings'; }];
   const [text, label, go] =
@@ -65,7 +69,7 @@ function renderAlert() {
     link === 'approve' ? ['Pureplay is asking about simcaddie. Choose *Aim and club*, then *Allow*.'] :
     link === 'refused' ? ['Pureplay did not approve simcaddie.', 'Ask again', () => act('connect')] :
     micError ? [micError, ...toSettings] :
-    micOff ? [state.mic.text === 'Off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
+    micOff ? [state.mic.mode === 'off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
       ...(usesBrowserMic() && !mic.isLive() ? ['Start listening', startBrowserMic] : toSettings)] :
     state.sounds && state.speakerProblem ? [`Sounds: ${state.speakerProblem}.`, ...toSettings] :
     [];
@@ -114,11 +118,11 @@ function renderStatus() {
   const wake = cap(state.wake);
   const last = state.history[0];
   const [kind, lead, big, line] =
-    state.paused ? ['paused', 'Not listening', 'Paused', state.micWaiting || state.micTest ? 'Choose Resume to continue.' : `Say “${wake}, wake up”, or choose Resume.`] :
+    state.paused ? ['paused', 'Not listening', 'Paused', micWaits() || state.micTest ? 'Choose Resume to continue.' : `Say “${wake}, wake up”, or choose Resume.`] :
     !state.speech.ok && !state.speech.text ? ['none', 'One moment', 'Starting', 'Loading speech recognition.'] :
     state.followUp ? ['none', 'Go on', `${wake}…`, 'Say a command, such as “driver”.'] :
     last ? [last.state, last.said === 'clicked on the page' ? 'You chose' : `Heard “${last.said}”`, last.label || 'Sorry?', last.result] :
-    state.micWaiting || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'Commands work once Pureplay connects.'] :
+    micWaits() || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'Commands work once Pureplay connects.'] :
     ['none', 'Say', `${wake}, use driver`, 'Or “mulligan”, “heat map” or “aim left”. See Commands for the full list.'];
   $('status').dataset.kind = kind;
   set($('lead'), lead);
@@ -128,7 +132,7 @@ function renderStatus() {
   const longest = Math.max(...big.split(' ').map((w) => w.length));
   $('big').style.setProperty('--size', `${Math.min(23, 165 / longest, big.length > 9 ? 14 : 23)}cqw`);
   set($('micText'), state.mic.text);
-  $('micText').className = state.mic.ok || state.micWaiting ? '' : 'bad';
+  $('micText').className = state.mic.ok || micWaits() ? '' : 'bad';
   set($('gameText'), state.pureplay.text);
   $('gameText').className = state.pureplay.ok ? '' : 'bad';
   set($('playerText'), state.player ? `${state.player}${state.club ? `, ${state.club}` : ''}` : 'Nobody yet');
@@ -287,9 +291,23 @@ function fill(select, options, value) {
 
 $('meter').append(...Array.from({ length: 10 }, () => make('i')));
 
-// Typed and not saved yet, so keep it even when the focus moves to Save.
-let wakeTyped = false;
-let addressTyped = false;
+/** Fields with text that is not saved yet, so keep it even when the focus moves to Save. */
+const typed = new Set();
+
+/** Saves a field with the action that has the same name. */
+function saveWithButton(id) {
+  $(id).oninput = () => typed.add(id);
+  $(`${id}Form`).onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $(id).value;
+    if (!showError(`${id}Error`, await act(id, { name }))) return;
+    if ($(id).value === name) typed.delete(id); // or more was typed meanwhile
+    $(id).blur();
+    render();
+  };
+}
+saveWithButton('wake');
+saveWithButton('pureplay');
 
 function renderSettings() {
   const { name, browser } = state.micChoice;
@@ -308,12 +326,12 @@ function renderSettings() {
   set($('micHelp'),
     usesBrowserMic() ? 'Keep this page open while you play, or the microphone stops.' :
     state.micTest ? 'The bars should move when you talk. Commands are ignored during the test.' :
-    state.micWaiting ? 'The microphone is off until Pureplay connects.' :
+    micWaits() ? 'The microphone is off until Pureplay connects.' :
     'The bars should move when you talk.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
-  if (!wakeTyped) $('wake').value = cap(state.wake);
+  if (!typed.has('wake')) $('wake').value = cap(state.wake);
   const { addr, fixed } = state.pureplayChoice;
-  if (!addressTyped) $('pureplay').value = addr;
+  if (!typed.has('pureplay')) $('pureplay').value = addr;
   $('pureplay').readOnly = $('pureplaySave').disabled = fixed; // read-only, because a disabled one cannot be clicked
   $('pureplayFixed').hidden = !fixed || document.activeElement !== $('pureplay');
   set($('pureplayText'), state.pureplay.text);
@@ -345,24 +363,6 @@ $('browserMic').onclick = () => {
   render();
 };
 $('testMic').onclick = () => act('mic.test', { on: !state.micTest });
-$('wakeForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const name = $('wake').value;
-  if (!showError('wakeError', await act('wake', { name }))) return;
-  wakeTyped = $('wake').value !== name; // more may have been typed meanwhile
-  $('wake').blur();
-  render();
-};
-$('wake').oninput = () => { wakeTyped = true; };
-$('pureplayForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const name = $('pureplay').value;
-  if (!showError('pureplayError', await act('pureplay', { name }))) return;
-  addressTyped = $('pureplay').value !== name; // more may have been typed meanwhile
-  $('pureplay').blur();
-  render();
-};
-$('pureplay').oninput = () => { addressTyped = true; };
 $('pureplay').onfocus = $('pureplay').onblur = render; // shows why it cannot be changed
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
@@ -382,13 +382,8 @@ $('speaker').onchange = async () => {
 };
 $('testSpeaker').onclick = async () => {
   await speakerSaved;
-  try {
-    const res = await fetch('/api/speakers/test', { method: 'POST' });
-    speakerError = res.ok ? '' : (await res.text()).trim();
-    await loadSpeakers();
-  } catch {
-    speakerError = 'Simcaddie is not running.';
-  }
+  speakerError = await post('/api/speakers/test');
+  await loadSpeakers().catch(() => { speakerError = notRunning; });
   render();
 };
 
@@ -402,10 +397,8 @@ const openStartup = async () => showError('startupError', await loadStartup());
 $('startup').onchange = async () => {
   const box = $('startup');
   box.disabled = true;
-  let problem = 'Simcaddie is not running.';
+  let problem = await post('/api/startup', { on: box.checked });
   try {
-    const res = await fetch('/api/startup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: box.checked }) });
-    problem = res.ok ? '' : (await res.text()).trim();
     problem = await loadStartup() || problem;
   } catch {
     box.checked = !box.checked;

@@ -64,7 +64,7 @@ func with(s string, f func(*C.char)) {
 }
 
 func voskLoad(dir string) (err error) {
-	with(filepath.Join(dir, engineFile), func(c *C.char) {
+	with(filepath.Join(dir, "libvosk.so"), func(c *C.char) {
 		if e := C.load(c); e != nil {
 			err = errors.New(C.GoString(e))
 		}

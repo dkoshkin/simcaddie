@@ -10,6 +10,8 @@ import (
 	"time"
 
 	"github.com/ebitengine/purego/objc"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // onFirstThread has work for the first thread, which is the only one that AppKit works on.
@@ -141,11 +143,7 @@ func TestClick(t *testing.T) {
 				onAppKit(func() { open <- len(menuChoices) > 0 })
 				return <-open
 			}
-			for end := time.Now().Add(5 * time.Second); !isOpen(); time.Sleep(20 * time.Millisecond) {
-				if time.Now().After(end) {
-					t.Fatal("the menu did not open")
-				}
-			}
+			helpers.Until(t, 5*time.Second, "the menu opened", isOpen)
 			cancel() // also closes the menu
 			wait(t, "stop", done)
 		})

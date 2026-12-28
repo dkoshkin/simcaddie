@@ -5,6 +5,8 @@ package phrases
 
 import (
 	"fmt"
+	"maps"
+	"slices"
 	"strconv"
 	"strings"
 )
@@ -17,11 +19,24 @@ type Club struct {
 	Owner string `json:"owner,omitempty"` // only in the saved settings
 }
 
-// clubPhrases has the clubs in the bags and the other common ones: without "five iron" to
-// choose from, the recognizer would hear it as the closest club that is there. Rare clubs
-// stay out, because every extra phrase is one more to mix up.
-func clubPhrases(bag []Club) map[string]Command {
-	out := map[string]Command{
+// commonClubs are understood even when they are not in a bag: without "five iron" to choose from, the
+// recognizer would hear it as the closest club that is there. Rare clubs are only added for a bag that
+// has them, because every extra phrase is one more to mix up.
+var commonClubs = map[string][]int{
+	"Wood":   {3, 4, 5, 7},
+	"Hybrid": {3, 4, 5, 6},
+	"Iron":   {3, 4, 5, 6, 7, 8, 9},
+}
+
+// commonLofts are for when no bag was seen yet.
+var commonLofts = []int{50, 52, 54, 56, 58, 60}
+
+// clubTable has the command for each phrase that selects a club.
+type clubTable map[string]Command
+
+// clubPhrases has the clubs in the bags and the other common ones.
+func clubPhrases(bag []Club) clubTable {
+	t := clubTable{
 		"driver":         {Do: SelectClub, Arg: "Driver", Label: "Driver"},
 		"putter":         {Do: SelectClub, Arg: "Putter", Label: "Putter"},
 		"pitching wedge": {Do: SelectClub, Arg: "PitchingWedge", Label: "Pitching Wedge"},
@@ -29,40 +44,47 @@ func clubPhrases(bag []Club) map[string]Command {
 		"sand wedge":     {Do: SelectClub, Arg: "SandWedge", Label: "Sand Wedge"},
 		"lob wedge":      {Do: SelectClub, Arg: "LobWedge", Label: "Lob Wedge"},
 	}
-	numbered := func(kind string, n int) {
-		if n > 0 && n < 20 {
-			cmd := Command{Do: SelectClub, Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind)}
-			out[spell(n)+" "+strings.ToLower(kind)] = cmd
-		}
-	}
-	loft := func(n int) {
-		if n >= 40 && n < 70 {
-			cmd := Command{Do: SelectLoft, Loft: n, Label: fmt.Sprint(n, "°")}
-			out[spell(n)], out[spell(n)+" degree"], out[spell(n)+" wedge"] = cmd, cmd, cmd
-		}
-	}
-	for kind, common := range map[string][]int{
-		"Wood": {3, 4, 5, 7}, "Hybrid": {3, 4, 5, 6}, "Iron": {3, 4, 5, 6, 7, 8, 9},
-	} {
-		for _, n := range common {
-			numbered(kind, n)
-		}
-		for _, c := range bag {
-			if text, ok := strings.CutPrefix(c.Type, kind); ok {
-				n, _ := strconv.Atoi(text)
-				numbered(kind, n)
-			}
+	for kind, numbers := range commonClubs {
+		for _, n := range numbers {
+			t.addNumbered(kind, n)
 		}
 	}
 	for _, c := range bag {
-		loft(loftOf(c))
+		if kind, n := splitType(c.Type); commonClubs[kind] != nil {
+			t.addNumbered(kind, n)
+		}
+		t.addLoft(loftOf(c))
 	}
-	if len(bag) == 0 { // not seen yet
-		for _, n := range []int{50, 52, 54, 56, 58, 60} {
-			loft(n)
+	if len(bag) == 0 {
+		for _, n := range commonLofts {
+			t.addLoft(n)
 		}
 	}
-	return out
+	return t
+}
+
+// addNumbered adds a club such as "seven iron", unless the number makes no sense.
+func (t clubTable) addNumbered(kind string, n int) {
+	if n > 0 && n < 20 {
+		t[spell(n)+" "+strings.ToLower(kind)] = Command{
+			Do: SelectClub, Arg: fmt.Sprint(kind, n), Label: fmt.Sprint(n, " ", kind),
+		}
+	}
+}
+
+// addLoft adds the ways to say a wedge's loft, unless it makes no sense.
+func (t clubTable) addLoft(n int) {
+	if n >= 40 && n < 70 {
+		cmd := Command{Do: SelectLoft, Loft: n, Label: fmt.Sprint(n, "°")}
+		t[spell(n)], t[spell(n)+" degree"], t[spell(n)+" wedge"] = cmd, cmd, cmd
+	}
+}
+
+// splitType splits a type such as Iron7. The number is 0 when there is none.
+func splitType(clubType string) (kind string, n int) {
+	kind = strings.TrimRight(clubType, "0123456789")
+	n, _ = strconv.Atoi(clubType[len(kind):])
+	return kind, n
 }
 
 // loftOf is the loft in a wedge's name, or 0.
@@ -76,38 +98,40 @@ func loftOf(c Club) int {
 
 // Resolve finds the club a command means in a bag.
 func (cmd Command) Resolve(bag []Club) (Club, bool) {
-	var second *Club
-	for i, c := range bag {
-		switch cmd.Do {
-		case SelectNamed:
-			if c.Name == cmd.Arg {
-				return c, true
-			}
-		case SelectLoft:
-			if loftOf(c) == cmd.Loft {
-				return c, true
-			}
-		case SelectClub:
-			// "Gap wedge" means the one called that, before a "52" of the same type. And "driver"
-			// means the full one, before a mini driver, which only its name tells apart.
-			if c.Type == cmd.Arg && loftOf(c) == 0 && !mini.MatchString(c.Name) {
-				return c, true
-			}
-			if c.Type == cmd.Arg && second == nil {
-				second = &bag[i]
-			}
-		}
+	i := slices.IndexFunc(bag, func(c Club) bool { return cmd.selects(c) && !cmd.isSecondChoice(c) })
+	if i < 0 {
+		i = slices.IndexFunc(bag, cmd.selects)
 	}
-	if second != nil {
-		return *second, true
+	if i < 0 {
+		return Club{}, false
 	}
-	return Club{}, false
+	return bag[i], true
+}
+
+// selects is whether a command can mean a club.
+func (cmd Command) selects(c Club) bool {
+	switch cmd.Do {
+	case SelectNamed:
+		return c.Name == cmd.Arg
+	case SelectLoft:
+		return loftOf(c) == cmd.Loft
+	case SelectClub:
+		return c.Type == cmd.Arg
+	}
+	return false
+}
+
+// isSecondChoice is whether a command rather means another club of the same type. "Gap wedge" means the
+// one called that, before a "52". And "driver" means the full one, before a mini driver, which only its
+// name tells apart.
+func (cmd Command) isSecondChoice(c Club) bool {
+	return cmd.Do == SelectClub && (loftOf(c) != 0 || mini.MatchString(c.Name))
 }
 
 // SayFor is the shortest phrase that selects this club.
 func (b *Phrasebook) SayFor(c Club, bag []Club) string {
 	best := ""
-	for _, p := range sortedKeys(b.commands) {
+	for _, p := range slices.Sorted(maps.Keys(b.commands)) {
 		cmd := b.commands[p]
 		if cmd.Do != SelectClub && cmd.Do != SelectLoft && cmd.Do != SelectNamed {
 			continue

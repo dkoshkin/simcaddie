@@ -50,26 +50,14 @@ func (s *Startup) Set(on bool) error {
 	return s.list.Delete(config.Name)
 }
 
-// Refresh points an entry for another copy of the app, or for its old name, at this one. It never
-// adds one for a player who has none.
+// Refresh points an entry for another copy of the app at this one. It never adds one for a player
+// who has none.
 func (s *Startup) Refresh() error {
 	s.mu.Lock()
 	defer s.mu.Unlock()
-	old, err := s.list.Get(config.OldName)
-	if err != nil {
-		return err
-	}
 	command, err := s.list.Get(config.Name)
-	if err != nil {
+	if err != nil || command == "" || command == s.command {
 		return err
 	}
-	if (command != "" || old != "") && command != s.command {
-		if err := s.list.Set(config.Name, s.command); err != nil {
-			return err
-		}
-	}
-	if old == "" {
-		return nil
-	}
-	return s.list.Delete(config.OldName)
+	return s.list.Set(config.Name, s.command)
 }

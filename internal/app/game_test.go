@@ -4,35 +4,25 @@
 package app
 
 import (
-	"context"
 	"fmt"
-	"net/http/httptest"
 	"slices"
 	"strings"
 	"testing"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
-	"github.com/dkoshkin/simcaddie/internal/pureplay/pureplaytest"
+	"github.com/dkoshkin/simcaddie/test/fakes"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
-func play(t *testing.T) (*App, *pureplaytest.Game) {
+func play(t *testing.T) (*App, *fakes.Game) {
 	t.Helper()
-	g, addr := serveGame(t)
+	g, addr := fakes.ServeGame(t)
 	a, _ := newTestApp(t)
 	setAddress(t, a, addr)
 	runGame(t, a)
 	connected(t, a)
 	return a, g
-}
-
-// serveGame starts a fake game and gives its address.
-func serveGame(t *testing.T) (g *pureplaytest.Game, addr string) {
-	t.Helper()
-	g = pureplaytest.New()
-	server := httptest.NewServer(g)
-	t.Cleanup(func() { g.Disconnect(); server.Close() })
-	return g, server.Listener.Addr().String()
 }
 
 // setAddress is the player saving an address on the page.
@@ -46,12 +36,7 @@ func setAddress(t *testing.T, a *App, addr string) {
 // runGame keeps the app connected until the test ends, or until stop is called.
 func runGame(t *testing.T, a *App) (stop func()) {
 	t.Helper()
-	ctx, cancel := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { a.runGame(ctx); close(done) }()
-	stop = func() { cancel(); <-done }
-	t.Cleanup(stop)
-	return stop
+	return helpers.Background(t, a.runGame)
 }
 
 func connected(t *testing.T, a *App) {
@@ -69,7 +54,7 @@ func ready(t *testing.T, a *App) {
 	})
 }
 
-func lastSent(g *pureplaytest.Game) string {
+func lastSent(g *fakes.Game) string {
 	commands := g.Commands()
 	return commands[len(commands)-1]
 }
@@ -277,7 +262,7 @@ func TestReadOnly(t *testing.T) {
 func TestApproval(t *testing.T) {
 	a, _ := newTestApp(t)
 	h := a.handler
-	is := func(link string) {
+	is := func(link linkState) {
 		t.Helper()
 		if got := a.view().Pureplay.Link; got != link {
 			t.Errorf("got %q, want %q", got, link)

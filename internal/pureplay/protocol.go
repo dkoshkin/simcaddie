@@ -6,6 +6,7 @@ package pureplay
 import (
 	"encoding/json"
 	"fmt"
+	"slices"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 )
@@ -93,7 +94,7 @@ func (p *Player) Club() *phrases.Club {
 	return nil
 }
 
-// Reply is Pureplay's answer to a command. The zero value means it never answered.
+// Reply is Pureplay's answer to a command.
 type Reply struct {
 	OK   bool
 	Data json.RawMessage
@@ -124,41 +125,76 @@ type message struct {
 
 const snapshotEvent = "state.snapshot"
 
-var subscriptions = []string{
-	"context.invalidated", "match.started", "match.ended", "turn.changed",
-	"player.joined", "player.left", "player.changed", "player.club_changed", "player.bag_changed",
-	"shot.initialized", "shot.launched", "shot.ready_changed",
+// gameEvent is an event that this app asks Pureplay for.
+type gameEvent struct {
+	name string
+	// decode is nil when asking for a new snapshot is the simplest way to catch up.
+	decode func(data json.RawMessage) (Event, error)
+}
+
+// gameEvents has all of them. Pureplay sends no others, so this is the only place to add one.
+var gameEvents = []gameEvent{
+	{name: "context.invalidated"},
+	{name: "match.started"},
+	{name: "match.ended"},
+	{name: "turn.changed"},
+	{name: "player.joined"},
+	{name: "player.left"},
+	{name: "player.changed"},
+	{name: "player.club_changed", decode: func(data json.RawMessage) (Event, error) {
+		return decodeInto(&ClubChanged{}, data)
+	}},
+	{name: "player.bag_changed", decode: func(data json.RawMessage) (Event, error) {
+		return decodeInto(&BagChanged{}, data)
+	}},
+	{name: "shot.initialized", decode: func(data json.RawMessage) (Event, error) {
+		return decodeInto(&ShotStarted{}, data)
+	}},
+	{name: "shot.launched", decode: func(json.RawMessage) (Event, error) {
+		return &ShotLaunched{}, nil // that it happened is all there is to know
+	}},
+	{name: "shot.ready_changed", decode: func(data json.RawMessage) (Event, error) {
+		return decodeInto(&Readiness{}, data)
+	}},
+}
+
+// subscriptions are the names of the events to ask for.
+func subscriptions() []string {
+	names := make([]string, len(gameEvents))
+	for i, e := range gameEvents {
+		names[i] = e.name
+	}
+	return names
+}
+
+func decodeInto(e Event, data json.RawMessage) (Event, error) {
+	if err := json.Unmarshal(data, e); err != nil {
+		return nil, err
+	}
+	return e, nil
 }
 
 // decodeEvent reads one event. It asks for a refresh when a new snapshot is the simplest way to
 // catch up, and gives no event for that or for one this app does not use.
 func decodeEvent(name string, data json.RawMessage) (e Event, refresh bool, err error) {
-	switch name {
-	case snapshotEvent:
-		return decodeSnapshot(data)
-	case "shot.ready_changed":
-		e = &Readiness{}
-	case "shot.initialized":
-		e = &ShotStarted{}
-	case "shot.launched":
-		return &ShotLaunched{}, false, nil
-	case "player.club_changed":
-		e = &ClubChanged{}
-	case "player.bag_changed":
-		e = &BagChanged{}
-	case "context.invalidated", "match.started", "match.ended", "turn.changed",
-		"player.joined", "player.left", "player.changed":
-		return nil, true, nil
-	default:
-		return nil, false, nil
+	decode := decodeSnapshot
+	if name != snapshotEvent {
+		i := slices.IndexFunc(gameEvents, func(e gameEvent) bool { return e.name == name })
+		if i < 0 {
+			return nil, false, nil
+		}
+		decode = gameEvents[i].decode
 	}
-	if err := json.Unmarshal(data, e); err != nil {
+	if decode == nil {
+		return nil, true, nil
+	}
+	if e, err = decode(data); err != nil {
 		return nil, false, fmt.Errorf("%s: %w", name, err)
 	}
 	return e, false, nil
 }
 
-func decodeSnapshot(data json.RawMessage) (Event, bool, error) {
+func decodeSnapshot(data json.RawMessage) (Event, error) {
 	var s struct {
 		Session struct {
 			Playing bool `json:"matchActive"`
@@ -170,11 +206,11 @@ func decodeSnapshot(data json.RawMessage) (Event, bool, error) {
 		Readiness *Readiness `json:"readiness"`
 	}
 	if err := json.Unmarshal(data, &s); err != nil {
-		return nil, false, fmt.Errorf("%s: %w", snapshotEvent, err)
+		return nil, err
 	}
 	out := &Snapshot{Playing: s.Session.Playing, Players: s.Players, Readiness: s.Readiness}
 	if s.Turn != nil && s.Turn.Active != nil {
 		out.Active = *s.Turn.Active
 	}
-	return out, false, nil
+	return out, nil
 }

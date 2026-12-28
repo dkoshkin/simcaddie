@@ -4,8 +4,6 @@
 package audio
 
 import (
-	"fmt"
-	"slices"
 	"sync"
 	"time"
 )
@@ -58,12 +56,7 @@ func Speakers() []string {
 	if err != nil {
 		return nil
 	}
-	devices := s.speakers()
-	names := make([]string, len(devices))
-	for i, d := range devices {
-		names[i] = d.name
-	}
-	return names
+	return deviceNames(s.speakers())
 }
 
 // findSpeaker gives nil for the default device, which the system follows by itself.
@@ -71,12 +64,11 @@ func findSpeaker(s speaker, name string) (*device, error) {
 	if name == "" {
 		return nil, nil
 	}
-	devices := s.speakers()
-	i := slices.IndexFunc(devices, func(d device) bool { return d.name == name })
-	if i < 0 {
-		return nil, fmt.Errorf("%s is unplugged", name)
+	d, err := findDevice(s.speakers(), name)
+	if err != nil {
+		return nil, err
 	}
-	return &devices[i], nil
+	return &d, nil
 }
 
 // play never waits, because the app holds its lock and opening a speaker can be slow.

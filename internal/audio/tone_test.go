@@ -7,10 +7,10 @@ import (
 	"bytes"
 	"encoding/binary"
 	"errors"
-	"log"
-	"os"
 	"strings"
 	"testing"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 func TestTones(t *testing.T) {
@@ -37,9 +37,7 @@ func TestTones(t *testing.T) {
 }
 
 func TestPlayTone(t *testing.T) {
-	var out bytes.Buffer
-	log.SetOutput(&out)
-	defer log.SetOutput(os.Stderr)
+	out := helpers.CaptureLog(t)
 	for i, good := range []bool{false, true} {
 		played := 0
 		play := func(got sound) error {

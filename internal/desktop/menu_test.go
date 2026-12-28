@@ -9,6 +9,7 @@ import (
 )
 
 const (
+	ready      = "Ready"
 	appURL     = "http://app/"
 	statusPage = appURL + "#/status"
 	updateLine = "Version 0.2.0 is available"
@@ -29,7 +30,7 @@ func (a *fakeApp) NewVersion() string                  { return a.newer }
 
 func TestMenu(t *testing.T) {
 	for _, app := range []*fakeApp{
-		{tip: "Waiting for Pureplay"}, {tip: "Paused", paused: true}, {tip: "Ready", newer: "0.2.0"},
+		{tip: "Waiting for Pureplay"}, {tip: "Paused", paused: true}, {tip: ready, newer: "0.2.0"},
 	} {
 		tray := Tray{App: app, Quit: func() {}}
 		lines := tray.menuLines()
@@ -54,7 +55,7 @@ func TestMenu(t *testing.T) {
 }
 
 func TestMenuChoices(t *testing.T) {
-	app := &fakeApp{tip: "Ready", newer: "0.2.0"}
+	app := &fakeApp{tip: ready, newer: "0.2.0"}
 	var did []string
 	tray := Tray{
 		App: app, URL: appURL,

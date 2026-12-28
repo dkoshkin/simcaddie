@@ -41,7 +41,7 @@ func (l *fakeList) Delete(name string) error {
 }
 
 func TestStartupPath(t *testing.T) {
-	const name, oldName = config.Name, config.OldName
+	const name = config.Name
 	for what, x := range map[string]struct {
 		before, after map[string]string
 		changes       int
@@ -49,8 +49,6 @@ func TestStartupPath(t *testing.T) {
 		"never on":        {map[string]string{}, map[string]string{}, 0},
 		"already right":   {map[string]string{name: entry}, map[string]string{name: entry}, 0},
 		"moved":           {map[string]string{name: moved}, map[string]string{name: entry}, 1},
-		"old name":        {map[string]string{oldName: moved}, map[string]string{name: entry}, 2},
-		"both names":      {map[string]string{oldName: moved, name: entry}, map[string]string{name: entry}, 1},
 		"another program": {map[string]string{"Pureplay": "x"}, map[string]string{"Pureplay": "x"}, 0},
 	} {
 		list := &fakeList{entries: x.before}

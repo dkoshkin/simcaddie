@@ -8,7 +8,6 @@ import (
 	"bytes"
 	"context"
 	"io"
-	"net"
 	"net/http"
 	"os"
 	"path/filepath"
@@ -16,6 +15,8 @@ import (
 	"strings"
 	"testing"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 func TestRunVersion(t *testing.T) {
@@ -54,19 +55,22 @@ func TestRunBadFlag(t *testing.T) {
 	}
 }
 
-// TestRun starts everything, waits until it is listening for speech, and quits.
-func TestRun(t *testing.T) {
-	here, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
+// ownHome keeps a test away from the folders of whoever runs it.
+func ownHome(t *testing.T) string {
+	t.Helper()
 	home := t.TempDir()
 	for _, name := range []string{"HOME", "XDG_CONFIG_HOME", "XDG_CACHE_HOME"} {
 		t.Setenv(name, home)
 	}
-	t.Chdir(here) // starting the speech engine changes folder, and this puts it back
+	return home
+}
 
-	addr, game := freeAddr(t), freeAddr(t)
+// TestRun starts everything, waits until it is listening for speech, and quits.
+func TestRun(t *testing.T) {
+	home := ownHome(t)
+	t.Chdir(".") // starting the speech engine changes folder, and this puts it back
+
+	addr, game := helpers.FreeAddr(t), helpers.FreeAddr(t)
 	data := filepath.Join(home, "data")
 	ctx, quit := context.WithCancel(t.Context())
 	defer quit()
@@ -90,25 +94,9 @@ func TestRun(t *testing.T) {
 	}
 }
 
-// freeAddr is an address that nothing listens on.
-func freeAddr(t *testing.T) string {
-	t.Helper()
-	l, err := new(net.ListenConfig).Listen(t.Context(), "tcp", "127.0.0.1:0")
-	if err != nil {
-		t.Fatal(err)
-	}
-	defer func() { _ = l.Close() }()
-	return l.Addr().String()
-}
-
 func waitForSpeech(t *testing.T, events string) {
 	t.Helper()
-	for end := time.Now().Add(time.Minute); time.Now().Before(end); time.Sleep(20 * time.Millisecond) {
-		if speechIsReady(t, events) {
-			return
-		}
-	}
-	t.Fatal("speech recognition did not start")
+	helpers.Until(t, time.Minute, "speech recognition started", func() bool { return speechIsReady(t, events) })
 }
 
 // speechIsReady follows the events until speech is ready. It returns false if nothing answers yet.

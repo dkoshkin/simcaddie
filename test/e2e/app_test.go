@@ -14,9 +14,7 @@ import (
 	"fmt"
 	"io"
 	"math"
-	"net"
 	"net/http"
-	"net/http/httptest"
 	"os"
 	"os/exec"
 	"path/filepath"
@@ -27,7 +25,8 @@ import (
 	. "github.com/onsi/gomega"
 	"github.com/onsi/gomega/gexec"
 
-	"github.com/dkoshkin/simcaddie/internal/pureplay/pureplaytest"
+	"github.com/dkoshkin/simcaddie/test/fakes"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const startTimeout = time.Minute // unpacking and loading the speech model takes a while
@@ -61,7 +60,7 @@ func (s *state) LastResult() string {
 // simcaddie is the running program, with its own folders and its own fake game.
 type simcaddie struct {
 	program  string
-	game     *pureplaytest.Game
+	game     *fakes.Game
 	gameAddr string
 	home     string
 	url      string
@@ -79,18 +78,15 @@ func startApp(ctx context.Context) *simcaddie {
 // startProgram does that for a program at another path, with its folders in home. The test has to stop it.
 func startProgram(ctx context.Context, path, home string) *simcaddie {
 	GinkgoHelper()
-	game := pureplaytest.New()
-	server := httptest.NewServer(game)
-	DeferCleanup(server.Close)
-	DeferCleanup(game.Disconnect)
-	a := &simcaddie{program: path, game: game, gameAddr: server.Listener.Addr().String(), home: home}
+	game, addr := fakes.ServeGame(GinkgoTB())
+	a := &simcaddie{program: path, game: game, gameAddr: addr, home: home}
 	a.start(ctx)
 	return a
 }
 
 func (a *simcaddie) start(ctx context.Context) {
 	GinkgoHelper()
-	addr := freeAddr(ctx)
+	addr := helpers.FreeAddr(GinkgoTB())
 	a.url = "http://" + addr
 	//nolint:gosec // The program this suite built.
 	cmd := exec.Command(a.program,
@@ -168,17 +164,10 @@ func (a *simcaddie) say(ctx context.Context, text string) {
 	path := filepath.Join(GinkgoT().TempDir(), "say.wav")
 	out, err := speech(ctx, text, path).CombinedOutput()
 	Expect(err).NotTo(HaveOccurred(), "%s", out)
-	wav, err := os.ReadFile(path) //nolint:gosec // Made just now.
-	Expect(err).NotTo(HaveOccurred())
-	rate := binary.LittleEndian.Uint32(wav[24:])
-	_, samples, found := bytes.Cut(wav, []byte("data"))
-	Expect(found).To(BeTrue(), "no samples in the WAV file")
-	samples = samples[4:] // after their size
-
-	quiet := func(ms uint32) []byte { return make([]byte, rate*ms/1000*4) }
+	rate, samples := helpers.ReadWAV(GinkgoTB(), path)
+	quiet := func(ms int) []byte { return make([]byte, rate*ms/1000*4) }
 	audio := quiet(300)
-	for i := 0; i+1 < len(samples); i += 2 {
-		v := int16(binary.LittleEndian.Uint16(samples[i:])) //nolint:gosec // The same bits, as a signed number.
+	for _, v := range samples {
 		audio = binary.LittleEndian.AppendUint32(audio, math.Float32bits(float32(v)/32768))
 	}
 	audio = append(audio, quiet(1500)...)              // the end of the sentence
@@ -192,15 +181,6 @@ func request(ctx context.Context, method, url string, body []byte) (*http.Respon
 		return nil, err
 	}
 	return http.DefaultClient.Do(req)
-}
-
-// freeAddr is an address that nothing listens on.
-func freeAddr(ctx context.Context) string {
-	GinkgoHelper()
-	l, err := new(net.ListenConfig).Listen(ctx, "tcp", "127.0.0.1:0")
-	Expect(err).NotTo(HaveOccurred())
-	defer func() { _ = l.Close() }()
-	return l.Addr().String()
 }
 
 var _ = Describe("simcaddie", func() {

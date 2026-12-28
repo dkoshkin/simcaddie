@@ -4,17 +4,12 @@
 package main
 
 import (
-	"log"
-	"os"
-
 	"github.com/dkoshkin/simcaddie/internal/app"
 	"github.com/dkoshkin/simcaddie/internal/desktop"
 )
 
-func startup() app.Startup {
-	exe, err := os.Executable()
-	if err != nil {
-		log.Printf("start with Windows: %v", err)
+func startup(exe string) app.Startup {
+	if exe == "" {
 		return nil
 	}
 	return desktop.NewStartup(desktop.RunKey, exe)

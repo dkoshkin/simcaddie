@@ -5,13 +5,15 @@ package desktop
 
 import (
 	"context"
+	"errors"
 	"log"
 	"runtime"
 	"sync"
-	"time"
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+
+	"github.com/dkoshkin/simcaddie/internal/macapi"
 )
 
 const (
@@ -66,9 +68,7 @@ func nsString(s string) objc.ID { return send(class("NSString"), "stringWithUTF8
 // hasMenuBar is whether someone is logged in to the screen. Without that, such as over SSH, AppKit
 // ends the program.
 func hasMenuBar() bool {
-	lib, err := purego.Dlopen(
-		"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_NOW|purego.RTLD_GLOBAL,
-	)
+	lib, err := macapi.Framework("CoreGraphics")
 	if err != nil {
 		return false
 	}
@@ -86,15 +86,28 @@ func onFirst() bool {
 
 // loadAppKit gives the shared NSApplication, with our delegate.
 func loadAppKit() (objc.ID, error) {
-	if _, err := purego.Dlopen(
-		"/System/Library/Frameworks/AppKit.framework/AppKit", purego.RTLD_NOW|purego.RTLD_GLOBAL,
-	); err != nil {
+	if _, err := macapi.Framework("AppKit"); err != nil {
 		return 0, err
 	}
-	delegate, err := objc.RegisterClass("simcaddieDelegate", objc.GetClass("NSObject"), nil, nil, []objc.MethodDef{
+	delegate, err := objc.RegisterClass(
+		"simcaddieDelegate", objc.GetClass("NSObject"), nil, nil, delegateMethods(),
+	)
+	if err != nil {
+		return 0, err
+	}
+	app := send(class("NSApplication"), "sharedApplication")
+	send(app, "setActivationPolicy:", policyAccessory)
+	appKitDelegate = send(objc.ID(delegate), "new")
+	send(app, "setDelegate:", appKitDelegate)
+	return app, nil
+}
+
+// delegateMethods are what AppKit calls, always on the first thread. It must not wait there, or the icon
+// freezes.
+func delegateMethods() []objc.MethodDef {
+	return []objc.MethodDef{
 		{Cmd: selRunWork, Fn: func(objc.ID, objc.SEL, objc.ID) { runWork() }},
 		{Cmd: selChoose, Fn: func(_ objc.ID, _ objc.SEL, line objc.ID) {
-			// Not on this thread, so that the icon never freezes.
 			go menuChoices[objc.Send[int](line, objc.RegisterName("tag"))]()
 		}},
 		{
@@ -118,15 +131,7 @@ func loadAppKit() (objc.ID, error) {
 				return terminateNow
 			},
 		},
-	})
-	if err != nil {
-		return 0, err
 	}
-	app := send(class("NSApplication"), "sharedApplication")
-	send(app, "setActivationPolicy:", policyAccessory)
-	appKitDelegate = send(objc.ID(delegate), "new")
-	send(app, "setDelegate:", appKitDelegate)
-	return app, nil
 }
 
 func runWork() {
@@ -148,34 +153,50 @@ func onAppKit(f func()) {
 
 // RunTray shows the icon until ctx ends. It must be called on the program's first thread.
 func RunTray(ctx context.Context, t Tray) {
-	if !hasMenuBar() {
-		log.Print("menu bar: nobody is logged in to the screen, so there is no icon")
-		<-ctx.Done()
-		return
-	}
-	if !onFirst() {
-		log.Print("menu bar: not on the first thread, so there is no icon")
-		<-ctx.Done()
-		return
-	}
-	app, err := appKit()
+	app, err := usableAppKit()
 	if err != nil {
-		log.Printf("menu bar: %v; use the web page instead", err)
+		log.Printf("menu bar: there is no icon, because %v", err)
 		<-ctx.Done()
 		return
 	}
 	pool := send(class("NSAutoreleasePool"), "new")
 	defer send(pool, "drain")
+	defer stayAwake()()
 
-	// Without this macOS slows down an app that has no window, and it would hear commands late.
+	shown := t.status()
+	defer addStatusItem(t, shown)()
+	go func() {
+		t.watchStatus(ctx, shown, func(now trayStatus) { onAppKit(func() { showStatus(now) }) })
+		onAppKit(func() { stop(app) })
+	}()
+	send(app, "run")
+}
+
+// usableAppKit gives the shared NSApplication, or why there cannot be one. Without these checks AppKit
+// would end the program.
+func usableAppKit() (objc.ID, error) {
+	if !hasMenuBar() {
+		return 0, errors.New("nobody is logged in to the screen")
+	}
+	if !onFirst() {
+		return 0, errors.New("this is not the first thread")
+	}
+	return appKit()
+}
+
+// stayAwake keeps macOS from slowing down an app that has no window, or it would hear commands late.
+func stayAwake() (letGo func()) {
 	process := send(class("NSProcessInfo"), "processInfo")
 	activity := send(send(process, "beginActivityWithOptions:reason:",
 		uint64(activityUserInitiated), nsString("Listening for commands")), "retain")
-	defer func() {
+	return func() {
 		send(process, "endActivity:", activity)
 		send(activity, "release")
-	}()
+	}
+}
 
+// addStatusItem puts the icon in the menu bar.
+func addStatusItem(t Tray, now trayStatus) (remove func()) {
 	tray = t
 	statusMenu = send(class("NSMenu"), "new")
 	send(statusMenu, "setAutoenablesItems:", false)
@@ -183,29 +204,12 @@ func RunTray(ctx context.Context, t Tray) {
 	bar := send(class("NSStatusBar"), "systemStatusBar")
 	statusItem = send(send(bar, "statusItemWithLength:", variableLength), "retain")
 	send(statusItem, "setMenu:", statusMenu) // opens on a click with either button
-	tip, icon := t.App.TrayStatus()
-	showStatus(tip, icon)
-	defer func() {
+	showStatus(now)
+	return func() {
 		send(bar, "removeStatusItem:", statusItem)
 		send(statusItem, "release")
 		send(statusMenu, "release")
-	}()
-
-	go func() {
-		for {
-			select {
-			case <-ctx.Done():
-				onAppKit(func() { stop(app) })
-				return
-			case <-time.After(300 * time.Millisecond):
-				if newTip, newIcon := t.App.TrayStatus(); newTip != tip || newIcon != icon {
-					tip, icon = newTip, newIcon
-					onAppKit(func() { showStatus(newTip, newIcon) })
-				}
-			}
-		}
-	}()
-	send(app, "run")
+	}
 }
 
 // stop makes NSApplication's run return.
@@ -219,14 +223,14 @@ func stop(app objc.ID) {
 	send(app, "postEvent:atStart:", event, true)
 }
 
-func showStatus(tip string, icon Icon) {
-	png := iconPNG(iconColors[icon])
+func showStatus(now trayStatus) {
+	png := iconPNG(iconColors[now.icon])
 	data := send(class("NSData"), "dataWithBytes:length:", &png[0], uint(len(png)))
 	image := send(send(class("NSImage"), "alloc"), "initWithData:", data)
 	send(image, "setSize:", cgSize{18, 18})
 	button := send(statusItem, "button")
 	send(button, "setImage:", image)
-	send(button, "setToolTip:", nsString(tip))
+	send(button, "setToolTip:", nsString(now.tip))
 	send(image, "release")
 }
 

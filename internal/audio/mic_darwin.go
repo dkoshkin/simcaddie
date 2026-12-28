@@ -6,17 +6,14 @@ package audio
 import (
 	"context"
 	"errors"
-	"fmt"
 	"log"
 	"slices"
 	"time"
 )
 
 const (
-	micRate     = 48000
-	micCheck    = time.Second     // how often to look for an unplugged or another default microphone
-	micSilence  = 3 * time.Second // without any audio, not even silence
-	micBacklog  = 40              // pieces of 50 ms, for when the app cannot keep up
+	micCheck    = time.Second // how often to look for an unplugged or another default microphone
+	micBacklog  = 40          // pieces of 50 ms, for when the app cannot keep up
 	micSettings = "System Settings > Privacy & Security > Microphone"
 )
 
@@ -29,12 +26,6 @@ const (
 	refused
 	allowed
 )
-
-// device is a microphone or a speaker. Its uid stays the same, and its id is new each time it is plugged in.
-type device struct {
-	id        uint32
-	uid, name string
-}
 
 // macOS is what recording needs from the Mac.
 type macOS interface {
@@ -60,11 +51,7 @@ func (Mic) List() []string {
 		return nil
 	}
 	mics, _ := mac.microphones()
-	names := make([]string, len(mics))
-	for i, m := range mics {
-		names[i] = m.name
-	}
-	return names
+	return deviceNames(mics)
 }
 
 // Record passes on what a microphone hears until ctx is done, and then returns nil. The samples are
@@ -94,19 +81,14 @@ func (p permission) problem(isApp bool) error {
 
 func findMic(mac macOS, name string) (device, error) {
 	mics, usual := mac.microphones()
-	i := slices.IndexFunc(mics, func(m device) bool {
-		if name == "" {
-			return m.id == usual
-		}
-		return m.name == name
-	})
-	switch {
-	case i >= 0:
-		return mics[i], nil
-	case name == "":
-		return device{}, errors.New("No microphone found") //nolint:staticcheck // The page shows it as it is.
+	if name != "" {
+		return findDevice(mics, name)
 	}
-	return device{}, fmt.Errorf("%s is unplugged", name)
+	i := slices.IndexFunc(mics, func(m device) bool { return m.id == usual })
+	if i < 0 {
+		return device{}, notFound(name)
+	}
+	return mics[i], nil
 }
 
 func record(ctx context.Context, mac macOS, name string, heard func(int, []float32) error) error {
@@ -162,8 +144,7 @@ func listen(ctx context.Context, mac macOS, name string, mic device, heard func(
 				return err
 			}
 			if time.Since(last) > micSilence {
-				//nolint:staticcheck // The page shows it as it is.
-				return errors.New("The microphone stopped sending sound")
+				return errMicStopped
 			}
 		}
 	}

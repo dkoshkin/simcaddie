@@ -24,11 +24,11 @@ var _ installer = (*update.Installer)(nil)
 // startAgain starts the program that an update put in place of this one, with the same options. When
 // it cannot be started, the old one gets its place back and is started. This program has to end
 // afterwards.
-func startAgain(s *settings, exe, dir string, args []string) error {
+func startAgain(s *settings, dir string, args []string) error {
 	if !s.background {
 		args = append([]string{"-background"}, args...) // the page is already open
 	}
-	err := start(exe, dir, args)
+	err := start(s.exe, dir, args)
 	if err == nil {
 		return nil
 	}
@@ -36,7 +36,7 @@ func startAgain(s *settings, exe, dir string, args []string) error {
 	if undoErr := s.installer.Undo(); undoErr != nil {
 		return errors.Join(err, undoErr)
 	}
-	return start(exe, dir, args)
+	return start(s.exe, dir, args)
 }
 
 func start(exe, dir string, args []string) error {

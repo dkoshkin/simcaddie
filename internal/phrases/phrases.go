@@ -7,6 +7,7 @@ package phrases
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -16,10 +17,11 @@ import (
 // Command is what a phrase asks the app to do.
 type Command struct {
 	Do        Action
-	Arg       string // club type, club name, key, aimScaled or aimFeet
-	Loft      int    // of the wedge to select, in degrees
-	FeetRight int    // how far to move the aim; negative is left
-	Label     string // what the page shows
+	Arg       string  // club type, club name or key
+	Loft      int     // of the wedge to select, in degrees
+	FeetRight int     // how far to move the aim; negative is left
+	Unit      aimUnit // of FeetRight, the way it was said
+	Label     string  // what the page shows
 }
 
 // KeyCommand is a phrase that presses a Pureplay shortcut.
@@ -93,7 +95,7 @@ func (b *Phrasebook) Command(phrase string) (Command, bool) {
 }
 
 // Phrases lists every command's phrase, sorted.
-func (b *Phrasebook) Phrases() []string { return sortedKeys(b.commands) }
+func (b *Phrasebook) Phrases() []string { return slices.Sorted(maps.Keys(b.commands)) }
 
 // builder collects a phrasebook's commands and the grammar lines for them. The lines are always
 // in the same order, so the recognizer behaves the same on every run.
@@ -136,7 +138,7 @@ func (b *builder) addKeys(keys []KeyCommand) {
 
 func (b *builder) addClubs(bag []Club) {
 	clubs := clubPhrases(bag)
-	for _, p := range sortedKeys(clubs) {
+	for _, p := range slices.Sorted(maps.Keys(clubs)) {
 		b.add(p, clubs[p], clubLeads...)
 	}
 	for _, c := range bag {
@@ -149,29 +151,34 @@ func (b *builder) addClubs(bag []Club) {
 // addAim adds the aim commands for one side. The sign is -1 for left and 1 for right.
 func (b *builder) addAim(side string, sign int) {
 	for _, verb := range []string{"aim", "move"} {
-		b.add(verb+" "+side, Command{Do: NudgeAim, FeetRight: sign * aimNormal, Arg: aimScaled, Label: "Aim " + side})
-		b.add(verb+" a little "+side,
-			Command{Do: NudgeAim, FeetRight: sign * aimLittle, Arg: aimScaled, Label: "Aim a little " + side})
-		for _, n := range []int{1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 15, 20, 30} {
-			inYards := Command{Do: NudgeAim, FeetRight: sign * n * 3, Label: fmt.Sprintf("Aim %s %d", side, n)}
-			inFeet := Command{
-				Do:        NudgeAim,
-				FeetRight: sign * n,
-				Arg:       aimFeet,
-				Label:     fmt.Sprintf("Aim %s %d ft", side, n),
-			}
-			yard, foot := "yards", "feet"
-			if n == 1 {
-				yard, foot = "yard", "foot"
-			}
-			b.add(verb+" "+side+" "+spell(n), inYards) // yards unless you say feet
-			b.add(verb+" "+side+" "+spell(n)+" "+yard, inYards)
-			b.add(verb+" "+side+" "+spell(n)+" "+foot, inFeet)
-			b.add(verb+" "+spell(n)+" "+yard+" "+side, inYards)
-			b.add(verb+" "+spell(n)+" "+foot+" "+side, inFeet)
+		b.add(verb+" "+side, Command{
+			Do: NudgeAim, FeetRight: sign * aimNormal, Unit: aimScaled, Label: "Aim " + side,
+		})
+		b.add(verb+" a little "+side, Command{
+			Do: NudgeAim, FeetRight: sign * aimLittle, Unit: aimScaled, Label: "Aim a little " + side,
+		})
+		for _, n := range aimAmounts {
+			b.addAimAmount(verb, side, sign, n)
 		}
 	}
 }
+
+// addAimAmount adds the ways to say one number of yards or feet. They are yards unless you say feet.
+func (b *builder) addAimAmount(verb, side string, sign, n int) {
+	inYards := Command{Do: NudgeAim, FeetRight: sign * n * 3, Unit: aimYards, Label: fmt.Sprintf("Aim %s %d", side, n)}
+	inFeet := Command{Do: NudgeAim, FeetRight: sign * n, Unit: aimFeet, Label: fmt.Sprintf("Aim %s %d ft", side, n)}
+	number, yards, feet := spell(n), "yards", "feet"
+	if n == 1 {
+		yards, feet = "yard", "foot"
+	}
+	b.add(phrase(verb, side, number), inYards)
+	b.add(phrase(verb, side, number, yards), inYards)
+	b.add(phrase(verb, side, number, feet), inFeet)
+	b.add(phrase(verb, number, yards, side), inYards)
+	b.add(phrase(verb, number, feet, side), inFeet)
+}
+
+func phrase(words ...string) string { return strings.Join(words, " ") }
 
 func (b *builder) addTalk() {
 	for _, t := range talk {
@@ -185,15 +192,6 @@ func (b *builder) finish() *Phrasebook {
 	data, _ := json.Marshal(b.lines) // strings always encode
 	b.book.Grammar = string(data)
 	return b.book
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 func allKnown(phrase string, known func(string) bool) bool {

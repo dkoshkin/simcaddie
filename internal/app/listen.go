@@ -6,7 +6,6 @@ package app
 import (
 	"fmt"
 	"log"
-	"math"
 	"slices"
 	"strings"
 	"time"
@@ -17,7 +16,7 @@ import (
 const (
 	minConfidence = 0.6             // the least sure word of a command
 	followUp      = 5 * time.Second // to finish after saying only the wake word
-	silence       = -120.0          // dB
+	longestNoise  = 0.6             // seconds after the wake word; anything longer is other talk
 )
 
 type audioChunk struct {
@@ -31,43 +30,34 @@ func (a *App) hear(source string, rate int, samples []float32, now time.Time) er
 	if rate < 8000 || rate > 192000 {
 		return fmt.Errorf("unsupported sample rate %d", rate)
 	}
-	pcm := make([]int16, len(samples))
-	sum := 0.0
-	for i, v := range samples {
-		pcm[i] = int16(max(-1, min(1, v)) * 32767)
-		sum += float64(v) * float64(v)
-	}
+	pcm, power := toPCM(samples)
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	if source == ownMic && !a.micOn {
+	if source == ownMic && !a.mic.isOn {
 		return nil // the last bit before it closed
 	}
-	if a.micSource != source || a.rate != rate {
-		a.micSource, a.rate, a.soundAt = source, rate, now
-		a.changed()
-	}
-	a.micHeardAt = now
-	if a.micProblem != "" {
-		a.micProblem = ""
-		a.changed()
-	}
-	db := silence
-	if sum > 0 {
-		db, a.soundAt = max(silence, 10*math.Log10(sum/float64(len(samples)))), now
-	}
-	if level := int(max(0, min(10, (db+60)/5))); level != a.level {
-		a.level = level
+	if a.mic.hear(source, rate, power, now) {
 		a.changed()
 	}
 	if a.known == nil {
 		return nil // the speech engine is still starting
 	}
 	select {
-	case a.audioIn <- audioChunk{source, rate, pcm}:
+	case a.audioIn <- audioChunk{source: source, rate: rate, samples: pcm}:
 	default:
 		log.Print("speech: this PC is too busy to keep up, so some audio was skipped")
 	}
 	return nil
+}
+
+// toPCM converts audio for the speech engine. The power is 0 for pure zeros, and 1 at the loudest.
+func toPCM(samples []float32) (pcm []int16, power float64) {
+	pcm = make([]int16, len(samples))
+	for i, v := range samples {
+		pcm[i] = int16(max(-1, min(1, v)) * 32767)
+		power += float64(v) * float64(v)
+	}
+	return pcm, power / float64(max(1, len(samples)))
 }
 
 // heard takes one recognized sentence. The caller holds a.mu.
@@ -78,47 +68,62 @@ func (a *App) heard(words []phrases.Word, now time.Time) {
 	if a.startsTalk(words) {
 		return
 	}
-	rest, woke := a.book.AfterWake(words)
+	command, woke := a.book.AfterWake(words)
 	if !woke {
 		if now.After(a.followBy) {
 			return // room talk: not kept or logged
 		}
-		rest = words
+		command = words
 	}
 	a.followBy = time.Time{}
-	talk := 0.0 // seconds of other words
-	for _, w := range rest {
-		if w.Unknown() {
-			talk += w.End - w.Start
-		}
-	}
-	rest = phrases.TrimNoise(rest)
-	if len(rest) == 0 {
-		// "Hey, did you see that?" is not the start of a command.
-		if woke && !a.paused && talk < 0.6 {
-			a.followBy = now.Add(followUp)
-		}
+	if said := phrases.TrimNoise(command); len(said) > 0 {
+		a.answer(said, now)
 		return
 	}
-	cmd, ok := a.book.Find(rest)
-	if !ok && phrases.IsTalk(rest) {
+	// "Hey, did you see that?" is not the start of a command.
+	if woke && !a.paused && unknownTime(command) < longestNoise {
+		a.followBy = now.Add(followUp)
+	}
+}
+
+// answer does what was said after the wake word, or says why not.
+func (a *App) answer(words []phrases.Word, now time.Time) {
+	cmd, ok := a.book.Find(words)
+	if !ok && phrases.IsTalk(words) {
 		return
 	}
 	if a.paused && (!ok || cmd.Do != phrases.Wake) {
 		return
 	}
-	said, sure := transcript(rest), phrases.Sureness(rest)
+	said, sure := transcript(words), phrases.Sureness(words)
 	log.Printf("heard %q (%.2f)", said, sure)
 	switch {
 	case !ok:
-		a.add(said, "", now).finish(false, "That is not a command.")
+		a.fail(a.add(said, "", now), "That is not a command.")
 	case sure < minConfidence:
-		a.add(said, cmd.Label, now).finish(false, "That was not clear. Say it again.")
+		a.fail(a.add(said, cmd.Label, now), "That was not clear. Say it again.")
 	default:
 		a.run(cmd, said, now)
-		return
 	}
-	a.sound(false)
+}
+
+func (a *App) expireFollowUp(now time.Time) bool {
+	if a.followBy.IsZero() || !now.After(a.followBy) {
+		return false
+	}
+	a.followBy = time.Time{}
+	return true
+}
+
+// unknownTime is how many seconds of the words the recognizer could not place.
+func unknownTime(words []phrases.Word) float64 {
+	seconds := 0.0
+	for _, w := range words {
+		if w.Unknown() {
+			seconds += w.End - w.Start
+		}
+	}
+	return seconds
 }
 
 // startsTalk is whether the first wake word starts an ordinary sentence. A second "hey" in the

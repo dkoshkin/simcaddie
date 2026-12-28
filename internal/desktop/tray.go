@@ -4,6 +4,13 @@
 // Package desktop is the app's place on the desktop.
 package desktop
 
+import (
+	"context"
+	"time"
+)
+
+const statusCheck = 300 * time.Millisecond // how often to look whether the icon has to change
+
 // Icon is which icon the tray shows.
 type Icon int
 
@@ -31,4 +38,32 @@ type Tray struct {
 	Quit func()
 
 	openURL func(url string) error // OpenBrowser, except in tests
+}
+
+// trayStatus is what the icon shows.
+type trayStatus struct {
+	tip  string
+	icon Icon
+}
+
+func (t *Tray) status() trayStatus {
+	tip, icon := t.App.TrayStatus()
+	return trayStatus{tip: tip, icon: icon}
+}
+
+// watchStatus calls show each time the status is not the one shown last, until ctx is done.
+func (t *Tray) watchStatus(ctx context.Context, shown trayStatus, show func(trayStatus)) {
+	check := time.NewTicker(statusCheck)
+	defer check.Stop()
+	for {
+		select {
+		case <-ctx.Done():
+			return
+		case <-check.C:
+			if now := t.status(); now != shown {
+				shown = now
+				show(now)
+			}
+		}
+	}
 }

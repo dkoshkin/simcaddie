@@ -6,14 +6,14 @@ package audio
 import (
 	"bytes"
 	"errors"
-	"log"
-	"os"
 	"slices"
 	"strings"
 	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const (
@@ -155,9 +155,7 @@ func TestSlowSpeaker(t *testing.T) {
 }
 
 func TestBrokenSpeaker(t *testing.T) {
-	var out bytes.Buffer
-	log.SetOutput(&out)
-	defer log.SetOutput(os.Stderr)
+	out := helpers.CaptureLog(t)
 	s := &fakeSpeaker{broken: errors.New("no speaker")}
 	withPlayer(t, s, []string{"broken", playedHigh, closed}, func(p player) {
 		p.play(sound{wav: tones()[0]})
@@ -184,9 +182,7 @@ func TestFindSpeaker(t *testing.T) {
 }
 
 func TestUnpluggedSpeaker(t *testing.T) {
-	var out bytes.Buffer
-	log.SetOutput(&out)
-	defer log.SetOutput(os.Stderr)
+	out := helpers.CaptureLog(t)
 	s := &fakeSpeaker{names: []string{desk, headset}}
 	want := []string{"low on Headset", closed, "high on Headset", closed, playedHigh, closed}
 	withPlayer(t, s, want, func(p player) {

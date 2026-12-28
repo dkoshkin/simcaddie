@@ -9,4 +9,4 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/app"
 )
 
-func startup() app.Startup { return nil }
+func startup(string) app.Startup { return nil }

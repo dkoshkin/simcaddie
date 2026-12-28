@@ -30,10 +30,7 @@ func (a *App) runUpdates(ctx context.Context) {
 	for ctx.Err() == nil {
 		a.mu.Lock()
 		on := a.cfg.CheckUpdates
-		select {
-		case <-a.checkChanged: // this is already what it changed to
-		default:
-		}
+		a.checkChanged.clear() // this is already what it changed to
 		a.mu.Unlock()
 		var again <-chan time.Time
 		if on {
@@ -72,7 +69,7 @@ func (a *App) setCheckUpdates(x *action) error {
 	a.cfg.CheckUpdates = x.On
 	a.newer = nil
 	a.save()
-	poke(a.checkChanged)
+	a.checkChanged.send()
 	return nil
 }
 

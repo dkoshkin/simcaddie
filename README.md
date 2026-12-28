@@ -141,7 +141,7 @@ make test
 make e2e-test
 ```
 
-This runs the [Ginkgo][Ginkgo] suites in `test/e2e` that have the `e2e` build tag. There are none yet.
+This runs the [Ginkgo][Ginkgo] suites in `test/e2e` that have the `e2e` build tag.
 
 ### Website
 

@@ -4,8 +4,6 @@
 package app
 
 import (
-	"bytes"
-	"encoding/binary"
 	"fmt"
 	"math"
 	"math/rand/v2"
@@ -21,6 +19,7 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/speech"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 var testModel = sync.OnceValues(func() (*speech.Model, error) {
@@ -39,21 +38,6 @@ func loadModel(t *testing.T) *speech.Model {
 		t.Fatal(err)
 	}
 	return m
-}
-
-func readWAV(t *testing.T, path string) (rate int, samples []int16) {
-	t.Helper()
-	b, err := os.ReadFile(path) //nolint:gosec // Made by this test.
-	if err != nil {
-		t.Fatal(err)
-	}
-	rate = int(binary.LittleEndian.Uint32(b[24:]))
-	b = b[bytes.Index(b, []byte("data"))+8:]
-	samples = make([]int16, len(b)/2)
-	for i := range samples {
-		samples[i] = int16(binary.LittleEndian.Uint16(b[2*i:])) //nolint:gosec // The same bits, as a signed number.
-	}
-	return rate, samples
 }
 
 // garage adds a hard room's echo and steady noise.
@@ -112,7 +96,7 @@ func listen(t *testing.T, model *speech.Model, b *phrases.Phrasebook, rate int, 
 // TestModelKnowsEveryWord matters because phrases with an unknown word are dropped, and only logged.
 func TestModelKnowsEveryWord(t *testing.T) {
 	model := loadModel(t)
-	b := phrases.New(config.DefaultWake, phrases.DefaultKeys(), sampleBag, model.Knows)
+	b := phrases.New(config.DefaultWake, phrases.DefaultKeys(), helpers.Bag(), model.Knows)
 	if len(b.Dropped) > 0 {
 		t.Errorf("the model does not know these: %q", b.Dropped)
 	}
@@ -171,7 +155,7 @@ func TestVoices(t *testing.T) {
 	if wake == "" {
 		wake = config.DefaultWake
 	}
-	book := phrases.New(wake, phrases.DefaultKeys(), sampleBag, model.Knows)
+	book := phrases.New(wake, phrases.DefaultKeys(), helpers.Bag(), model.Knows)
 	t.Logf("dropped: %q; %d commands", book.Dropped, len(book.Phrases()))
 	dir := filepath.Join(os.TempDir(), "simcaddie-wavs")
 	if err := os.MkdirAll(dir, 0o700); err != nil {
@@ -234,7 +218,7 @@ func (v *voiceTest) say(t *testing.T, text string) (rate int, samples []int16) {
 			t.Fatalf("%v: %s", err, out)
 		}
 	}
-	return readWAV(t, path)
+	return helpers.ReadWAV(t, path)
 }
 
 // check scores what the app does with some audio.
@@ -247,7 +231,7 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 	}
 	a := &App{
 		opts: Options{Press: func(string) error { return nil }}, cfg: config.Config{Wake: v.wake}, book: v.book,
-		watchers: make(chan struct{}), handler: &gameHandler{},
+		watchers: make(chan struct{}),
 	}
 	raw := listen(t, v.model, v.book, rate, x)
 	now := time.Now()
@@ -271,22 +255,6 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 		s.wrong++
 		t.Logf("  WRONG %s/%s %q: got %q %v", kind, v.voice, text, got, raw)
 	}
-}
-
-var sampleBag = []phrases.Club{
-	{ID: "d", Type: driver, Name: driver},
-	{ID: "4w", Type: "Wood4", Name: "4 Wood"},
-	{ID: "4h", Type: "Hybrid4", Name: fourHybrid},
-	{ID: "5h", Type: "Hybrid5", Name: "5 Hybrid"},
-	{ID: "6", Type: "Iron6", Name: "6 Iron"},
-	{ID: "7", Type: "Iron7", Name: sevenIron},
-	{ID: "8", Type: "Iron8", Name: "8 Iron"},
-	{ID: "9", Type: "Iron9", Name: "9 Iron"},
-	{ID: "pw", Type: "PitchingWedge", Name: "PW"},
-	{ID: "gw", Type: "GapWedge", Name: "GW"},
-	{ID: "52", Type: "GapWedge", Name: fiftyTwo},
-	{ID: "56", Type: "SandWedge", Name: "56°"},
-	{ID: "p", Type: "Putter", Name: "Putter"},
 }
 
 const chatter = `

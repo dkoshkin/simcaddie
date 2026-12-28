@@ -9,69 +9,36 @@ import (
 	"os"
 	"path/filepath"
 	"slices"
-	"sync"
 	"testing"
 	"testing/synctest"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
 	"github.com/dkoshkin/simcaddie/internal/update"
+	"github.com/dkoshkin/simcaddie/test/fakes"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
-const doInstall, deleteBackup = "install", "delete backup"
+const doInstall = "install"
 
-type fakeInstaller struct {
-	mu          sync.Mutex
-	did         []string
-	slow        time.Duration // the download takes
-	err         error         // of the download
-	slowReplace time.Duration
-	stuck       error // of the replacing
-}
-
-func (i *fakeInstaller) note(what string) {
-	i.mu.Lock()
-	defer i.mu.Unlock()
-	i.did = append(i.did, what)
-}
-
-func (i *fakeInstaller) Download(_ context.Context, r *update.Release, progress func(int)) error {
-	i.note("download " + r.Version)
-	progress(40)
-	time.Sleep(i.slow)
-	return i.err
-}
-
-func (i *fakeInstaller) Replace() error {
-	i.note("replace")
-	time.Sleep(i.slowReplace)
-	return i.stuck
-}
-
-func (i *fakeInstaller) DeleteBackup() { i.note(deleteBackup) }
-
-func (i *fakeInstaller) has(t *testing.T, want ...string) {
+// did checks everything that the installer did so far.
+func did(t *testing.T, i *fakes.Installer, want ...string) {
 	t.Helper()
 	synctest.Wait()
-	i.mu.Lock()
-	defer i.mu.Unlock()
-	if !slices.Equal(i.did, want) {
-		t.Fatalf("did %q, want %q", i.did, want)
+	if got := i.Did(); !slices.Equal(got, want) {
+		t.Fatalf("did %q, want %q", got, want)
 	}
 }
 
 // testInstall runs an app that was offered version 0.2.0, on a fake clock.
-func testInstall(t *testing.T, i *fakeInstaller, test func(t *testing.T, a *App)) {
+func testInstall(t *testing.T, i *fakes.Installer, test func(t *testing.T, a *App)) {
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		a, _ := newTestApp(t)
 		a.opts.Installer = i
-		a.opts.Restart = func() { i.note("restart") }
-		a.newer = newRelease()
-		ctx, stop := context.WithCancel(t.Context())
-		done := make(chan struct{})
-		go func() { a.runInstall(ctx); close(done) }()
-		defer func() { stop(); <-done }()
+		a.opts.Restart = func() { i.Note("restart") }
+		a.newer = fakes.NewRelease()
+		helpers.Background(t, a.runInstall)
 		test(t, a)
 	})
 }
@@ -88,7 +55,7 @@ func clickInstall(t *testing.T, a *App) {
 }
 
 func TestUpdateAction(t *testing.T) {
-	i := &fakeInstaller{slow: time.Minute}
+	i := &fakes.Installer{SlowDownload: time.Minute}
 	testInstall(t, i, func(t *testing.T, a *App) {
 		t.Helper()
 		if s := a.view().Install; s != (installView{Supported: true}) {
@@ -96,7 +63,7 @@ func TestUpdateAction(t *testing.T) {
 		}
 		clickInstall(t, a)
 		clickInstall(t, a)
-		i.has(t, "download 0.2.0")
+		did(t, i, "download 0.2.0")
 		if s := a.view().Install; s != (installView{Supported: true, Running: true, Percent: 40}) {
 			t.Errorf("during: %+v", s)
 		}
@@ -106,15 +73,15 @@ func TestUpdateAction(t *testing.T) {
 		}
 		clickInstall(t, a)
 		time.Sleep(time.Minute)
-		i.has(t, "download 0.2.0", "replace", "restart")
+		did(t, i, "download 0.2.0", "replace", "restart")
 		clickInstall(t, a) // while it closes
 		time.Sleep(time.Hour)
-		i.has(t, "download 0.2.0", "replace", "restart")
+		did(t, i, "download 0.2.0", "replace", "restart")
 	})
 }
 
 func TestNoUpdateDuringRound(t *testing.T) {
-	i := &fakeInstaller{}
+	i := &fakes.Installer{}
 	testInstall(t, i, func(t *testing.T, a *App) {
 		t.Helper()
 		refused := func() {
@@ -122,7 +89,7 @@ func TestNoUpdateDuringRound(t *testing.T) {
 			if err := a.act(&action{Do: doInstall}); err == nil || !a.view().Install.Round {
 				t.Errorf("got %v, %+v", err, a.view().Install)
 			}
-			i.has(t)
+			did(t, i)
 		}
 		a.round(true)
 		refused()
@@ -134,19 +101,19 @@ func TestNoUpdateDuringRound(t *testing.T) {
 		refused()
 		a.handler.Disconnected(pureplay.Disconnect{})
 		clickInstall(t, a)
-		i.has(t, "download 0.2.0", "replace", "restart")
+		did(t, i, "download 0.2.0", "replace", "restart")
 	})
 }
 
 func TestRoundStartsDuringDownload(t *testing.T) {
-	i := &fakeInstaller{slow: time.Minute}
+	i := &fakes.Installer{SlowDownload: time.Minute}
 	testInstall(t, i, func(t *testing.T, a *App) {
 		t.Helper()
 		clickInstall(t, a)
-		i.has(t, "download 0.2.0")
+		did(t, i, "download 0.2.0")
 		a.round(true)
 		time.Sleep(time.Minute)
-		i.has(t, "download 0.2.0")
+		did(t, i, "download 0.2.0")
 		if s := a.view().Install; !s.Ready || !s.Round || s.Running {
 			t.Errorf("waiting: %+v", s)
 		}
@@ -155,14 +122,14 @@ func TestRoundStartsDuringDownload(t *testing.T) {
 		}
 		a.round(false)
 		time.Sleep(time.Hour)
-		i.has(t, "download 0.2.0") // not by itself
+		did(t, i, "download 0.2.0") // not by itself
 		clickInstall(t, a)
-		i.has(t, "download 0.2.0", "replace", "restart")
+		did(t, i, "download 0.2.0", "replace", "restart")
 	})
 }
 
 func TestInstallProblems(t *testing.T) {
-	i := &fakeInstaller{err: errors.New("the download was damaged")}
+	i := &fakes.Installer{DownloadError: errors.New("the download was damaged")}
 	testInstall(t, i, func(t *testing.T, a *App) {
 		t.Helper()
 		shows := func(want string) {
@@ -174,26 +141,26 @@ func TestInstallProblems(t *testing.T) {
 		}
 		clickInstall(t, a)
 		shows("The download was damaged.")
-		i.err, i.stuck = nil, errors.New("cannot write to the simcaddie folder")
+		i.DownloadError, i.ReplaceError = nil, errors.New("cannot write to the simcaddie folder")
 		clickInstall(t, a) // downloads again
 		shows("Cannot write to the simcaddie folder.")
-		i.stuck = nil
+		i.ReplaceError = nil
 		clickInstall(t, a)
 		const get, put = "download 0.2.0", "replace"
-		i.has(t, get, get, put, get, put, "restart")
+		did(t, i, get, get, put, get, put, "restart")
 	})
 }
 
 // TestUpdateChanges has the offer change while it is downloaded.
 func TestUpdateChanges(t *testing.T) {
-	i := &fakeInstaller{slow: time.Minute}
+	i := &fakes.Installer{SlowDownload: time.Minute}
 	testInstall(t, i, func(t *testing.T, a *App) {
 		t.Helper()
 		clickInstall(t, a)
-		i.has(t, "download 0.2.0")
+		did(t, i, "download 0.2.0")
 		setCheck(t, a, false)
 		time.Sleep(time.Minute)
-		i.has(t, "download 0.2.0")
+		did(t, i, "download 0.2.0")
 		if err := a.act(&action{Do: doInstall}); err == nil {
 			t.Error("installs what is not offered")
 		}
@@ -203,7 +170,7 @@ func TestUpdateChanges(t *testing.T) {
 		}
 		clickInstall(t, a)
 		time.Sleep(time.Minute)
-		i.has(t, "download 0.2.0", "download 0.3.0", "replace", "restart")
+		did(t, i, "download 0.2.0", "download 0.3.0", "replace", "restart")
 	})
 }
 
@@ -211,15 +178,15 @@ func TestUpdateChanges(t *testing.T) {
 func TestBackupIsKept(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.known = nil
-	i := &fakeInstaller{}
+	i := &fakes.Installer{}
 	a.opts.Installer = i
 	a.opts.CacheDir = filepath.Join(t.TempDir(), "file")
 	if err := os.WriteFile(a.opts.CacheDir, nil, 0o600); err != nil {
 		t.Fatal(err)
 	}
 	a.runSpeech(t.Context())
-	if a.view().Speech.Text == "" || len(i.did) != 0 {
-		t.Errorf("speech is %+v, did %q", a.view().Speech, i.did)
+	if a.view().Speech.Text == "" || len(i.Did()) != 0 {
+		t.Errorf("speech is %+v, did %q", a.view().Speech, i.Did())
 	}
 }
 
@@ -252,8 +219,8 @@ func TestQuitDuringInstall(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				a, _ := newTestApp(t)
-				i := &fakeInstaller{slow: time.Minute, slowReplace: 5 * time.Second}
-				a.opts.Installer, a.opts.Restart, a.newer = i, func() { i.note("restart") }, newRelease()
+				i := &fakes.Installer{SlowDownload: time.Minute, SlowReplace: 5 * time.Second}
+				a.opts.Installer, a.opts.Restart, a.newer = i, func() { i.Note("restart") }, fakes.NewRelease()
 				ctx, quit := context.WithCancel(t.Context())
 				go a.runInstall(ctx)
 				clickInstall(t, a)
@@ -265,7 +232,7 @@ func TestQuitDuringInstall(t *testing.T) {
 					t.Errorf("waited %v, want %v", took, x.took)
 				}
 				time.Sleep(time.Hour)
-				i.has(t, x.did...)
+				did(t, i, x.did...)
 			})
 		})
 	}
