@@ -9,6 +9,8 @@ import (
 	"fmt"
 	"slices"
 	"strings"
+	"unicode"
+	"unicode/utf8"
 )
 
 // Command is what a phrase asks the app to do.
@@ -206,8 +208,9 @@ func Clean(s string) string {
 
 // Sentence starts text with a capital letter.
 func Sentence(s string) string {
-	if s == "" {
+	first, size := utf8.DecodeRuneInString(s) // it can be a “, which is more than one byte
+	if size == 0 {
 		return s
 	}
-	return strings.ToUpper(s[:1]) + s[1:]
+	return string(unicode.ToUpper(first)) + s[size:]
 }

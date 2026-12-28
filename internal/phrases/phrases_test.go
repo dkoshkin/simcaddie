@@ -160,3 +160,14 @@ var sampleBag = []Club{
 	{ID: "56", Type: "SandWedge", Name: "56°"},
 	{ID: "p", Type: "Putter", Name: "Putter"},
 }
+
+func TestSentence(t *testing.T) {
+	for text, want := range map[string]string{
+		"": "", "no such command": "No such command", "“driver” is already a command": "“driver” is already a command",
+		"élan": "Élan",
+	} {
+		if got := Sentence(text); got != want {
+			t.Errorf("%q: got %q, want %q", text, got, want)
+		}
+	}
+}
