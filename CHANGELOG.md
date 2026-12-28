@@ -1,5 +1,21 @@
 # Changelog
 
+## 0.3.0 (2026-12-28)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Exciting New Features 🎉
+* feat: install updates automatically on Windows by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/46
+### Fixes 🔧
+* fix: show messages that start with a quote correctly by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/44
+* fix: play the confirmation sound only when a command is done by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/47
+### Other Changes
+* refactor: make the code easier to read and extend by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/43
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.2.1...v0.3.0
+
 ## 0.2.1 (2026-12-27)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
