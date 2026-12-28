@@ -77,7 +77,7 @@ func (a *App) expireMic(now time.Time) bool {
 	if a.mic.source == "" || now.Sub(a.mic.heardAt) <= micTimeout {
 		return false
 	}
-	a.mic.source, a.mic.level = "", 0
+	a.mic.stop("")
 	return true
 }
 

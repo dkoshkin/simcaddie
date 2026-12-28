@@ -94,7 +94,7 @@ func (p *Player) Club() *phrases.Club {
 	return nil
 }
 
-// Reply is Pureplay's answer to a command. The zero value means it never answered.
+// Reply is Pureplay's answer to a command.
 type Reply struct {
 	OK   bool
 	Data json.RawMessage

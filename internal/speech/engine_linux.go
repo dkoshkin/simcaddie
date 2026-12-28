@@ -7,5 +7,3 @@ import _ "embed"
 
 //go:embed linux.zip
 var engineZip []byte
-
-const engineFile = "libvosk.so"

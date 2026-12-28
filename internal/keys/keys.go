@@ -5,6 +5,7 @@
 package keys
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 
@@ -54,7 +55,7 @@ func parse(key string) ([]scanKey, error) {
 		}
 		modifier := name == "ctrl" || name == "shift" || name == "alt"
 		if modifier == (i == len(names)-1) {
-			return nil, fmt.Errorf("use one key, with Ctrl, Shift or Alt before it if needed")
+			return nil, errors.New("use one key, with Ctrl, Shift or Alt before it if needed")
 		}
 		out = append(out, k)
 	}

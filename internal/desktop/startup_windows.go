@@ -6,11 +6,11 @@ package desktop
 import (
 	"errors"
 	"fmt"
-	"os"
 	"os/exec"
-	"path/filepath"
 	"syscall"
 	"unsafe"
+
+	"github.com/dkoshkin/simcaddie/internal/winapi"
 )
 
 // RunKey is where Windows keeps the programs it starts for this user.
@@ -64,7 +64,7 @@ func (k RegistryKey) Delete(name string) error {
 // reg runs Windows' own registry tool.
 func reg(args ...string) error {
 	//nolint:gosec // Only called with the arguments above.
-	cmd := exec.Command(filepath.Join(os.Getenv("SystemRoot"), "System32", "reg.exe"), args...)
+	cmd := exec.Command(winapi.SystemFile("reg.exe"), args...)
 	cmd.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	if err := cmd.Run(); err != nil {
 		return fmt.Errorf("Windows did not change the registry: %w", err) //nolint:staticcheck // It is a name.

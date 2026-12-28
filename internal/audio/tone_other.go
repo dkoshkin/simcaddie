@@ -5,11 +5,6 @@
 
 package audio
 
-type device struct {
-	id   uint32
-	name string
-}
-
 // noSpeaker is for systems other than Windows and Mac, where there are no sounds.
 type noSpeaker struct{}
 

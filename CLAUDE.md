@@ -34,13 +34,13 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Feeding it audio | `internal/app/speech.go` | `runSpeech`, `listener` |
 | Synthetic voices | `internal/app/voices_test.go` | `TestVoices`, `chatter` |
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `readBuffers`, `PlayTone`, `micState` |
-| Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `findSpeaker`, `watchSpeaker` |
+| Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `watchSpeaker` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `watchStatus`, `menuLines`, `Startup` |
 | Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `runUpdates` |
 | Installing them | `install.go` in both, `cmd/simcaddie/restart.go` | `Installer`, `installNewer`, `startAgain` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
-| Calling Windows | `internal/winapi/` | `SystemDLL` |
+| Calling Windows and macOS | `internal/winapi/`, `internal/macapi/` | `SystemDLL`, `SystemFile`, `Framework`, `Bind` |
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save`, `KeepOldFolder` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
 | Starting up | `cmd/simcaddie/main.go` | `parseFlags`, `run`, `serve`, `appOptions` |

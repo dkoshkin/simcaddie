@@ -9,10 +9,7 @@ import (
 	"sync"
 )
 
-const (
-	toneRate  = 22050
-	wavHeader = 44 // bytes before the samples that EncodeWAV writes
-)
+const toneRate = 22050
 
 // tones are the low and the high sound. They are kept for the whole run.
 var tones = sync.OnceValue(func() [2][]byte { return [2][]byte{tone(330, 247), tone(784, 1047)} })

@@ -52,7 +52,7 @@ func localOnly(next http.Handler) http.Handler {
 		if err != nil {
 			host = r.Host
 		}
-		if host != "localhost" && !isLoopback(host) {
+		if host != "localhost" && !net.ParseIP(host).IsLoopback() {
 			http.Error(w, "open this app at http://127.0.0.1", http.StatusForbidden)
 			return
 		}

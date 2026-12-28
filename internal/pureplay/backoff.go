@@ -23,9 +23,7 @@ type backoff struct {
 }
 
 func newBackoff(addr string) *backoff {
-	host, _, _ := net.SplitHostPort(addr)
-	ip := net.ParseIP(host)
-	return &backoff{here: ip != nil && ip.IsLoopback(), next: firstWait}
+	return &backoff{here: IsLocal(addr), next: firstWait}
 }
 
 // after is the wait after an attempt that ended with err and lasted this long. Trying often is

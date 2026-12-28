@@ -27,12 +27,6 @@ const (
 	allowed
 )
 
-// device is a microphone or a speaker. Its uid stays the same, and its id is new each time it is plugged in.
-type device struct {
-	id        uint32
-	uid, name string
-}
-
 // macOS is what recording needs from the Mac.
 type macOS interface {
 	permission() permission
@@ -57,11 +51,7 @@ func (Mic) List() []string {
 		return nil
 	}
 	mics, _ := mac.microphones()
-	names := make([]string, len(mics))
-	for i, m := range mics {
-		names[i] = m.name
-	}
-	return names
+	return deviceNames(mics)
 }
 
 // Record passes on what a microphone hears until ctx is done, and then returns nil. The samples are
@@ -91,12 +81,10 @@ func (p permission) problem(isApp bool) error {
 
 func findMic(mac macOS, name string) (device, error) {
 	mics, usual := mac.microphones()
-	i := slices.IndexFunc(mics, func(m device) bool {
-		if name == "" {
-			return m.id == usual
-		}
-		return m.name == name
-	})
+	if name != "" {
+		return findDevice(mics, name)
+	}
+	i := slices.IndexFunc(mics, func(m device) bool { return m.id == usual })
 	if i < 0 {
 		return device{}, notFound(name)
 	}

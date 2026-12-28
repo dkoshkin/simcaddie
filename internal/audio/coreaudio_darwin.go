@@ -15,6 +15,8 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+
+	"github.com/dkoshkin/simcaddie/internal/macapi"
 )
 
 const (
@@ -122,7 +124,11 @@ func loadMac() (*realMac, error) {
 		},
 		"AVFoundation": nil, // only its classes
 	} {
-		if err := loadFramework(framework, funcs); err != nil {
+		lib, err := macapi.Framework(framework)
+		if err != nil {
+			return nil, err
+		}
+		if err := macapi.Bind(lib, funcs); err != nil {
 			return nil, err
 		}
 	}
@@ -130,24 +136,6 @@ func loadMac() (*realMac, error) {
 	m.callback = purego.NewCallback(m.onRecorded)
 	m.played = purego.NewCallback(func(_, _, _ uintptr) {})
 	return m, nil
-}
-
-// loadFramework points each function at the symbol it is listed under.
-func loadFramework(name string, funcs map[string]any) error {
-	lib, err := purego.Dlopen(
-		"/System/Library/Frameworks/"+name+".framework/"+name, purego.RTLD_NOW|purego.RTLD_GLOBAL,
-	)
-	if err != nil {
-		return err
-	}
-	for symbol, f := range funcs {
-		address, err := purego.Dlsym(lib, symbol)
-		if err != nil {
-			return fmt.Errorf("find %s: %w", symbol, err)
-		}
-		purego.RegisterFunc(f, address)
-	}
-	return nil
 }
 
 // onRecorded is called by Apple with a full buffer, and has it filled again.

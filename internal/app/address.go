@@ -41,20 +41,15 @@ func (a *App) setPureplay(x *action) error {
 	return nil
 }
 
-func isLoopback(host string) bool {
-	ip := net.ParseIP(host)
-	return ip != nil && ip.IsLoopback()
-}
-
 // onThisComputer is whether an address is one of this computer's own. It can be slow, so call it
 // without holding the lock.
 func onThisComputer(addr string) bool {
+	if pureplay.IsLocal(addr) {
+		return true
+	}
 	host, _, err := net.SplitHostPort(addr)
 	if err != nil {
 		return false
-	}
-	if isLoopback(host) {
-		return true
 	}
 	own, err := net.InterfaceAddrs()
 	if err != nil {

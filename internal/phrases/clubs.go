@@ -5,6 +5,7 @@ package phrases
 
 import (
 	"fmt"
+	"maps"
 	"slices"
 	"strconv"
 	"strings"
@@ -130,7 +131,7 @@ func (cmd Command) isSecondChoice(c Club) bool {
 // SayFor is the shortest phrase that selects this club.
 func (b *Phrasebook) SayFor(c Club, bag []Club) string {
 	best := ""
-	for _, p := range sortedKeys(b.commands) {
+	for _, p := range slices.Sorted(maps.Keys(b.commands)) {
 		cmd := b.commands[p]
 		if cmd.Do != SelectClub && cmd.Do != SelectLoft && cmd.Do != SelectNamed {
 			continue

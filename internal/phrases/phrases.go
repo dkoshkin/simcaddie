@@ -7,6 +7,7 @@ package phrases
 import (
 	"encoding/json"
 	"fmt"
+	"maps"
 	"slices"
 	"strings"
 	"unicode"
@@ -93,7 +94,7 @@ func (b *Phrasebook) Command(phrase string) (Command, bool) {
 }
 
 // Phrases lists every command's phrase, sorted.
-func (b *Phrasebook) Phrases() []string { return sortedKeys(b.commands) }
+func (b *Phrasebook) Phrases() []string { return slices.Sorted(maps.Keys(b.commands)) }
 
 // builder collects a phrasebook's commands and the grammar lines for them. The lines are always
 // in the same order, so the recognizer behaves the same on every run.
@@ -136,7 +137,7 @@ func (b *builder) addKeys(keys []KeyCommand) {
 
 func (b *builder) addClubs(bag []Club) {
 	clubs := clubPhrases(bag)
-	for _, p := range sortedKeys(clubs) {
+	for _, p := range slices.Sorted(maps.Keys(clubs)) {
 		b.add(p, clubs[p], clubLeads...)
 	}
 	for _, c := range bag {
@@ -190,15 +191,6 @@ func (b *builder) finish() *Phrasebook {
 	data, _ := json.Marshal(b.lines) // strings always encode
 	b.book.Grammar = string(data)
 	return b.book
-}
-
-func sortedKeys[V any](m map[string]V) []string {
-	keys := make([]string, 0, len(m))
-	for k := range m {
-		keys = append(keys, k)
-	}
-	slices.Sort(keys)
-	return keys
 }
 
 func allKnown(phrase string, known func(string) bool) bool {

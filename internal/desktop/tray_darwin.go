@@ -12,6 +12,8 @@ import (
 
 	"github.com/ebitengine/purego"
 	"github.com/ebitengine/purego/objc"
+
+	"github.com/dkoshkin/simcaddie/internal/macapi"
 )
 
 const (
@@ -66,9 +68,7 @@ func nsString(s string) objc.ID { return send(class("NSString"), "stringWithUTF8
 // hasMenuBar is whether someone is logged in to the screen. Without that, such as over SSH, AppKit
 // ends the program.
 func hasMenuBar() bool {
-	lib, err := purego.Dlopen(
-		"/System/Library/Frameworks/CoreGraphics.framework/CoreGraphics", purego.RTLD_NOW|purego.RTLD_GLOBAL,
-	)
+	lib, err := macapi.Framework("CoreGraphics")
 	if err != nil {
 		return false
 	}
@@ -86,9 +86,7 @@ func onFirst() bool {
 
 // loadAppKit gives the shared NSApplication, with our delegate.
 func loadAppKit() (objc.ID, error) {
-	if _, err := purego.Dlopen(
-		"/System/Library/Frameworks/AppKit.framework/AppKit", purego.RTLD_NOW|purego.RTLD_GLOBAL,
-	); err != nil {
+	if _, err := macapi.Framework("AppKit"); err != nil {
 		return 0, err
 	}
 	delegate, err := objc.RegisterClass(

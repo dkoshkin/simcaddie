@@ -53,5 +53,11 @@ func Address(text string) (string, error) {
 	return net.JoinHostPort(host, strconv.FormatUint(n, 10)), nil
 }
 
+// IsLocal is whether an address always means this computer.
+func IsLocal(addr string) bool {
+	host, _, err := net.SplitHostPort(addr)
+	return err == nil && net.ParseIP(host).IsLoopback()
+}
+
 // ShortAddress is an address as the player would type it.
 func ShortAddress(addr string) string { return strings.TrimSuffix(addr, ":"+defaultPort) }

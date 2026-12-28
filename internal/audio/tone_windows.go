@@ -36,12 +36,6 @@ type waveOutCaps struct {
 // This fails to compile if Go lays the struct out differently from Windows.
 var _ [84]byte = [unsafe.Sizeof(waveOutCaps{})]byte{}
 
-// device is a speaker. Its id is its place in Windows' list.
-type device struct {
-	id   uint32
-	name string
-}
-
 // winSpeaker plays through Windows' waveOut API.
 type winSpeaker struct{}
 

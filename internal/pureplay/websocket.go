@@ -21,7 +21,7 @@ import (
 
 // A minimal WebSocket client (RFC 6455): just what Pureplay's Accessory API needs.
 const (
-	wsText, wsBinary, wsClose, wsPing, wsPong = 1, 2, 8, 9, 10
+	wsText, wsClose, wsPing, wsPong = 1, 8, 9, 10
 
 	wsMaxMessage  = 16 << 20
 	wsTimeout     = 5 * time.Second

@@ -68,6 +68,7 @@ type settings struct {
 	background  bool
 	showVersion bool
 
+	exe       string // this program, or "" when that is not known
 	updates   app.Updates
 	installer installer // nil when the player has to install updates
 }
@@ -95,14 +96,13 @@ func run(ctx context.Context, args []string, out io.Writer) error {
 		return err
 	}
 	s.updates = update.New(appVersion)
-	exe, err := os.Executable()
-	switch {
-	case err != nil:
-		log.Printf("updates: %v", err)
-	case runtime.GOOS == "windows": // a Mac would need the whole .app replaced
-		s.installer = update.NewInstaller(exe)
+	if s.exe, err = os.Executable(); err != nil {
+		log.Printf("cannot install updates or start with the PC: %v", err)
 	}
-	return runAgain(ctx, s, exe, args)
+	if s.exe != "" && runtime.GOOS == "windows" { // a Mac would need the whole .app replaced
+		s.installer = update.NewInstaller(s.exe)
+	}
+	return runAgain(ctx, s, args)
 }
 
 func parseFlags(args []string, defaultDir string) (*settings, error) {
@@ -117,7 +117,7 @@ func parseFlags(args []string, defaultDir string) (*settings, error) {
 }
 
 // runAgain runs the app, and starts the program again when it installed an update.
-func runAgain(ctx context.Context, s *settings, exe string, args []string) error {
+func runAgain(ctx context.Context, s *settings, args []string) error {
 	dir, err := os.Getwd() // starting the speech engine changes it, and the options can be relative to it
 	if err != nil {
 		log.Printf("current folder: %v", err)
@@ -126,12 +126,7 @@ func runAgain(ctx context.Context, s *settings, exe string, args []string) error
 	if !updated {
 		return err
 	}
-	return errors.Join(err, startAgain(
-		s,
-		exe,
-		dir,
-		args,
-	))
+	return errors.Join(err, startAgain(s, dir, args))
 }
 
 // serve runs the app until ctx is done, or until it has installed an update.
@@ -214,7 +209,7 @@ func (s *settings) appOptions() *app.Options {
 		Tone:         audio.PlayTone,
 		Speakers:     speakers(),
 		Mic:          microphone(),
-		Startup:      startup(),
+		Startup:      startup(s.exe),
 		Updates:      s.updates,
 		Installer:    s.installer,
 	}

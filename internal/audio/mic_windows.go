@@ -92,37 +92,38 @@ func waveError(code uintptr) error {
 }
 
 // List names the microphones.
-func (Mic) List() []string {
-	names := []string{}
+func (Mic) List() []string { return deviceNames(microphones()) }
+
+func microphones() []device {
+	var found []device
 	n, _, _ := waveInGetNumDevs.Call()
 	for i := range n {
 		var caps waveInCaps
 		if r, _, _ := waveInGetDevCaps.Call(i, uintptr(unsafe.Pointer(&caps)), unsafe.Sizeof(caps)); r == 0 {
-			names = append(names, syscall.UTF16ToString(caps.Name[:]))
+			found = append(found, device{id: uint32(i), name: syscall.UTF16ToString(caps.Name[:])})
 		}
 	}
-	return names
+	return found
 }
 
-func (m Mic) find(name string) (uintptr, bool) {
-	if name == "" {
-		n, _, _ := waveInGetNumDevs.Call()
-		return waveMapper, n > 0
+// findMic gives what waveInOpen calls a microphone.
+func findMic(name string) (id uintptr, err error) {
+	if name != "" {
+		mic, err := findDevice(microphones(), name)
+		return uintptr(mic.id), err
 	}
-	for i, have := range m.List() {
-		if have == name {
-			return uintptr(i), true
-		}
+	if n, _, _ := waveInGetNumDevs.Call(); n == 0 {
+		return 0, notFound(name)
 	}
-	return 0, false
+	return waveMapper, nil
 }
 
 // Record passes on what a microphone hears until ctx is done, and then returns nil. The samples are
 // only valid during the call. An empty name is the default microphone.
-func (m Mic) Record(ctx context.Context, name string, heard func(rate int, samples []float32) error) error {
-	id, ok := m.find(name)
-	if !ok {
-		return notFound(name)
+func (Mic) Record(ctx context.Context, name string, heard func(rate int, samples []float32) error) error {
+	id, err := findMic(name)
+	if err != nil {
+		return err
 	}
 	mic, err := openMic(id)
 	if err != nil {

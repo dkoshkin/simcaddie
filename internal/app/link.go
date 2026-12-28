@@ -5,7 +5,6 @@ package app
 
 import (
 	"context"
-	"net"
 	"slices"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
@@ -32,30 +31,17 @@ func (a *App) runGame(ctx context.Context) {
 	for ctx.Err() == nil {
 		a.mu.Lock()
 		client := a.client
+		a.gameChanged.clear() // this is already what it changed to
 		a.mu.Unlock()
 		clientCtx, stop := context.WithCancel(ctx)
 		done := make(chan struct{})
 		go func() { client.Run(clientCtx); close(done) }()
-		a.waitForNewGame(ctx, client)
-		stop()
-		<-done
-	}
-}
-
-// waitForNewGame returns when the app uses another client than this one, or ctx is done.
-func (a *App) waitForNewGame(ctx context.Context, client *pureplay.Client) {
-	for {
 		select {
 		case <-ctx.Done():
-			return
 		case <-a.gameChanged:
 		}
-		a.mu.Lock()
-		changed := a.client != client
-		a.mu.Unlock()
-		if changed {
-			return
-		}
+		stop()
+		<-done
 	}
 }
 
@@ -67,13 +53,11 @@ type gameHandler struct {
 
 // update runs f, unless the app has moved on to another address since.
 func (h *gameHandler) update(f func()) {
-	h.mu.Lock()
-	defer h.mu.Unlock()
-	if h.handler == h {
-		f()
-		h.followPureplay()
-		h.changed()
-	}
+	h.App.update(func() {
+		if h.handler == h {
+			f()
+		}
+	})
 }
 
 func (h *gameHandler) Approving() {
@@ -147,7 +131,7 @@ func (a *App) linkStatus() status {
 		s.Text = "Not approved"
 	default:
 		s.Text = "Not connected"
-		if host, _, err := net.SplitHostPort(a.handler.addr); err != nil || !isLoopback(host) {
+		if !pureplay.IsLocal(a.handler.addr) {
 			s.Text += " to " + pureplay.ShortAddress(a.handler.addr)
 		}
 	}

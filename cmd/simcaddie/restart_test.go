@@ -107,8 +107,8 @@ func TestRestart(t *testing.T) {
 			result := filepath.Join(home, "report")
 			t.Setenv(reportTo, result)
 			t.Setenv(reportAddr, s.addr)
-			exe := filepath.Join(home, "simcaddie.exe")
-			put := func(data []byte) error { return os.WriteFile(exe, data, 0o700) } //nolint:gosec // A program.
+			s.exe = filepath.Join(home, "simcaddie.exe")
+			put := func(data []byte) error { return os.WriteFile(s.exe, data, 0o700) } //nolint:gosec // A program.
 			if err := put(x.file); err != nil {
 				t.Fatal(err)
 			}
@@ -118,7 +118,7 @@ func TestRestart(t *testing.T) {
 			ended := make(chan error, 1)
 			go func() {
 				if x.background {
-					ended <- runAgain(t.Context(), s, exe, x.options)
+					ended <- runAgain(t.Context(), s, x.options)
 					return
 				}
 				updated, err := serve(t.Context(), s)
@@ -126,7 +126,7 @@ func TestRestart(t *testing.T) {
 					err = errors.Join(err, errors.New("ended without the update"))
 				}
 				s.background = false // only now, so that the test opens no page
-				ended <- errors.Join(err, startAgain(s, exe, here, x.options))
+				ended <- errors.Join(err, startAgain(s, here, x.options))
 			}()
 			waitForSpeech(t, "http://"+s.addr+"/api/events") // or it could still be unpacking when the test ends
 			clickInstall(t, "http://"+s.addr)

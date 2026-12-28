@@ -5,10 +5,11 @@ package speech
 
 import (
 	_ "embed"
-	"fmt"
 	"path/filepath"
 
 	"github.com/ebitengine/purego"
+
+	"github.com/dkoshkin/simcaddie/internal/macapi"
 )
 
 //go:embed darwin.zip
@@ -25,23 +26,18 @@ var vosk struct {
 	free        func(rec uintptr)
 }
 
-// voskLoad uses purego rather than cgo, so that the Mac build needs no C compiler or Apple SDK.
 func voskLoad(dir string) error {
 	lib, err := purego.Dlopen(filepath.Join(dir, "libvosk.dylib"), purego.RTLD_NOW|purego.RTLD_LOCAL)
 	if err != nil {
 		return err
 	}
-	for name, f := range map[string]any{
+	if err := macapi.Bind(lib, map[string]any{
 		"vosk_set_log_level": &vosk.setLogLevel, "vosk_model_new": &vosk.modelNew,
 		"vosk_model_find_word": &vosk.findWord, "vosk_recognizer_new_grm": &vosk.newGrm,
 		"vosk_recognizer_set_words": &vosk.setWords, "vosk_recognizer_accept_waveform_s": &vosk.accept,
 		"vosk_recognizer_result": &vosk.result, "vosk_recognizer_free": &vosk.free,
-	} {
-		symbol, err := purego.Dlsym(lib, name)
-		if err != nil {
-			return fmt.Errorf("find %s: %w", name, err)
-		}
-		purego.RegisterFunc(f, symbol)
+	}); err != nil {
+		return err
 	}
 	vosk.setLogLevel(-1) // quiet
 	return nil

@@ -6,7 +6,6 @@ package audio
 import (
 	"context"
 	"errors"
-	"fmt"
 	"time"
 )
 
@@ -20,14 +19,6 @@ const (
 //
 //nolint:staticcheck // The page shows it as it is.
 var errMicStopped = errors.New("The microphone stopped sending sound")
-
-// notFound is for a device that is not there. Without a name it is the default microphone.
-func notFound(name string) error {
-	if name == "" {
-		return errors.New("No microphone found") //nolint:staticcheck // The page shows it as it is.
-	}
-	return fmt.Errorf("%s is unplugged", name)
-}
 
 // micBuffers are what Windows records into, one after another and then again from the first.
 type micBuffers interface {

@@ -19,15 +19,18 @@ const bold = (text) => text.split(/\*([^*]+)\*/).map((part, i) => i % 2 ? make('
 const cap = (s) => s.charAt(0).toUpperCase() + s.slice(1);
 const make = (tag, props = {}, ...children) => { const el = Object.assign(document.createElement(tag), props); el.append(...children); return el; };
 
+const notRunning = 'Simcaddie is not running.';
+
 /** Returns what went wrong, or '' when it worked. */
-async function act(what, more = {}) {
+async function post(path, body = {}) {
   try {
-    const res = await fetch('/api/do', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ do: what, ...more }) });
+    const res = await fetch(path, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(body) });
     return res.ok ? '' : (await res.text()).trim();
   } catch {
-    return 'Simcaddie is not running.';
+    return notRunning;
   }
 }
+const act = (what, more = {}) => post('/api/do', { do: what, ...more });
 
 // Leaving this page would turn off the browser's microphone.
 for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
@@ -287,9 +290,23 @@ function fill(select, options, value) {
 
 $('meter').append(...Array.from({ length: 10 }, () => make('i')));
 
-// Typed and not saved yet, so keep it even when the focus moves to Save.
-let wakeTyped = false;
-let addressTyped = false;
+/** Fields with text that is not saved yet, so keep it even when the focus moves to Save. */
+const typed = new Set();
+
+/** Saves a field with the action that has the same name. */
+function saveWithButton(id) {
+  $(id).oninput = () => typed.add(id);
+  $(`${id}Form`).onsubmit = async (e) => {
+    e.preventDefault();
+    const name = $(id).value;
+    if (!showError(`${id}Error`, await act(id, { name }))) return;
+    if ($(id).value === name) typed.delete(id); // or more was typed meanwhile
+    $(id).blur();
+    render();
+  };
+}
+saveWithButton('wake');
+saveWithButton('pureplay');
 
 function renderSettings() {
   const { name, browser } = state.micChoice;
@@ -311,9 +328,9 @@ function renderSettings() {
     state.micWaiting ? 'The microphone is off until Pureplay connects.' :
     'The bars should move when you talk.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
-  if (!wakeTyped) $('wake').value = cap(state.wake);
+  if (!typed.has('wake')) $('wake').value = cap(state.wake);
   const { addr, fixed } = state.pureplayChoice;
-  if (!addressTyped) $('pureplay').value = addr;
+  if (!typed.has('pureplay')) $('pureplay').value = addr;
   $('pureplay').readOnly = $('pureplaySave').disabled = fixed; // read-only, because a disabled one cannot be clicked
   $('pureplayFixed').hidden = !fixed || document.activeElement !== $('pureplay');
   set($('pureplayText'), state.pureplay.text);
@@ -345,24 +362,6 @@ $('browserMic').onclick = () => {
   render();
 };
 $('testMic').onclick = () => act('mic.test', { on: !state.micTest });
-$('wakeForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const name = $('wake').value;
-  if (!showError('wakeError', await act('wake', { name }))) return;
-  wakeTyped = $('wake').value !== name; // more may have been typed meanwhile
-  $('wake').blur();
-  render();
-};
-$('wake').oninput = () => { wakeTyped = true; };
-$('pureplayForm').onsubmit = async (e) => {
-  e.preventDefault();
-  const name = $('pureplay').value;
-  if (!showError('pureplayError', await act('pureplay', { name }))) return;
-  addressTyped = $('pureplay').value !== name; // more may have been typed meanwhile
-  $('pureplay').blur();
-  render();
-};
-$('pureplay').oninput = () => { addressTyped = true; };
 $('pureplay').onfocus = $('pureplay').onblur = render; // shows why it cannot be changed
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
@@ -382,13 +381,8 @@ $('speaker').onchange = async () => {
 };
 $('testSpeaker').onclick = async () => {
   await speakerSaved;
-  try {
-    const res = await fetch('/api/speakers/test', { method: 'POST' });
-    speakerError = res.ok ? '' : (await res.text()).trim();
-    await loadSpeakers();
-  } catch {
-    speakerError = 'Simcaddie is not running.';
-  }
+  speakerError = await post('/api/speakers/test');
+  await loadSpeakers().catch(() => { speakerError = notRunning; });
   render();
 };
 
@@ -402,10 +396,8 @@ const openStartup = async () => showError('startupError', await loadStartup());
 $('startup').onchange = async () => {
   const box = $('startup');
   box.disabled = true;
-  let problem = 'Simcaddie is not running.';
+  let problem = await post('/api/startup', { on: box.checked });
   try {
-    const res = await fetch('/api/startup', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ on: box.checked }) });
-    problem = res.ok ? '' : (await res.text()).trim();
     problem = await loadStartup() || problem;
   } catch {
     box.checked = !box.checked;
