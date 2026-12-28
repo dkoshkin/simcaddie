@@ -17,7 +17,7 @@ const (
 	SelectLoft  Action = "loft"  // uses Loft
 	SelectNamed Action = "named" // Arg is a club's name in the bag
 	SuggestClub Action = "suggest"
-	NudgeAim    Action = "aim" // uses FeetRight
+	NudgeAim    Action = "aim" // uses FeetRight and Unit
 	ResetAim    Action = "aimReset"
 	PressKey    Action = "key" // Arg is the key
 	Sleep       Action = "sleep"
@@ -34,8 +34,15 @@ const (
 const (
 	aimNormal = 15 // feet, for "aim left"
 	aimLittle = 6  // feet, for "aim a little left"
-	aimScaled = "scaled"
-	aimFeet   = "feet" // asked for in feet, so answered in feet
+)
+
+// aimUnit is how an amount to move the aim was said.
+type aimUnit int
+
+const (
+	aimYards  aimUnit = iota // a number of yards
+	aimFeet                  // a number of feet, so the answer is in feet too
+	aimScaled                // no number, so it is less for a short shot
 )
 
 // aimAmounts are the numbers of yards or feet that can be said.
