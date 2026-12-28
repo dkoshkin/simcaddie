@@ -96,10 +96,10 @@ const isInstalling = () => state.install.running && state.install.percent === 10
 
 /** The button that installs the newer version, and how that is going. */
 function renderInstall() {
-  const { supported, round, running, percent, ready, problem } = state.install;
+  const { supported, round, running, auto, percent, ready, problem } = state.install;
   const offered = supported && Boolean(state.newer);
   $('install').hidden = !offered;
-  $('install').disabled = round || running;
+  $('install').disabled = round || (running && !auto);
   const text =
     !offered ? '' :
     isInstalling() ? 'Installing…' :
@@ -341,6 +341,9 @@ function renderSettings() {
   renderNewer($('settingsNewer'));
   renderInstall();
   $('checkUpdates').checked = state.checkUpdates;
+  $('autoUpdateRow').hidden = $('autoUpdateText').hidden = !state.install.supported;
+  $('autoUpdate').checked = state.autoUpdate;
+  $('autoUpdate').disabled = !state.checkUpdates;
   const names = state.speaker && !speakers.includes(state.speaker) ? [state.speaker, ...speakers] : speakers;
   fill($('speaker'), [['', 'Default output device'], ...names.map((n) => [n, n])], state.speaker);
   if (state.speakerProblem) speakerError = ''; // or it would show again once the device is back
@@ -366,6 +369,7 @@ $('testMic').onclick = () => act('mic.test', { on: !state.micTest });
 $('pureplay').onfocus = $('pureplay').onblur = render; // shows why it cannot be changed
 $('sounds').onchange = () => act('sounds', { on: $('sounds').checked });
 $('checkUpdates').onchange = () => act('updates', { on: $('checkUpdates').checked });
+$('autoUpdate').onchange = () => act('autoUpdate', { on: $('autoUpdate').checked });
 
 let installError = ''; // why the last click did nothing
 $('install').onclick = async () => {

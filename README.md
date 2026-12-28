@@ -38,15 +38,19 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 
 ### Updates
 
-Simcaddie asks GitHub for the latest version when it starts, and once a day. The Status page, Settings and the menu of
-the icon say when there is a newer one. Your settings are kept in every update.
+Simcaddie asks GitHub for the latest version when it starts, every hour, and when Pureplay closes. The Status page,
+Settings and the menu of the icon say when there is a newer one. Your settings are kept in every update.
 
-- Windows: choose "Update and restart" in Settings. Simcaddie downloads the new version, checks it and starts it in the
-  place of the old one. It never does this by itself, and not during a round.
+- Windows: simcaddie downloads the new version, checks it and starts it in the place of the old one by itself. It only
+  does this while Pureplay is closed, and no microphone is used. A new version waits until it has been out for 3 days,
+  but a fix for the version you have does not. To turn this off, use "Install updates automatically" in Settings. To
+  update right away, choose "Update and restart" in Settings, or the update in the menu of the icon. That works any time
+  except during a round.
 - Mac: download it as you did the first time, quit the old simcaddie and open the new one.
 
-If the new version does not start on Windows, the old one is still next to it, as `simcaddie.before-update.exe`. Delete
+If the new version does not work on Windows, the old one is still next to it, as `simcaddie.before-update.exe`. Delete
 `simcaddie.exe` if it is there, and rename the old one to that. If you renamed the program, the names start with yours.
+Simcaddie does not install that version by itself again.
 
 GitHub sees your computer's IP address, as with any website. Simcaddie sends nothing about you or your game. To stop it,
 turn off "Check for updates" in Settings.
@@ -176,6 +180,13 @@ make pre-commit
 [release-please-action][release-please-action] keeps a release PR open with the changes since the last release.
 Merging it creates the tag, and [GoReleaser][GoReleaser] attaches the `.exe` and a zip
 for Windows, and a zip for each kind of Mac, to the GitHub release.
+
+On Windows, players get a release by itself after 3 days. A patch, such as 0.3.1 for someone on 0.3.0, arrives within
+about an hour. To take a bad release back, mark it as a pre-release, and then release a fix:
+
+```bash
+gh release edit v0.3.0 --prerelease
+```
 
 Pull requests are squash merged and their titles must follow [Conventional Commits][conventional-commits].
 

@@ -44,6 +44,9 @@ type Release struct {
 	Version string `json:"version"` // such as 0.2.0
 	URL     string `json:"url"`     // its page on GitHub
 
+	Published time.Time `json:"-"` // or zero when GitHub does not say
+	IsPatch   bool      `json:"-"` // only the last number is higher than in the running version
+
 	file   string // the address of the file for this computer
 	size   int64
 	sha256 string // in hex
@@ -67,9 +70,10 @@ func New(version string) *Checker {
 
 // answer is what GitHub says about a release.
 type answer struct {
-	Tag    string  `json:"tag_name"`
-	URL    string  `json:"html_url"`
-	Assets []asset `json:"assets"`
+	Tag       string  `json:"tag_name"`
+	URL       string  `json:"html_url"`
+	Published string  `json:"published_at"` // not a time, so that a strange one does not hide the release
+	Assets    []asset `json:"assets"`
 }
 
 // asset is one of the files of a release.
@@ -119,20 +123,23 @@ func (c *Checker) ask(ctx context.Context) (*answer, error) {
 // pick gives the release when it is one to offer to the player, or nil. Everything in it has to be exactly
 // as expected, because the app installs it.
 func (c *Checker) pick(latest *answer) *Release {
-	if !newer(latest.Tag, c.version) || latest.URL != releases+"/tag/"+latest.Tag {
+	if !IsNewer(latest.Tag, c.version) || latest.URL != releases+"/tag/"+latest.Tag {
 		return nil
 	}
 	version := strings.TrimPrefix(latest.Tag, "v")
 	file := fileName(version, c.os, c.arch)
+	published, _ := time.Parse(time.RFC3339, latest.Published) // or zero
 	for _, a := range latest.Assets {
 		isOurs := a.Name == file && a.URL == releases+"/download/"+latest.Tag+"/"+file
 		if isOurs && digestForm.MatchString(a.Digest) {
 			return &Release{
-				Version: version,
-				URL:     latest.URL,
-				file:    a.URL,
-				size:    a.Size,
-				sha256:  strings.TrimPrefix(a.Digest, digestPrefix),
+				Version:   version,
+				URL:       latest.URL,
+				Published: published,
+				IsPatch:   isPatch(version, c.version),
+				file:      a.URL,
+				size:      a.Size,
+				sha256:    strings.TrimPrefix(a.Digest, digestPrefix),
 			}
 		}
 	}
@@ -148,10 +155,15 @@ func fileName(version, system, arch string) string {
 	return fmt.Sprintf("simcaddie_v%s_%s_%s.zip", version, system, arch)
 }
 
-// newer is whether one version comes after another. It is false when either is not a release.
-func newer(version, than string) bool {
+// IsNewer is whether one version comes after another. It is false when either is not a release.
+func IsNewer(version, than string) bool {
 	a, b := parse(version), parse(than)
 	return a != nil && b != nil && slices.Compare(a, b) > 0
+}
+
+// isPatch is whether a version is newer than another one, and only in its last number.
+func isPatch(version, than string) bool {
+	return IsNewer(version, than) && slices.Equal(parse(version)[:2], parse(than)[:2])
 }
 
 // parse gives the numbers of a release, or nil for anything else.

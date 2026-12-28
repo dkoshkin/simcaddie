@@ -69,6 +69,7 @@ type State struct {
 	Version      string          `json:"version"`
 	Newer        *update.Release `json:"newer"` // null when there is none
 	CheckUpdates bool            `json:"checkUpdates"`
+	AutoUpdate   bool            `json:"autoUpdate"`
 	Install      installView     `json:"install"`
 }
 
@@ -97,6 +98,7 @@ func (a *App) state() *State {
 		Version:        a.opts.Version,
 		Newer:          a.newer,
 		CheckUpdates:   a.cfg.CheckUpdates,
+		AutoUpdate:     a.cfg.AutoUpdate,
 		Install:        a.installView(),
 	}
 	for i, e := range a.history {

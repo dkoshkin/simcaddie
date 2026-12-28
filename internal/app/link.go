@@ -68,6 +68,7 @@ func (h *gameHandler) Approving() {
 func (h *gameHandler) Connected(token string, control bool) {
 	h.update(func(a *App) {
 		a.game.link, a.game.control = linkConnected, control
+		a.game.lostRound = false
 		if a.cfg.TokenFor(h.addr) != token {
 			a.cfg.SetToken(h.addr, token)
 			a.save()
@@ -89,9 +90,16 @@ func (h *gameHandler) Disconnected(why pureplay.Disconnect) {
 			a.cfg.SetToken(h.addr, "")
 			a.save()
 		}
-		a.game = game{link: linkSearching}
+		// On this computer, no answer means that Pureplay is closed. On another one, the network may be down.
+		lostRound := a.game.lostRound || a.game.isPlaying && !pureplay.IsLocal(h.addr)
+		a.hadGame = a.hadGame || a.game.link == linkConnected
+		a.game = game{link: linkSearching, isClosed: why.NoAnswer && !lostRound, lostRound: lostRound}
 		if why.Refused {
 			a.game.link = linkRefused
+		}
+		if a.game.isClosed && a.hadGame {
+			a.hadGame = false
+			a.checkChanged.send() // a good moment for an update
 		}
 		a.linkLost()
 	})

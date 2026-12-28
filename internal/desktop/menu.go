@@ -9,9 +9,10 @@ import (
 
 // menuLine is one line of the icon's menu. Without text it is a divider.
 type menuLine struct {
-	text    string
-	checked bool
-	choose  func() // nil for a line that is only there to read
+	text     string
+	checked  bool
+	isMarked bool   // with a yellow dot, where the system can show one
+	choose   func() // nil for a line that is only there to read
 }
 
 // menuLines is what the menu shows now.
@@ -24,11 +25,27 @@ func (t *Tray) menuLines() []menuLine {
 		{text: "Open status", choose: func() { t.open("status") }},
 		{text: "Pause", checked: paused, choose: func() { t.App.SetPaused(!paused) }},
 	}
-	if version := t.App.NewVersion(); version != "" {
-		lines = append(lines, menuLine{},
-			menuLine{text: "Version " + version + " is available", choose: func() { t.open("settings") }})
+	if u := t.App.Update(); u.Version != "" {
+		lines = append(lines, menuLine{}, t.updateLine(u))
 	}
 	return append(lines, menuLine{}, menuLine{text: "Quit", choose: t.Quit})
+}
+
+// updateLine is for a newer version. Settings shows how installing it is going.
+func (t *Tray) updateLine(u Update) menuLine {
+	settings := func() { t.open("settings") }
+	switch {
+	case !u.CanInstall:
+		return menuLine{text: "Version " + u.Version + " is available", choose: settings}
+	case u.IsRunning:
+		return menuLine{text: "Updating to " + u.Version}
+	case u.InRound:
+		return menuLine{text: "Update to " + u.Version + " after the round"}
+	}
+	return menuLine{
+		text: "Update to " + u.Version + " and restart", isMarked: true,
+		choose: func() { t.App.InstallUpdate(); settings() },
+	}
 }
 
 // open shows one of the pages.

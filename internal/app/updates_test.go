@@ -22,7 +22,7 @@ func testUpdates(t *testing.T, u *fakes.Updates, test func(t *testing.T, a *App,
 	t.Helper()
 	synctest.Test(t, func(t *testing.T) {
 		a, _ := newTestApp(t)
-		a.opts.Version, a.opts.Updates = "0.1.0", u
+		a.opts.Version, a.opts.Updates = oldVersion, u
 		helpers.Background(t, a.runUpdates)
 		test(t, a, func(want int) {
 			t.Helper()
@@ -47,22 +47,22 @@ func TestUpdateNotice(t *testing.T) {
 		t.Helper()
 		asked(1)
 		s := a.view()
-		if s.Install.Supported {
+		if s.Install.Supported || a.Update().CanInstall {
 			t.Error("offers to install it without an installer, as on a Mac")
 		}
 		if err := a.act(&action{Do: doInstall}); err == nil {
 			t.Error("accepted a request to install it")
 		}
-		if s.Version != "0.1.0" || !s.CheckUpdates || s.Newer == nil || *s.Newer != *fakes.NewRelease() {
+		if s.Version != oldVersion || !s.CheckUpdates || s.Newer == nil || *s.Newer != *fakes.NewRelease() {
 			t.Errorf("version %q, checks %v, newer %+v", s.Version, s.CheckUpdates, s.Newer)
 		}
-		if got := a.NewVersion(); got != "0.2.0" {
+		if got := a.Update().Version; got != newVersion {
 			t.Errorf("the menu has %q", got)
 		}
 		u.Set(nil, nil) // the release was taken back
 		time.Sleep(checkEvery)
 		asked(2)
-		if a.view().Newer != nil || a.NewVersion() != "" {
+		if a.view().Newer != nil || a.Update().Version != "" {
 			t.Error("still offered")
 		}
 	})
@@ -76,7 +76,7 @@ func TestCheckAgain(t *testing.T) {
 		if s := a.view(); s.Problem != "" || s.Newer != nil {
 			t.Errorf("the page shows %q, %+v", s.Problem, s.Newer)
 		}
-		time.Sleep(checkRetry - time.Second)
+		time.Sleep(checkEvery - time.Second)
 		asked(1)
 		u.Set(fakes.NewRelease(), nil)
 		time.Sleep(time.Second)
@@ -119,7 +119,7 @@ func TestCheckUpdatesSetting(t *testing.T) {
 		setCheck(t, a, true) // it already was
 		asked(1)
 		setCheck(t, a, false)
-		if s := a.view(); s.Newer != nil || s.CheckUpdates || a.NewVersion() != "" {
+		if s := a.view(); s.Newer != nil || s.CheckUpdates || a.Update().Version != "" {
 			t.Errorf("checks %v, newer %+v", s.CheckUpdates, s.Newer)
 		}
 		time.Sleep(3 * checkEvery)
@@ -146,7 +146,7 @@ func TestCheckUpdatesSetting(t *testing.T) {
 func TestWithoutUpdates(t *testing.T) {
 	a, _ := newTestApp(t)
 	a.runUpdates(t.Context()) // returns at once
-	if a.NewVersion() != "" {
+	if a.Update().Version != "" {
 		t.Error("offers a version")
 	}
 }

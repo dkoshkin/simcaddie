@@ -140,3 +140,17 @@ func TestTokenRevoked(t *testing.T) {
 	next[approving](t, r) // it did not send the old token again
 	next[connected](t, r)
 }
+
+// TestNoAnswer tells a Pureplay that is closed from one that turns the app away for now.
+func TestNoAnswer(t *testing.T) {
+	t.Parallel()
+	_, _, away := start(t, 4429, "token")
+	if why := next[disconnected](t, away); why != (disconnected{}) {
+		t.Errorf("turned away: %+v", why)
+	}
+	closed := make(recorder, 1000)
+	helpers.Background(t, pureplay.NewClient(helpers.FreeAddr(t), "test", "token", closed).Run)
+	if why := next[disconnected](t, closed); why != (disconnected{NoAnswer: true}) {
+		t.Errorf("closed: %+v", why)
+	}
+}

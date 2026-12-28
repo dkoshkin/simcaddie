@@ -72,11 +72,13 @@ type App struct {
 	speakerChanged signal // another output device was chosen
 
 	// Updates of the app.
-	newer        *update.Release // that is available, or nil
-	checkChanged signal          // checking for updates was turned on or off
-	install      install
-	installNow   signal        // the player asked for it
-	replacing    chan struct{} // has something in it while the program is replaced
+	newer         *update.Release // that is available, or nil
+	checkChanged  signal          // checking for updates was turned on or off
+	install       install
+	installNow    signal        // the player asked for it
+	autoUpdateNow signal        // it can be installed without a click
+	hadGame       bool          // connected to Pureplay since the last time it was closed
+	replacing     chan struct{} // has something in it while the program is replaced
 
 	saveProblem string
 	watchers    chan struct{} // closed and replaced on every change
@@ -109,6 +111,7 @@ func New(opts *Options) (*App, error) {
 		speakerChanged: newSignal(),
 		checkChanged:   newSignal(),
 		installNow:     newSignal(),
+		autoUpdateNow:  newSignal(),
 		replacing:      make(chan struct{}, 1),
 		gameChanged:    newSignal(),
 		watchers:       make(chan struct{}),
@@ -190,5 +193,8 @@ func (a *App) tick(now time.Time) {
 		if expire(now) {
 			a.changed()
 		}
+	}
+	if a.isAutoUpdateDue(now) {
+		a.autoUpdateNow.send()
 	}
 }
