@@ -50,8 +50,7 @@ type State struct {
 	History        []Entry      `json:"history"`
 	Club           string       `json:"club"` // what Pureplay is on now
 	Player         string       `json:"player"`
-	Mic            status       `json:"mic"`
-	MicWaiting     bool         `json:"micWaiting"` // closed until Pureplay connects, which is not a problem
+	Mic            micView      `json:"mic"`
 	MicTest        bool         `json:"micTest"`
 	MicCfg         config.Mic   `json:"micChoice"`
 	Native         bool         `json:"nativeMic"`
@@ -80,8 +79,7 @@ func (a *App) state() *State {
 		Paused:         a.paused,
 		FollowUp:       !a.followBy.IsZero(),
 		History:        make([]Entry, len(a.history)),
-		Mic:            a.micStatus(),
-		MicWaiting:     a.waitsForPureplay(),
+		Mic:            a.micView(),
 		MicTest:        a.mic.isTested(),
 		MicCfg:         a.cfg.Mic,
 		Native:         a.opts.Mic != nil,
@@ -93,7 +91,7 @@ func (a *App) state() *State {
 		Speaker:        a.cfg.Speaker,
 		SpeakerProblem: a.speakerProblem,
 		Keys:           a.keyViews(),
-		Clubs:          a.sayViews(),
+		Clubs:          a.says,
 		Carry:          a.carryViews(),
 		Problem:        a.saveProblem,
 		Version:        a.opts.Version,
@@ -115,8 +113,8 @@ func (a *App) state() *State {
 
 func (a *App) pureplayView() pureplayView {
 	view := pureplayView{Fixed: a.opts.PureplayAddr != ""}
-	if a.handler.addr != pureplay.DefaultAddr {
-		view.Addr = pureplay.ShortAddress(a.handler.addr)
+	if a.addr != pureplay.DefaultAddr {
+		view.Addr = pureplay.ShortAddress(a.addr)
 	}
 	return view
 }

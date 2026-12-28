@@ -52,8 +52,8 @@ func (m *micTester) is(open string, times int, status string) {
 		m.Fatalf("open: %q, after opening %q, want %q and %d times", got, m.mic.opened, open, times)
 	}
 	s := m.app.view()
-	if s.Mic.Text != status || (s.Level > 0) != (open != "") || s.MicWaiting != (status == micWaiting) {
-		m.Fatalf("got %+v, level %d, waiting %v, want %q", s.Mic, s.Level, s.MicWaiting, status)
+	if s.Mic.Text != status || (s.Level > 0) != (open != "") || (s.Mic.Mode == modeWaiting) != (status == micWaiting) {
+		m.Fatalf("got %+v, level %d, want %q", s.Mic, s.Level, status)
 	}
 }
 

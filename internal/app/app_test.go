@@ -241,10 +241,10 @@ func TestRunFromThePage(t *testing.T) {
 func TestMicStatus(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		a, _ := newTestApp(t)
-		is := func(want string) {
+		is := func(want string, mode micMode) {
 			t.Helper()
-			if got := a.view().Mic.Text; got != want {
-				t.Errorf("got %q, want %q", got, want)
+			if got := a.view().Mic; got.Text != want || got.Mode != mode {
+				t.Errorf("got %+v, want %q and %s", got, want, mode)
 			}
 		}
 		hear := func(level float32) {
@@ -257,18 +257,18 @@ func TestMicStatus(t *testing.T) {
 				t.Fatal(err)
 			}
 		}
-		is("Off")
+		is("Off", modeOff)
 		hear(0.1)
-		is("Listening")
+		is("Listening", modeListening)
 		if a.view().Level == 0 {
 			t.Error("the bars did not move")
 		}
 		time.Sleep(silentAfter + time.Second)
 		hear(0)
-		is("On, but silent")
+		is("On, but silent", modeSilent)
 		time.Sleep(micTimeout + time.Second)
 		a.tick(time.Now())
-		is("Off")
+		is("Off", modeOff)
 	})
 }
 

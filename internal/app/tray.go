@@ -11,13 +11,13 @@ import (
 func (a *App) TrayStatus() (tip string, icon desktop.Icon) {
 	a.mu.Lock()
 	defer a.mu.Unlock()
-	mic := a.micStatus()
+	mic := a.micView()
 	switch {
 	case a.speechProblem != "":
 		return a.speechProblem, desktop.Problem
 	case a.paused:
 		return "Paused", desktop.Idle
-	case !mic.OK && mic.Text != micStarting && !a.waitsForPureplay():
+	case mic.Mode.isProblem():
 		return "Microphone: " + mic.Text, desktop.Problem
 	case a.game.link == linkApprove || a.game.link == linkRefused:
 		return "Pureplay: " + a.linkStatus().Text, desktop.Problem

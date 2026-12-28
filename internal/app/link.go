@@ -22,7 +22,8 @@ const (
 
 // useGame makes the client for an address. What the one before it still reports is ignored.
 func (a *App) useGame(addr string) {
-	a.handler = &gameHandler{App: a, addr: addr}
+	a.addr = addr
+	a.handler = &gameHandler{app: a, addr: addr}
 	a.client = pureplay.NewClient(addr, a.opts.Version, a.cfg.TokenFor(addr), a.handler)
 }
 
@@ -47,52 +48,52 @@ func (a *App) runGame(ctx context.Context) {
 
 // gameHandler applies what the Pureplay client for one address reports.
 type gameHandler struct {
-	*App
+	app  *App
 	addr string
 }
 
 // update runs f, unless the app has moved on to another address since.
-func (h *gameHandler) update(f func()) {
-	h.App.update(func() {
-		if h.handler == h {
-			f()
+func (h *gameHandler) update(f func(a *App)) {
+	h.app.update(func() {
+		if h.app.handler == h {
+			f(h.app)
 		}
 	})
 }
 
 func (h *gameHandler) Approving() {
-	h.update(func() { h.game.link = linkApprove })
+	h.update(func(a *App) { a.game.link = linkApprove })
 }
 
 func (h *gameHandler) Connected(token string, control bool) {
-	h.update(func() {
-		h.game.link, h.game.control = linkConnected, control
-		if h.cfg.TokenFor(h.addr) != token {
-			h.cfg.SetToken(h.addr, token)
-			h.save()
+	h.update(func(a *App) {
+		a.game.link, a.game.control = linkConnected, control
+		if a.cfg.TokenFor(h.addr) != token {
+			a.cfg.SetToken(h.addr, token)
+			a.save()
 		}
 	})
 }
 
 func (h *gameHandler) Event(e pureplay.Event) {
-	h.update(func() { h.onEvent(e) })
+	h.update(func(a *App) { a.onEvent(e) })
 }
 
 func (h *gameHandler) Reply(id string, r pureplay.Reply) {
-	h.update(func() { h.reply(id, &r) })
+	h.update(func(a *App) { a.reply(id, &r) })
 }
 
 func (h *gameHandler) Disconnected(why pureplay.Disconnect) {
-	h.update(func() {
+	h.update(func(a *App) {
 		if why.TokenRevoked {
-			h.cfg.SetToken(h.addr, "")
-			h.save()
+			a.cfg.SetToken(h.addr, "")
+			a.save()
 		}
-		h.game = game{link: linkSearching}
+		a.game = game{link: linkSearching}
 		if why.Refused {
-			h.game.link = linkRefused
+			a.game.link = linkRefused
 		}
-		h.linkLost()
+		a.linkLost()
 	})
 }
 
@@ -131,8 +132,8 @@ func (a *App) linkStatus() status {
 		s.Text = "Not approved"
 	default:
 		s.Text = "Not connected"
-		if !pureplay.IsLocal(a.handler.addr) {
-			s.Text += " to " + pureplay.ShortAddress(a.handler.addr)
+		if !pureplay.IsLocal(a.addr) {
+			s.Text += " to " + pureplay.ShortAddress(a.addr)
 		}
 	}
 	return s

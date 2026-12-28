@@ -54,10 +54,11 @@ function render() {
 }
 
 const usesBrowserMic = () => state.micChoice.browser || !state.nativeMic;
+const micWaits = () => state.mic.mode === 'waiting'; // for Pureplay
 
 /** One line for the most important thing that needs doing. */
 function renderAlert() {
-  const micOff = !state.mic.ok && !state.micWaiting && state.mic.text !== 'Starting';
+  const micOff = ['silent', 'failed', 'off'].includes(state.mic.mode);
   const link = state.pureplay.link;
   const toSettings = ['Settings', () => { location.hash = '/settings'; }];
   const [text, label, go] =
@@ -68,7 +69,7 @@ function renderAlert() {
     link === 'approve' ? ['Pureplay is asking about simcaddie. Choose *Aim and club*, then *Allow*.'] :
     link === 'refused' ? ['Pureplay did not approve simcaddie.', 'Ask again', () => act('connect')] :
     micError ? [micError, ...toSettings] :
-    micOff ? [state.mic.text === 'Off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
+    micOff ? [state.mic.mode === 'off' ? 'The microphone is off.' : `Microphone: ${state.mic.text}.`,
       ...(usesBrowserMic() && !mic.isLive() ? ['Start listening', startBrowserMic] : toSettings)] :
     state.sounds && state.speakerProblem ? [`Sounds: ${state.speakerProblem}.`, ...toSettings] :
     [];
@@ -117,11 +118,11 @@ function renderStatus() {
   const wake = cap(state.wake);
   const last = state.history[0];
   const [kind, lead, big, line] =
-    state.paused ? ['paused', 'Not listening', 'Paused', state.micWaiting || state.micTest ? 'Choose Resume to continue.' : `Say “${wake}, wake up”, or choose Resume.`] :
+    state.paused ? ['paused', 'Not listening', 'Paused', micWaits() || state.micTest ? 'Choose Resume to continue.' : `Say “${wake}, wake up”, or choose Resume.`] :
     !state.speech.ok && !state.speech.text ? ['none', 'One moment', 'Starting', 'Loading speech recognition.'] :
     state.followUp ? ['none', 'Go on', `${wake}…`, 'Say a command, such as “driver”.'] :
     last ? [last.state, last.said === 'clicked on the page' ? 'You chose' : `Heard “${last.said}”`, last.label || 'Sorry?', last.result] :
-    state.micWaiting || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'Commands work once Pureplay connects.'] :
+    micWaits() || state.micTest ? ['none', 'Not listening yet', 'Waiting', 'Commands work once Pureplay connects.'] :
     ['none', 'Say', `${wake}, use driver`, 'Or “mulligan”, “heat map” or “aim left”. See Commands for the full list.'];
   $('status').dataset.kind = kind;
   set($('lead'), lead);
@@ -131,7 +132,7 @@ function renderStatus() {
   const longest = Math.max(...big.split(' ').map((w) => w.length));
   $('big').style.setProperty('--size', `${Math.min(23, 165 / longest, big.length > 9 ? 14 : 23)}cqw`);
   set($('micText'), state.mic.text);
-  $('micText').className = state.mic.ok || state.micWaiting ? '' : 'bad';
+  $('micText').className = state.mic.ok || micWaits() ? '' : 'bad';
   set($('gameText'), state.pureplay.text);
   $('gameText').className = state.pureplay.ok ? '' : 'bad';
   set($('playerText'), state.player ? `${state.player}${state.club ? `, ${state.club}` : ''}` : 'Nobody yet');
@@ -325,7 +326,7 @@ function renderSettings() {
   set($('micHelp'),
     usesBrowserMic() ? 'Keep this page open while you play, or the microphone stops.' :
     state.micTest ? 'The bars should move when you talk. Commands are ignored during the test.' :
-    state.micWaiting ? 'The microphone is off until Pureplay connects.' :
+    micWaits() ? 'The microphone is off until Pureplay connects.' :
     'The bars should move when you talk.');
   [...$('meter').children].forEach((el, i) => { el.className = i < state.level ? 'on' : ''; });
   if (!typed.has('wake')) $('wake').value = cap(state.wake);

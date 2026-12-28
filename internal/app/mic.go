@@ -18,9 +18,30 @@ const (
 	ownMic     = "pc"             // the audio source that is the PC's own microphone
 
 	silentAfter = 2 * time.Second // of pure zeros, before saying that the microphone is silent
-	micStarting = "Starting"      // the page looks for this text
+	micStarting = "Starting"
 	micWaiting  = "Waiting for Pureplay"
 )
+
+// micMode is how the microphone is doing. The page looks for these, and not for the text.
+type micMode string
+
+const (
+	modeWaiting   micMode = "waiting" // closed until Pureplay connects, which is not a problem
+	modeStarting  micMode = "starting"
+	modeListening micMode = "listening"
+	modeSilent    micMode = "silent"
+	modeFailed    micMode = "failed"
+	modeOff       micMode = "off"
+)
+
+// isProblem is whether the player has to do something about it.
+func (m micMode) isProblem() bool { return m == modeSilent || m == modeFailed || m == modeOff }
+
+type micView struct {
+	OK   bool    `json:"ok"`
+	Text string  `json:"text"`
+	Mode micMode `json:"mode"`
+}
 
 // Microphone reads the PC's own microphones.
 type Microphone interface {
@@ -127,23 +148,20 @@ func (a *App) testMic(x *action) error {
 	return nil
 }
 
-// waitsForPureplay is whether the PC's own microphone is closed until Pureplay connects.
-func (a *App) waitsForPureplay() bool { return a.usesOwnMic() && !a.mic.isOn }
-
-func (a *App) micStatus() status {
+func (a *App) micView() micView {
 	switch {
-	case a.waitsForPureplay():
-		return status{Text: micWaiting}
+	case a.usesOwnMic() && !a.mic.isOn:
+		return micView{Text: micWaiting, Mode: modeWaiting}
 	case a.mic.problem != "":
-		return status{Text: a.mic.problem}
+		return micView{Text: a.mic.problem, Mode: modeFailed}
 	case a.mic.source != "" && a.mic.isSilent():
-		return status{Text: "On, but silent"}
+		return micView{Text: "On, but silent", Mode: modeSilent}
 	case a.mic.source != "":
-		return status{OK: true, Text: "Listening"}
+		return micView{OK: true, Text: "Listening", Mode: modeListening}
 	case !a.usesOwnMic():
-		return status{Text: "Off"}
+		return micView{Text: "Off", Mode: modeOff}
 	}
-	return status{Text: micStarting}
+	return micView{Text: micStarting, Mode: modeStarting}
 }
 
 // runMic keeps the chosen microphone open while it is wanted, and tries again when it is unplugged.

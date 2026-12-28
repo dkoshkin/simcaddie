@@ -25,7 +25,7 @@ func (a *App) setPureplay(x *action) error {
 	if err != nil {
 		return err
 	}
-	if addr == a.handler.addr {
+	if addr == a.addr {
 		return nil
 	}
 	a.cfg.Pureplay = addr

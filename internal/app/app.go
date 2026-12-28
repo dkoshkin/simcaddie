@@ -44,6 +44,7 @@ type App struct {
 
 	// The connection to Pureplay.
 	game        game
+	addr        string // of Pureplay, as host:port
 	client      *pureplay.Client
 	handler     *gameHandler            // what the client reports to; replaced along with it
 	gameChanged signal                  // the client was replaced
@@ -52,6 +53,7 @@ type App struct {
 
 	// What was said, and what came of it.
 	book     *phrases.Phrasebook
+	says     []sayView // what to say for each club, made along with book
 	paused   bool
 	followBy time.Time
 	want     *want
@@ -169,6 +171,7 @@ func (a *App) rebuild() {
 	if a.known != nil && len(a.book.Dropped) > 0 {
 		log.Printf("speech: phrases with unknown words: %q", a.book.Dropped)
 	}
+	a.says = a.sayViews()
 	a.newBook.send()
 }
 

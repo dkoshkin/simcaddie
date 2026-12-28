@@ -80,7 +80,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 
 // press sends a key without holding the lock, because it can take a while.
 func (a *App) press(key string, e *Entry) {
-	name, addr := keys.Name(key), a.handler.addr
+	name, addr := keys.Name(key), a.addr
 	e.Result = "Pressing " + name + "."
 	go func() {
 		err := errors.New("keys only work when simcaddie runs on the same computer as Pureplay")
