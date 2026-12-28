@@ -13,6 +13,8 @@ import (
 // game is what Pureplay last told us.
 type game struct {
 	link      linkState
+	isClosed  bool // nothing answered the last attempt to connect, so Pureplay is not running
+	lostRound bool // the connection to another computer was lost during a round, which may still go on
 	control   bool // the player allowed "Aim and club"
 	isPlaying bool // a round is being played
 	players   []pureplay.Player

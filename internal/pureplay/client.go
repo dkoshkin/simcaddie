@@ -37,6 +37,7 @@ type Handler interface {
 type Disconnect struct {
 	Refused      bool // not trying again until Reconnect is called
 	TokenRevoked bool // the saved token is no longer any good
+	NoAnswer     bool // nothing accepted the connection, so Pureplay is not running or cannot be reached
 }
 
 // Client keeps a connection to the game.
@@ -107,7 +108,7 @@ func (c *Client) Run(ctx context.Context) {
 
 // disconnected works out why a session ended and tells the handler.
 func (c *Client) disconnected(err error, retryAfter time.Duration) Disconnect {
-	var why Disconnect
+	why := Disconnect{NoAnswer: isNoAnswer(err)}
 	if closed, ok := errors.AsType[closeError](err); ok {
 		why.Refused = closed.Code >= tokenRevoked && closed.Code <= lastRefusal
 		why.TokenRevoked = closed.Code == tokenRevoked

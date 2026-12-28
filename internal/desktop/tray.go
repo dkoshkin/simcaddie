@@ -28,7 +28,16 @@ type TrayApp interface {
 	TrayStatus() (tip string, icon Icon)
 	Paused() bool
 	SetPaused(on bool)
-	NewVersion() string // that is available, or ""
+	Update() Update
+	InstallUpdate()
+}
+
+// Update is a newer version of the app.
+type Update struct {
+	Version    string // or "" when there is none
+	CanInstall bool   // here, and not only by downloading it
+	InRound    bool   // so it has to wait
+	IsRunning  bool   // the player already chose it
 }
 
 // Tray is the icon next to the clock, or in a Mac's menu bar.

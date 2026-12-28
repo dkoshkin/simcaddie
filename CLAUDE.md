@@ -38,6 +38,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `watchStatus`, `menuLines`, `Startup` |
 | Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `runUpdates` |
 | Installing them | `install.go` in both, `cmd/simcaddie/restart.go` | `Installer`, `installNewer`, `startAgain` |
+| Installing them without a click | `internal/app/auto_update.go` | `isAutoUpdateDue`, `mayAutoUpdate`, `isQuiet` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
 | Tray text and icon | `internal/app/tray.go` | `TrayStatus` |
 | Calling Windows and macOS | `internal/winapi/`, `internal/macapi/` | `SystemDLL`, `SystemFile`, `Framework`, `Bind` |

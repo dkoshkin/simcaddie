@@ -146,7 +146,6 @@ func TestInstallProblems(t *testing.T) {
 		shows("Cannot write to the simcaddie folder.")
 		i.ReplaceError = nil
 		clickInstall(t, a)
-		const get, put = "download 0.2.0", "replace"
 		did(t, i, get, get, put, get, put, "restart")
 	})
 }
@@ -164,7 +163,7 @@ func TestUpdateChanges(t *testing.T) {
 		if err := a.act(&action{Do: doInstall}); err == nil {
 			t.Error("installs what is not offered")
 		}
-		a.update(func() { a.newer = &update.Release{Version: "0.3.0"} })
+		a.update(func() { a.newer = &update.Release{Version: newerVersion} })
 		if a.view().Install.Ready {
 			t.Error("says that another version is ready")
 		}
@@ -209,21 +208,30 @@ func TestRoundFromPureplay(t *testing.T) {
 
 // TestQuitDuringInstall must not end while the program is halfway replaced, or start replacing it.
 func TestQuitDuringInstall(t *testing.T) {
+	click := func(a *App) { _ = a.act(&action{Do: doInstall}) }
+	auto := func(a *App) {
+		a.opts.Updates = fakes.NewUpdates(a.newer, nil)
+		a.handler.Disconnected(pureplay.Disconnect{NoAnswer: true})
+		a.tick(time.Now())
+	}
 	for name, x := range map[string]struct {
+		start           func(a *App)
 		quitAfter, took time.Duration
 		did             []string
 	}{
-		"downloading": {30 * time.Second, 0, []string{"download 0.2.0"}},
-		"replacing":   {61 * time.Second, 4 * time.Second, []string{"download 0.2.0", "replace", "restart"}},
+		"downloading":      {click, 30 * time.Second, 0, []string{get}},
+		"replacing":        {click, 61 * time.Second, 4 * time.Second, []string{get, put, restarted}},
+		"auto downloading": {auto, 30 * time.Second, 0, []string{get}},
+		"auto replacing":   {auto, 61 * time.Second, 4 * time.Second, []string{get, put, restarted}},
 	} {
 		t.Run(name, func(t *testing.T) {
 			synctest.Test(t, func(t *testing.T) {
 				a, _ := newTestApp(t)
 				i := &fakes.Installer{SlowDownload: time.Minute, SlowReplace: 5 * time.Second}
-				a.opts.Installer, a.opts.Restart, a.newer = i, func() { i.Note("restart") }, fakes.NewRelease()
+				a.opts.Installer, a.opts.Restart, a.newer = i, func() { i.Note("restart") }, patch()
 				ctx, quit := context.WithCancel(t.Context())
 				go a.runInstall(ctx)
-				clickInstall(t, a)
+				x.start(a)
 				time.Sleep(x.quitAfter)
 				quit()
 				start := time.Now()

@@ -22,3 +22,18 @@ func TestIcon(t *testing.T) {
 		seen[string(data)] = kind
 	}
 }
+
+func TestMark(t *testing.T) {
+	for _, n := range []int{15, 16, 32} {
+		img := mark(n)
+		if size := img.Bounds().Size(); size.X != n || size.Y != n {
+			t.Fatalf("%d pixels: got %v", n, size)
+		}
+		if got := img.RGBAAt(n/2, n/2); got != markColor {
+			t.Errorf("%d pixels: the middle is %v", n, got)
+		}
+		if got := img.RGBAAt(0, 0); got.A != 0 {
+			t.Errorf("%d pixels: the corner is %v", n, got)
+		}
+	}
+}

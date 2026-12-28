@@ -34,6 +34,12 @@ var (
 	destroyMenu         = user32.NewProc("DestroyMenu")
 	getCursorPos        = user32.NewProc("GetCursorPos")
 	setForegroundWindow = user32.NewProc("SetForegroundWindow")
+	setMenuItemInfo     = user32.NewProc("SetMenuItemInfoW")
+	getSystemMetrics    = user32.NewProc("GetSystemMetrics")
+
+	gdi32            = winapi.SystemDLL("gdi32.dll")
+	createDIBSection = gdi32.NewProc("CreateDIBSection")
+	deleteObject     = gdi32.NewProc("DeleteObject")
 
 	shell32         = winapi.SystemDLL("shell32.dll")
 	shellNotifyIcon = shell32.NewProc("Shell_NotifyIconW")
@@ -47,6 +53,7 @@ const (
 	nifMessage, nifIcon, nifTip    = 1, 2, 4
 	mfGrayed, mfChecked, mfDivider = 0x1, 0x8, 0x800
 	tpmReturnCmd, tpmRightButton   = 0x100, 0x2
+	miimBitmap, smCxMenuCheck      = 0x80, 71
 )
 
 type wndClass struct {
@@ -74,6 +81,26 @@ type notifyIcon struct {
 	BalloonIcon      uintptr
 }
 
+type menuItemInfo struct {
+	Size, Mask, Type, State, ID uint32
+	SubMenu, Checked, Unchecked uintptr
+	ItemData                    uintptr
+	TypeData                    *uint16
+	TextLength                  uint32
+	Bitmap                      uintptr
+}
+
+type bitmapInfo struct {
+	Size             uint32
+	Width, Height    int32
+	Planes, BitCount uint16
+	Compression      uint32
+	SizeImage        uint32
+	XPels, YPels     int32
+	Used, Important  uint32
+	Colors           [1]uint32
+}
+
 type point struct{ X, Y int32 }
 
 type winMsg struct {
@@ -90,6 +117,8 @@ var (
 	_ [80]byte  = [unsafe.Sizeof(wndClass{})]byte{}
 	_ [976]byte = [unsafe.Sizeof(notifyIcon{})]byte{}
 	_ [48]byte  = [unsafe.Sizeof(winMsg{})]byte{}
+	_ [80]byte  = [unsafe.Sizeof(menuItemInfo{})]byte{}
+	_ [44]byte  = [unsafe.Sizeof(bitmapInfo{})]byte{}
 )
 
 // winTray is the icon and the hidden window that Windows tells about clicks on it.
@@ -225,6 +254,8 @@ func (t *winTray) showMenu(window uintptr) {
 	}
 	defer func() { _, _, _ = destroyMenu.Call(menu) }()
 	lines := t.menuLines()
+	bitmap := markBitmap()
+	defer func() { _, _, _ = deleteObject.Call(bitmap) }() // the menu does not do that
 	for i, line := range lines {
 		var flags uintptr
 		switch {
@@ -241,6 +272,9 @@ func (t *winTray) showMenu(window uintptr) {
 			uintptr(i+1),
 			uintptr(unsafe.Pointer(utf16(line.text))),
 		) // 0 is for no choice
+		if line.isMarked {
+			setBitmap(menu, i, bitmap)
+		}
 	}
 
 	var at point
@@ -251,4 +285,40 @@ func (t *winTray) showMenu(window uintptr) {
 	if i := int(choice) - 1; i >= 0 && i < len(lines) && lines[i].choose != nil {
 		lines[i].choose()
 	}
+}
+
+// setBitmap puts a picture in front of a line of the menu.
+func setBitmap(menu uintptr, line int, bitmap uintptr) {
+	info := menuItemInfo{Mask: miimBitmap, Bitmap: bitmap}
+	info.Size = uint32(unsafe.Sizeof(info))
+	const byPosition = 1
+	_, _, _ = setMenuItemInfo.Call(menu, uintptr(line), byPosition, uintptr(unsafe.Pointer(&info)))
+}
+
+// markBitmap is the mark in the size that Windows uses in menus now, or 0 when it cannot be made.
+func markBitmap() uintptr {
+	size, _, _ := getSystemMetrics.Call(smCxMenuCheck)
+	if size == 0 {
+		return 0
+	}
+	img := mark(int(size))
+	info := bitmapInfo{Width: int32(size), Height: -int32(size), Planes: 1, BitCount: 32} // from the top down
+	info.Size = uint32(unsafe.Offsetof(info.Colors))
+	var pixels *byte
+	bitmap, _, _ := createDIBSection.Call(
+		0,
+		uintptr(unsafe.Pointer(&info)),
+		0,
+		uintptr(unsafe.Pointer(&pixels)),
+		0,
+		0,
+	)
+	if bitmap == 0 || pixels == nil {
+		return 0
+	}
+	to := unsafe.Slice(pixels, len(img.Pix))
+	for i := 0; i < len(to); i += 4 { // Windows wants blue first
+		to[i], to[i+1], to[i+2], to[i+3] = img.Pix[i+2], img.Pix[i+1], img.Pix[i], img.Pix[i+3]
+	}
+	return bitmap
 }

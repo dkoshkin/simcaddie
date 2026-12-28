@@ -39,6 +39,7 @@ var actions = map[string]func(*App, *action) error{
 	"mic.test":     (*App).testMic,
 	"sounds":       (*App).setSounds,
 	"updates":      (*App).setCheckUpdates,
+	"autoUpdate":   (*App).setAutoUpdate,
 	"install":      (*App).installUpdate,
 	"speaker":      (*App).setSpeaker,
 	"wake":         (*App).setWake,

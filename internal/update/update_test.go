@@ -10,6 +10,7 @@ import (
 	"net/http/httptest"
 	"strings"
 	"testing"
+	"time"
 )
 
 const (
@@ -19,7 +20,11 @@ const (
 	file              = project + "/download/v0.2.0/simcaddie_windows_amd64.exe"
 	installed, latest = "0.1.0", "0.2.0"
 	amd64             = "amd64"
+	third, thirdPatch = "0.3.0", "0.3.1"
+	dev               = "dev"
 )
+
+var publishedAt = time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
 
 // github answers every request in the same way, and gives a Windows checker that asks it.
 func github(t *testing.T, version string, answer http.HandlerFunc) *Checker {
@@ -32,7 +37,7 @@ func github(t *testing.T, version string, answer http.HandlerFunc) *Checker {
 }
 
 func release(page, digest string) string {
-	return fmt.Sprintf(`{"tag_name": "v0.2.0", "html_url": %q, "assets": [
+	return fmt.Sprintf(`{"tag_name": "v0.2.0", "html_url": %q, "published_at": "2026-12-27T10:00:00Z", "assets": [
 		{"name": "checksums.txt", "digest": %q},
 		{"name": "simcaddie_windows_amd64.exe", "size": 5, "digest": %s, "browser_download_url": %q}]}`,
 		page, digest, digest, file)
@@ -50,7 +55,7 @@ func TestLatest(t *testing.T) {
 	}{
 		"newer":             {installed, good, http.StatusOK, true, false},
 		"same":              {latest, good, http.StatusOK, false, false},
-		"older":             {"0.3.0", good, http.StatusOK, false, false},
+		"older":             {third, good, http.StatusOK, false, false},
 		"no file for this":  {installed, strings.ReplaceAll(good, "windows", "darwin"), http.StatusOK, false, false},
 		"only the zip":      {installed, strings.ReplaceAll(good, ".exe", ".zip"), http.StatusOK, false, false},
 		"no files yet":      {installed, `{"tag_name": "v0.2.0", "html_url": "` + page + `"}`, http.StatusOK, false, false},
@@ -78,10 +83,58 @@ func TestLatest(t *testing.T) {
 			if (err != nil) != x.failed || (got != nil) != x.offered {
 				t.Fatalf("got %+v, %v", got, err)
 			}
-			if got != nil && *got != (Release{Version: latest, URL: page, file: file, size: 5, sha256: sum}) {
+			want := Release{Version: latest, URL: page, Published: publishedAt, file: file, size: 5, sha256: sum}
+			if got != nil && *got != want {
 				t.Errorf("got %+v", got)
 			}
 		})
+	}
+}
+
+// TestPublished has a release that is offered, whatever its time is.
+func TestPublished(t *testing.T) {
+	good := release(project+"/tag/v0.2.0", `"`+digest+`"`)
+	const at = "2026-12-27T10:00:00Z"
+	for name, x := range map[string]struct {
+		answer string
+		want   time.Time
+	}{
+		"good":    {good, publishedAt},
+		"missing": {strings.Replace(good, "published_at", "other", 1), time.Time{}},
+		"null":    {strings.Replace(good, `"`+at+`"`, "null", 1), time.Time{}},
+		"strange": {strings.Replace(good, at, "yesterday", 1), time.Time{}},
+	} {
+		c := github(t, installed, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, x.answer) })
+		got, err := c.Latest(t.Context())
+		if err != nil || got == nil || !got.Published.Equal(x.want) {
+			t.Errorf("%s: got %+v, %v", name, got, err)
+		}
+	}
+}
+
+func TestIsPatch(t *testing.T) {
+	for _, x := range []struct {
+		version, than string
+		want          bool
+	}{
+		{thirdPatch, third, true},
+		{"v0.3.10", "0.3.9", true},
+		{thirdPatch, latest, false},
+		{"0.4.0", thirdPatch, false},
+		{"1.3.1", third, false},
+		{third, thirdPatch, false},
+		{third, third, false},
+		{thirdPatch, dev, false},
+	} {
+		if got := isPatch(x.version, x.than); got != x.want {
+			t.Errorf("isPatch(%q, %q) = %v", x.version, x.than, got)
+		}
+	}
+	good := release(project+"/tag/v0.2.0", `"`+digest+`"`)
+	patch := strings.ReplaceAll(good, latest, "0.1.1")
+	c := github(t, installed, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, patch) })
+	if got, err := c.Latest(t.Context()); err != nil || got == nil || !got.IsPatch {
+		t.Errorf("got %+v, %v", got, err)
 	}
 }
 
@@ -97,7 +150,7 @@ func TestFileName(t *testing.T) {
 	}
 }
 
-func TestNewer(t *testing.T) {
+func TestIsNewer(t *testing.T) {
 	for _, x := range []struct {
 		version, than string
 		want          bool
@@ -108,18 +161,18 @@ func TestNewer(t *testing.T) {
 		{"0.1.10", "0.1.9", true},
 		{"v0.2.0", installed, true},
 		{latest, latest, false},
-		{latest, "dev", false},
+		{latest, dev, false},
 		{"0.2", installed, false},
 		{"99999999999999999999.0.0", installed, false},
 	} {
-		if got := newer(x.version, x.than); got != x.want {
-			t.Errorf("newer(%q, %q) = %v", x.version, x.than, got)
+		if got := IsNewer(x.version, x.than); got != x.want {
+			t.Errorf("IsNewer(%q, %q) = %v", x.version, x.than, got)
 		}
 	}
 }
 
 func TestNoCheckForDevBuilds(t *testing.T) {
-	for _, version := range []string{"dev", "dev-b140b8b", "0.2.0-dev-b140b8b", ""} {
+	for _, version := range []string{dev, "dev-b140b8b", "0.2.0-dev-b140b8b", ""} {
 		c := github(t, version, func(http.ResponseWriter, *http.Request) { t.Errorf("%q asked GitHub", version) })
 		if got, err := c.Latest(t.Context()); got != nil || err != nil {
 			t.Errorf("%q: got %+v, %v", version, got, err)

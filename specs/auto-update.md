@@ -78,8 +78,12 @@ All of these have to be true:
 - Pureplay is not connected, and simcaddie is not waiting for approval or refused. Those two mean Pureplay is running.
 - No microphone is in use: no test, and no audio from the web page's microphone.
 - Simcaddie is not paused. A pause is not saved, so a restart would start listening again.
-- The last attempt to connect to Pureplay failed. Simcaddie tries again about a second after a connection ends, so this
-  shows that Pureplay is really closed, and not that the connection was lost for a moment during a round.
+- Nothing answered the last attempt to connect to Pureplay. An attempt that Pureplay turns away does not count.
+  Simcaddie tries again about a second after a connection ends, so this shows that Pureplay is really closed, and not
+  that the connection was lost for a moment during a round.
+
+- The connection to another computer was not lost during a round. A network that is down looks the same as closing
+  Pureplay there. It then waits for the next connection, or until simcaddie starts again.
 
 There is no other wait. It installs right after simcaddie starts, or right after Pureplay closes, also when the page is
 open.
@@ -98,19 +102,21 @@ Once a release is old enough and simcaddie is quiet:
 
 ### One try for each version
 
-Simcaddie installs a version by itself only once. If that version does not work and the player puts the old one back,
-the old one must not install it again right away. The button still can, and the next release is installed as usual.
+Simcaddie never installs a version by itself that it already installed, also not after a click. If that version does not
+work and the player puts the old one back, the old one must not install it again right away. The same goes for older
+versions, which GitHub offers again when a release is taken back. The button still can, and the next release is
+installed as usual.
 
 ### Cases
 
 | Case | Result |
 | --- | --- |
 | Pureplay connects during the download | The download finishes. Nothing is replaced until it is quiet again |
-| The player clicks "Update and restart" during an automatic download | There is one download, and then the rules of the button apply |
+| "Update and restart" is clicked during an automatic download | One download, and then the rules of the button apply |
 | The checkbox is turned off during an automatic download | Nothing is replaced |
 | GitHub cannot be reached in step 1 | Nothing is installed. It tries again after an hour |
-| The download or the replacing fails | Settings shows the reason, as now. It tries again after 24 hours, or after an hour for a patch that does not wait |
-| The version to install cannot be saved | Nothing is replaced, because it could then be installed over and over |
+| The download or the replacing fails | Settings shows why. It tries again after 24 hours, or an hour for such a patch |
+| The version to install cannot be saved | Nothing is replaced without a click, or it could repeat forever |
 | The new version cannot be started | The old one is put back and started, as now. It does not try that version again |
 | The new version crashes later | The player puts the backup back by hand, as now. It is not installed again |
 | Development build | Never checks, so never updates |
@@ -152,7 +158,7 @@ Two new fields in `config.json`:
 | Field | Default | An existing file without it |
 | --- | --- | --- |
 | `autoUpdate` | `true` | Counts as `true`, so existing players get automatic updates too |
-| `autoUpdated` | none | The last version that simcaddie installed by itself, or tried to |
+| `triedUpdate` | none | The last version that simcaddie installed, or was about to |
 
 An existing file with `checkUpdates` set to `false` keeps that, so nothing is checked or installed.
 
@@ -166,12 +172,12 @@ An existing file with `checkUpdates` set to `false` keeps that, so nothing is ch
   on it, also with release-please, which has to pick the right next version afterwards.
 - The waiting is one more background function in `internal/app`, next to `runUpdates`. It uses the same `Updates` and
   `Installer`, and shares `installNewer` with the button. Only one install runs at a time.
-- Asking, downloading and replacing stay outside the lock. The last check for quiet and saving `autoUpdated` happen
+- Asking, downloading and replacing stay outside the lock. The last check for quiet and saving `triedUpdate` happen
   together, with the lock held, right before the replacing.
-- `Disconnected` is already called when a connection ends and after every failed attempt. While `link` is already
-  `linkSearching`, it means that an attempt failed.
-- `save` only records a failure for the page, so saving `autoUpdated` needs its result.
-- If the replacing fails, `autoUpdated` is cleared, because that version never ran.
+- `Disconnected` is already called when a connection ends and after every failed attempt. It now also says whether
+  nothing accepted the connection.
+- `save` only records a failure for the page, so saving `triedUpdate` needs its result.
+- If the replacing fails, `triedUpdate` goes back to what it was, because that version never ran.
 - The menu gets what the line should say from the app, and starts the update through the same code as the page's action.
   A round that starts while the menu is open is still refused.
 - `menuLine` says whether it has a mark. `tray_windows.go` draws it as a bitmap for the menu item, through `winapi`, and
@@ -191,22 +197,23 @@ An existing file with `checkUpdates` set to `false` keeps that, so nothing is ch
 - AC2: Given a release that is newer than 3 days, then it is offered but not installed. It is installed once the 3 days
   are over, without waiting for the next check. (test: TestAutoUpdateWaitsForRelease)
 - AC3: Given a release without a publishing time, or with one that makes no sense, then it is still offered, and never
-  installed by itself. (tests: TestLatest, TestAutoUpdateWaitsForRelease)
+  installed by itself. (tests: TestPublished, TestAutoUpdateWaitsForRelease)
 - AC4: Given Pureplay is connected, waiting for approval or refused, or a microphone is in use, or simcaddie is paused,
   then nothing is installed. (test: TestAutoUpdateWaitsForQuiet)
-- AC5: Given Pureplay closes, when the next attempt to connect fails, then it installs right away. (test:
+- AC5: Given Pureplay closes, when nothing answers the next attempt to connect, then it installs right away. (test:
   TestAutoUpdateAfterDisconnect)
-- AC6: Given a connection that ends, when the next attempt to connect works, then nothing is installed. (test:
-  TestAutoUpdateAfterDisconnect)
+- AC6: Given a connection that ends, when the next attempt to connect works or Pureplay turns it away, then nothing is
+  installed. (test: TestAutoUpdateAfterDisconnect)
 - AC7: Given simcaddie just started, when the first attempt to connect to Pureplay fails, then it installs right away.
   It does not before that attempt has ended, or when Pureplay answers. (test: TestAutoUpdateAtStart)
 - AC8: Given Pureplay connects during the download, then nothing is replaced. When it is quiet again, the same download
   is used. (test: TestConnectDuringAutoUpdate)
 - AC9: Given a release that was taken back or replaced after the last check, then it is not installed. (test:
   TestAutoUpdateAsksAgain)
-- AC10: Given a version that was installed by itself, when the old version runs again, then it is not installed again by
-  itself, also after a restart. The button still works, and a newer release is installed. (test: TestAutoUpdateOnce)
-- AC11: Given `autoUpdated` cannot be saved, then nothing is replaced. (test: TestAutoUpdateOnce)
+- AC10: Given a version that was installed by itself or with a click, when the old version runs again, then it is not
+  installed again by itself, also after a restart. The button still works, and a newer release is installed. (tests:
+  TestAutoUpdateOnce, TestClickedUpdateOnce, TestAutoUpdateNotBack)
+- AC11: Given `triedUpdate` cannot be saved, then nothing is replaced by itself. (test: TestAutoUpdateCannotSave)
 - AC12: Given a download or a replacing that fails, then the page shows the reason, and the next try is 24 hours later.
   For a patch that does not wait, or when GitHub cannot be asked, it is an hour later. (test: TestAutoUpdateFails)
 - AC13: Given a click during an automatic download, then there is one download, and it is installed by the rules of the
@@ -218,7 +225,7 @@ An existing file with `checkUpdates` set to `false` keeps that, so nothing is ch
 - AC16: Given a `config.json` from before this change, then automatic updates are on, a `checkUpdates` of `false` is
   kept, and nothing else in it changes. (test: TestOldSettings)
 - AC17: Given the player quits during an automatic update, then simcaddie never ends with the program halfway replaced.
-  (test: TestQuitDuringInstall)
+  (tests: TestQuitDuringInstall, TestQuitDuringFailedInstall)
 - AC18: Given an available update that can be installed, then the menu has a marked line to install it. During a round,
   or once the player started the update, it is gray. On a Mac it only opens Settings. (test: TestMenu)
 - AC19: Given that line is chosen, then the update starts by the rules of the button, and Settings opens. If a round
@@ -231,6 +238,8 @@ An existing file with `checkUpdates` set to `false` keeps that, so nothing is ch
   TestCheckAgain, TestPatchUpdate)
 - AC23: Given GitHub gives an older release as the latest one than before, then the newer one is no longer offered or
   installed. (tests: TestUpdateNotice, TestAutoUpdateAsksAgain)
+- AC24: Given Pureplay on another computer, when the connection is lost during a round, then nothing is installed until
+  it has connected again. (test: TestAutoUpdateFromAnotherComputer)
 
 ## Garage check
 

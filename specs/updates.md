@@ -16,7 +16,8 @@ It is built in two steps, each its own pull request:
 
 ## Non-goals
 
-- Updating without a click. A bad release would reach everyone, and a restart could interrupt a round.
+- Updating without a click. [auto-update.md](auto-update.md) added this later, on Windows. A bad release would reach
+  everyone, and a restart could interrupt a round.
 - Updating the Mac app from inside it. The whole `.app` would have to be replaced, and macOS may ask for the microphone
   again. The Mac gets the link.
 - Signing the program or the releases. See "What this trusts" below.
@@ -240,7 +241,7 @@ Step 2 can only be tried from a version that has the button to a newer one, so i
 ## Decisions
 
 1. A notice first, then the button. Each step is useful without the next.
-2. Nothing is installed without a click.
+2. Nothing is installed without a click. [auto-update.md](auto-update.md) changed this, and checks every hour.
 3. The button is for Windows only.
 4. The notice is quiet: no alert, sound or change of icon.
 5. Simcaddie checks at every start, and not at most once a day. That needs no saved time, and a player who restarts it

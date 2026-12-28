@@ -8,13 +8,11 @@ import (
 	"log"
 	"time"
 
+	"github.com/dkoshkin/simcaddie/internal/desktop"
 	"github.com/dkoshkin/simcaddie/internal/update"
 )
 
-const (
-	checkEvery = 24 * time.Hour // for a newer version
-	checkRetry = time.Hour      // after a check that failed
-)
+const checkEvery = time.Hour // for a newer version
 
 // Updates finds newer versions of the app.
 type Updates interface {
@@ -34,7 +32,8 @@ func (a *App) runUpdates(ctx context.Context) {
 		a.mu.Unlock()
 		var again <-chan time.Time
 		if on {
-			again = time.After(a.checkUpdates(ctx))
+			a.checkUpdates(ctx)
+			again = time.After(checkEvery)
 		}
 		select {
 		case <-ctx.Done():
@@ -44,22 +43,27 @@ func (a *App) runUpdates(ctx context.Context) {
 	}
 }
 
-// checkUpdates gives how long to wait before the next check. Being offline is not a problem for
-// the player, so a failure is only logged.
-func (a *App) checkUpdates(ctx context.Context) time.Duration {
+// checkUpdates looks once. Being offline is not a problem for the player, so a failure is only logged.
+func (a *App) checkUpdates(ctx context.Context) {
 	found, err := a.opts.Updates.Latest(ctx)
 	if err != nil {
 		if ctx.Err() == nil {
 			log.Printf("check for updates: %v", err)
 		}
-		return checkRetry
+		return
 	}
-	a.update(func() {
-		if a.cfg.CheckUpdates { // it may have been turned off meanwhile
-			a.newer = found
-		}
-	})
-	return checkEvery
+	a.update(func() { a.offer(found) })
+}
+
+// offer shows a version that was found, or nothing with nil. The caller holds a.mu.
+func (a *App) offer(found *update.Release) {
+	if !a.cfg.CheckUpdates {
+		return // turned off meanwhile
+	}
+	if a.newer == nil || found == nil || a.newer.Version != found.Version {
+		a.install.retryAt = time.Time{} // another version may work
+	}
+	a.newer = found
 }
 
 func (a *App) setCheckUpdates(x *action) error {
@@ -73,12 +77,24 @@ func (a *App) setCheckUpdates(x *action) error {
 	return nil
 }
 
-// NewVersion is the newer version that is available, or "".
-func (a *App) NewVersion() string {
+// Update is the newer version that is available, for the menu.
+func (a *App) Update() desktop.Update {
 	a.mu.Lock()
 	defer a.mu.Unlock()
 	if a.newer == nil {
-		return ""
+		return desktop.Update{}
 	}
-	return a.newer.Version
+	return desktop.Update{
+		Version:    a.newer.Version,
+		CanInstall: a.opts.Installer != nil,
+		InRound:    a.game.isPlaying,
+		IsRunning:  a.install.isRunning && !a.install.isAuto,
+	}
+}
+
+// InstallUpdate does the same as the button in Settings, which also shows why it did not work.
+func (a *App) InstallUpdate() {
+	if err := a.act(&action{Do: "install"}); err != nil {
+		log.Printf("update: %v", err)
+	}
 }

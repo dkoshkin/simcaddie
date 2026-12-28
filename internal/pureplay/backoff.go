@@ -16,6 +16,12 @@ const (
 	steadyAfter = 10 * time.Second // a connection that lasted this long starts the wait over
 )
 
+// isNoAnswer is whether nothing accepted the connection. Anything else means that Pureplay is running.
+func isNoAnswer(err error) bool {
+	failed, ok := errors.AsType[*net.OpError](err)
+	return ok && failed.Op == "dial"
+}
+
 // backoff is how long to wait between attempts to connect.
 type backoff struct {
 	here bool // Pureplay is on this computer
@@ -33,7 +39,7 @@ func (b *backoff) after(err error, lasted, asked time.Duration) time.Duration {
 	if lasted > steadyAfter {
 		b.next = firstWait
 	}
-	if failed, ok := errors.AsType[*net.OpError](err); ok && failed.Op == "dial" && b.here {
+	if isNoAnswer(err) && b.here {
 		b.next = min(b.next, maxWaitHere)
 	}
 	wait := max(b.next, asked)

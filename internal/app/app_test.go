@@ -227,7 +227,7 @@ func TestWithoutPureplay(t *testing.T) {
 
 func TestRunFromThePage(t *testing.T) {
 	a, pressed := newTestApp(t)
-	if err := a.act(&action{Do: "pause", On: true}); err != nil {
+	if err := a.act(&action{Do: doPause, On: true}); err != nil {
 		t.Fatal(err)
 	}
 	if err := a.act(&action{Do: doRun, Name: "mulligan"}); err != nil {
