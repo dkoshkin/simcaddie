@@ -12,6 +12,7 @@ import (
 
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
+	"github.com/dkoshkin/simcaddie/test/fakes"
 )
 
 const (
@@ -71,7 +72,7 @@ func TestChangePureplayAddress(t *testing.T) {
 	a, first := play(t)
 	first.NewShot(1, "d")
 	ready(t, a)
-	second, addr := serveGame(t)
+	second, addr := fakes.ServeGame(t)
 
 	setAddress(t, a, addr)
 	if s := a.view(); s.Pureplay.Link != linkSearching || s.Player != "" {
@@ -105,7 +106,7 @@ func TestChangeAddressWhileWaiting(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer func() { _ = silent.Close() }()
-	refusing, refusingAddr := serveGame(t)
+	refusing, refusingAddr := fakes.ServeGame(t)
 	refusing.Refuse(4403)
 
 	for name, x := range map[string]struct {
@@ -117,7 +118,7 @@ func TestChangeAddressWhileWaiting(t *testing.T) {
 		"closed":  {"127.0.0.1:1", linkSearching},
 	} {
 		t.Run(name, func(t *testing.T) {
-			_, addr := serveGame(t)
+			_, addr := fakes.ServeGame(t)
 			a, _ := newTestApp(t)
 			setAddress(t, a, x.addr)
 			runGame(t, a)
@@ -159,8 +160,8 @@ func TestChangeAddressAnswersEverything(t *testing.T) {
 }
 
 func TestTokenPerAddress(t *testing.T) {
-	first, firstAddr := serveGame(t)
-	second, secondAddr := serveGame(t)
+	first, firstAddr := fakes.ServeGame(t)
+	second, secondAddr := fakes.ServeGame(t)
 	a, _ := newTestApp(t)
 	setAddress(t, a, firstAddr)
 	stop := runGame(t, a)
@@ -287,7 +288,7 @@ func TestStatusNamesTheAddress(t *testing.T) {
 func TestPureplayFlagWins(t *testing.T) {
 	a, _ := newTestApp(t)
 	setAddress(t, a, elsewhere)
-	g, addr := serveGame(t)
+	g, addr := fakes.ServeGame(t)
 	a.opts.PureplayAddr = addr
 	flagged, err := New(&a.opts)
 	if err != nil {

@@ -4,14 +4,12 @@
 package pureplay_test
 
 import (
-	"context"
-	"net/http/httptest"
-	"strings"
 	"testing"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/pureplay"
-	"github.com/dkoshkin/simcaddie/internal/pureplay/pureplaytest"
+	"github.com/dkoshkin/simcaddie/test/fakes"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 type (
@@ -52,26 +50,20 @@ func next[T any](t *testing.T, r recorder) T {
 	}
 }
 
-func start(t *testing.T, g *pureplaytest.Game, token string) (*pureplay.Client, recorder) {
+// start connects a client to a game, which refuses it with a close code unless that is 0.
+func start(t *testing.T, refuse uint16, token string) (*fakes.Game, *pureplay.Client, recorder) {
 	t.Helper()
-	server := httptest.NewServer(g)
+	g, addr := fakes.ServeGame(t)
+	g.Refuse(refuse)
 	r := make(recorder, 1000)
-	c := pureplay.NewClient(strings.TrimPrefix(server.URL, "http://"), "test", token, r)
-	ctx, stop := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { c.Run(ctx); close(done) }()
-	t.Cleanup(func() {
-		stop()
-		<-done
-		server.Close()
-	})
-	return c, r
+	c := pureplay.NewClient(addr, "test", token, r)
+	helpers.Background(t, c.Run)
+	return g, c, r
 }
 
 func TestConnect(t *testing.T) {
 	t.Parallel()
-	g := pureplaytest.New()
-	c, r := start(t, g, "")
+	g, c, r := start(t, 0, "")
 	next[approving](t, r)
 	first := next[connected](t, r)
 	if first.token == "" || !first.control {
@@ -122,9 +114,7 @@ func TestConnect(t *testing.T) {
 
 func TestRefused(t *testing.T) {
 	t.Parallel()
-	g := pureplaytest.New()
-	g.Refuse(4403)
-	c, r := start(t, g, "")
+	g, c, r := start(t, 4403, "")
 	if why := next[disconnected](t, r); why != (disconnected{Refused: true}) {
 		t.Fatalf("%+v", why)
 	}
@@ -141,9 +131,7 @@ func TestRefused(t *testing.T) {
 
 func TestTokenRevoked(t *testing.T) {
 	t.Parallel()
-	g := pureplaytest.New()
-	g.Refuse(4401)
-	c, r := start(t, g, "old")
+	g, c, r := start(t, 4401, "old")
 	if why := next[disconnected](t, r); why != (disconnected{Refused: true, TokenRevoked: true}) {
 		t.Fatalf("%+v", why)
 	}

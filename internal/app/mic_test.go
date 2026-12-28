@@ -14,6 +14,8 @@ import (
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const (
@@ -93,9 +95,7 @@ func TestNativeMic(t *testing.T) {
 		}
 		a.handler.Connected("token", true)
 		is(micStarting)
-		ctx, stop := context.WithCancel(t.Context())
-		done := make(chan struct{})
-		go func() { a.runMic(ctx); close(done) }()
+		helpers.Background(t, a.runMic)
 		opened("")
 		is("Listening")
 
@@ -118,8 +118,6 @@ func TestNativeMic(t *testing.T) {
 
 		choose(action{})
 		opened("", headset, headset, headset, "")
-		stop()
-		<-done
 	})
 }
 
@@ -135,13 +133,10 @@ func TestSavedMicIsUsed(t *testing.T) {
 	if err != nil {
 		t.Fatal(err)
 	}
-	ctx, stop := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { a.runMic(ctx); close(done) }()
+	stop := helpers.Background(t, a.runMic)
 	a.handler.Connected("PPA-1", true)
 	until(t, "listening", func() bool { return a.view().Mic.OK })
 	stop()
-	<-done
 	if !slices.Equal(mic.opened, []string{""}) {
 		t.Errorf("opened %q, want only the default microphone", mic.opened)
 	}

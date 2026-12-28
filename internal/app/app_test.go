@@ -4,16 +4,17 @@
 package app
 
 import (
-	"context"
 	"errors"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
 
-	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/test/fakes"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const (
@@ -43,16 +44,7 @@ func newTestApp(t *testing.T) (a *App, pressed chan string) {
 	return a, pressed
 }
 
-func words(text string) []phrases.Word {
-	fields := strings.Fields(text)
-	out := make([]phrases.Word, len(fields))
-	for i, w := range fields {
-		out[i] = phrases.Word{Text: w, Conf: 1, Start: float64(i), End: float64(i) + 0.3}
-	}
-	return out
-}
-
-func (a *App) say(text string) { a.update(func() { a.heard(words(text), time.Now()) }) }
+func (a *App) say(text string) { a.update(func() { a.heard(helpers.Words(text), time.Now()) }) }
 
 func (a *App) last() Entry {
 	a.mu.Lock()
@@ -72,12 +64,7 @@ func (a *App) view() *State {
 
 func until(t *testing.T, what string, ok func() bool) {
 	t.Helper()
-	for end := time.Now().Add(3 * time.Second); time.Now().Before(end); time.Sleep(5 * time.Millisecond) {
-		if ok() {
-			return
-		}
-	}
-	t.Fatalf("never happened: %s", what)
+	helpers.Until(t, 3*time.Second, what, ok)
 }
 
 func TestTalkIsIgnored(t *testing.T) {
@@ -104,7 +91,7 @@ func TestTalkIsIgnored(t *testing.T) {
 	if len(pressed) != 0 {
 		t.Fatal("the wake word only covers one command")
 	}
-	a.update(func() { a.heard(words(wake), time.Now().Add(-time.Minute)) })
+	a.update(func() { a.heard(helpers.Words(wake), time.Now().Add(-time.Minute)) })
 	a.say("mulligan")
 	if len(pressed) != 0 {
 		t.Fatal("the wake word was too long ago")
@@ -113,7 +100,7 @@ func TestTalkIsIgnored(t *testing.T) {
 
 func TestUnsureAndPaused(t *testing.T) {
 	a, pressed := newTestApp(t)
-	w := words(sayMulligan)
+	w := helpers.Words(sayMulligan)
 	w[1].Conf = 0.4
 	a.update(func() { a.heard(w, time.Now()) })
 	if a.last().State != stateFailed || len(pressed) != 0 {
@@ -306,14 +293,10 @@ func TestHear(t *testing.T) {
 // TestSpeechStarts runs the real engine on silence. TestVoices is the one that talks to it.
 func TestSpeechStarts(t *testing.T) {
 	loadModel(t) // unpacks it, away from the other tests' folder
-	home, err := os.Getwd()
-	if err != nil {
-		t.Fatal(err)
-	}
-	t.Chdir(home) // starting the engine changes folder, and this puts it back
+	t.Chdir(".") // starting the engine changes folder, and this puts it back
 	a, _ := newTestApp(t)
 	a.known = nil
-	installer := &fakeInstaller{}
+	installer := &fakes.Installer{}
 	a.opts.Installer = installer
 	a.opts.CacheDir = filepath.Join(os.TempDir(), "simcaddie-test")
 	if err := a.act(
@@ -322,15 +305,10 @@ func TestSpeechStarts(t *testing.T) {
 		!strings.Contains(err.Error(), "still starting") {
 		t.Errorf("got %v", err)
 	}
-	ctx, stop := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { a.runSpeech(ctx); close(done) }()
-	defer func() { stop(); <-done }()
+	helpers.Background(t, a.runSpeech)
 	until(t, "ready", func() bool { return a.view().Speech.OK })
 	until(t, "deleted the version before the update", func() bool {
-		installer.mu.Lock()
-		defer installer.mu.Unlock()
-		return len(installer.did) == 1 && installer.did[0] == deleteBackup
+		return slices.Equal(installer.Did(), []string{fakes.DeletedBackup})
 	})
 	for range 20 {
 		if err := a.hear("browser 1", 16000, make([]float32, 800), time.Now()); err != nil {

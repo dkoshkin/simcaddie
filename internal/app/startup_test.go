@@ -4,7 +4,6 @@
 package app
 
 import (
-	"context"
 	"encoding/json"
 	"errors"
 	"net/http"
@@ -13,6 +12,8 @@ import (
 	"sync"
 	"testing"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const startupPath = "/api/startup"
@@ -113,9 +114,7 @@ func TestRunStartsEverything(t *testing.T) {
 	a.opts.Startup = s
 	a.opts.Speakers = (&fakeSpeakers{}).list
 	chooseSpeaker(t, a, headset)
-	ctx, stop := context.WithCancel(t.Context())
-	done := make(chan struct{})
-	go func() { a.Run(ctx); close(done) }()
+	helpers.Background(t, a.Run)
 	until(t, "refreshed", func() bool {
 		s.mu.Lock()
 		defer s.mu.Unlock()
@@ -123,8 +122,6 @@ func TestRunStartsEverything(t *testing.T) {
 	})
 	until(t, "looked for the speaker", func() bool { return a.view().SpeakerProblem == unplugged })
 	until(t, "speech failed", func() bool { return a.view().Speech.Text != "" })
-	stop()
-	<-done
 }
 
 func TestSlowStartupSetting(t *testing.T) {

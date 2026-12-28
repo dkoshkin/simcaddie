@@ -44,8 +44,9 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Settings | `internal/config/config.go` | `Config`, `Load`, `Save` |
 | Web page | `internal/app/web.go`, `web/` | `Handler`, `localOnly` |
 | Starting up | `cmd/simcaddie/main.go` | `parseFlags`, `run`, `serve`, `appOptions` |
-| Test helpers | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
-| Fake Pureplay | `internal/pureplay/pureplaytest/` | `Game`, `TestServeFakeGame` |
+| Testing the app | `internal/app/app_test.go`, `game_test.go` | `newTestApp`, `play`, `say`, `until` |
+| Test helpers for all packages | `test/helpers/` | `Until`, `Background`, `CaptureLog`, `Words`, `Bag` |
+| Fakes for all packages, and the fake Pureplay | `test/fakes/` | `Game`, `Installer`, `TestServeFakeGame` |
 | Whole-program tests | `test/e2e/` | `startApp`, `say` |
 | Look and footer shared with the website | `internal/app/web/shared.css`, `site/public/shared.css` | `TestSameAsApp` |
 | License texts in the app | `legal.go`, `licenses/`, `notices.html` | `License`, `Notices` |

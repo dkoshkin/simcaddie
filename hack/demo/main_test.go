@@ -4,14 +4,13 @@
 package main
 
 import (
-	"bytes"
 	"encoding/base64"
-	"encoding/binary"
 	"fmt"
 	"net/http"
 	"net/http/httptest"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"testing"
 
@@ -19,6 +18,7 @@ import (
 	"github.com/dkoshkin/simcaddie/internal/config"
 	"github.com/dkoshkin/simcaddie/internal/phrases"
 	"github.com/dkoshkin/simcaddie/internal/speech"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // shown is what the demo shows for each of the lines.
@@ -39,11 +39,7 @@ func TestDemoLines(t *testing.T) {
 	}
 	book := phrases.New(config.DefaultWake, phrases.DefaultKeys(), nil, func(string) bool { return true })
 	for i, l := range lines {
-		var words []phrases.Word
-		for w := range strings.FieldsSeq(strings.TrimPrefix(l.say, "Hey, ")) {
-			words = append(words, phrases.Word{Text: w, Conf: 1})
-		}
-		if got, ok := book.Find(words); !ok || !same(got, shown[i]) {
+		if got, ok := book.Find(helpers.Words(strings.TrimPrefix(l.say, "Hey, "))); !ok || !same(got, shown[i]) {
 			t.Errorf("%q does %+v", l.say, got)
 		}
 		_, step, ok := strings.Cut(string(page), fmt.Sprintf(`<li data-at="%.1f"`, l.at))
@@ -59,10 +55,7 @@ func TestDemoLines(t *testing.T) {
 
 // TestDemoVoice has the app's own speech engine listen to the sound that is on the website.
 func TestDemoVoice(t *testing.T) {
-	wav, err := os.ReadFile("../../site/public/demo.wav")
-	if err != nil {
-		t.Fatal(err)
-	}
+	_, sound := helpers.ReadWAV(t, "../../site/public/demo.wav")
 	t.Chdir(".") // starting the engine changes folder, and this goes back afterwards
 	model, err := speech.Start(filepath.Join(os.TempDir(), "simcaddie-demo-test"))
 	if err != nil {
@@ -75,11 +68,7 @@ func TestDemoVoice(t *testing.T) {
 	}
 	defer rec.Close()
 
-	i := bytes.Index(wav, []byte("data")) + 8
-	pcm := make([]int16, (len(wav)-i)/2+rate) // with a second of silence, to finish the last one
-	for j := range pcm[:len(pcm)-rate] {
-		pcm[j] = int16(binary.LittleEndian.Uint16(wav[i+2*j:])) //nolint:gosec // The same bits, as a signed number.
-	}
+	pcm := slices.Concat(sound, make([]int16, rate)) // a second of silence, to finish the last one
 	n := 0
 	for len(pcm) > 0 {
 		chunk := min(len(pcm), rate/20)

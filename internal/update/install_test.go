@@ -18,6 +18,8 @@ import (
 	"slices"
 	"testing"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // says makes a copy of these tests act as a new version of the program.
@@ -56,20 +58,6 @@ func write(t *testing.T, path, text string) {
 	if err := os.WriteFile(path, []byte(text), 0o600); err != nil {
 		t.Fatal(err)
 	}
-}
-
-// newProgram is these tests, which can run on every system.
-func newProgram(t *testing.T) []byte {
-	t.Helper()
-	path, err := os.Executable()
-	if err != nil {
-		t.Fatal(err)
-	}
-	data, err := os.ReadFile(path) //nolint:gosec // This test.
-	if err != nil {
-		t.Fatal(err)
-	}
-	return data
 }
 
 // offer is a release with this file, served by answer.
@@ -114,7 +102,7 @@ func contains(t *testing.T, path string, want []byte) {
 
 func TestInstall(t *testing.T) {
 	t.Setenv(says, latest)
-	i, program := testInstaller(t), newProgram(t)
+	i, program := testInstaller(t), helpers.ThisProgram(t)
 	release := offer(t, program, serve(program))
 	var progress []int
 	if err := i.Download(t.Context(), release, func(p int) { progress = append(progress, p) }); err != nil {
@@ -140,7 +128,7 @@ func TestInstall(t *testing.T) {
 
 func TestBadDownload(t *testing.T) {
 	t.Setenv(says, latest) // so that only the checks before running it can fail
-	good := newProgram(t)
+	good := helpers.ThisProgram(t)
 	for name, x := range map[string]struct {
 		answer http.HandlerFunc
 		size   int64 // that GitHub lists, or 0 for the right one
@@ -184,7 +172,7 @@ func TestBadDownload(t *testing.T) {
 // TestSlowDownload takes longer than a stall, but something keeps arriving.
 func TestSlowDownload(t *testing.T) {
 	t.Setenv(says, latest)
-	i, program := testInstaller(t), newProgram(t)
+	i, program := testInstaller(t), helpers.ThisProgram(t)
 	i.stallAfter = 400 * time.Millisecond
 	release := offer(t, program, func(w http.ResponseWriter, _ *http.Request) {
 		for n := range 8 {
@@ -209,7 +197,7 @@ func TestQuitDuringDownload(t *testing.T) {
 }
 
 func TestNewProgramDoesNotRun(t *testing.T) {
-	program := newProgram(t)
+	program := helpers.ThisProgram(t)
 	for name, x := range map[string]struct {
 		says string
 		file []byte

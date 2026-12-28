@@ -4,13 +4,14 @@
 package pureplay
 
 import (
-	"context"
 	"errors"
 	"slices"
 	"sync/atomic"
 	"testing"
 	"testing/synctest"
 	"time"
+
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 func TestRetryWait(t *testing.T) {
@@ -56,12 +57,9 @@ func (a *attempts) Disconnected(Disconnect) { a.n.Add(1) }
 func TestKeepsTryingHere(t *testing.T) {
 	synctest.Test(t, func(t *testing.T) {
 		var tried attempts
-		ctx, stop := context.WithCancel(t.Context())
-		done := make(chan struct{})
-		go func() { NewClient("127.0.0.1:1", "test", "", &tried).Run(ctx); close(done) }()
+		stop := helpers.Background(t, NewClient("127.0.0.1:1", "test", "", &tried).Run)
 		time.Sleep(time.Hour)
 		stop()
-		<-done
 		if n := tried.n.Load(); n < 700 { // one every 5 seconds
 			t.Errorf("only tried %d times in an hour", n)
 		}

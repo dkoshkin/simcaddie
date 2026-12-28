@@ -19,7 +19,7 @@ DEV_ADDR ?= 127.0.0.1:8772
 run-dev: ## Runs the app with a fake Pureplay and opens its page. Ctrl+C stops both
 run-dev: ; $(info $(M) running the app with a fake Pureplay on $(DEV_FAKE_GAME))
 	mkdir -p $(DEV_DIR)
-	go test -c -o $(DEV_DIR)/fakegame ./internal/pureplay/pureplaytest
+	go test -c -o $(DEV_DIR)/fakegame ./test/fakes
 	go build -o $(DEV_DIR)/simcaddie ./cmd/simcaddie
 	FAKE_GAME=$(DEV_FAKE_GAME) $(DEV_DIR)/fakegame -test.run '^TestServeFakeGame$$' & game=$$!; \
 	trap 'kill $$game 2>/dev/null || true' EXIT; \

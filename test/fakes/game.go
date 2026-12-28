@@ -1,8 +1,8 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-// Package pureplaytest is a stand-in for Pureplay, for tests and for trying the app without it.
-package pureplaytest
+// Package fakes has stand-ins for what the app works with, which the tests of more than one package use.
+package fakes
 
 import (
 	"bufio"
@@ -17,8 +17,10 @@ import (
 	"log"
 	"net"
 	"net/http"
+	"net/http/httptest"
 	"slices"
 	"sync"
+	"testing"
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
@@ -61,8 +63,8 @@ type Game struct {
 	bag      []phrases.Club
 }
 
-// New is a game that has not started a round. Player 1 is on this PC and player 2 is not.
-func New() *Game {
+// NewGame is a game that has not started a round. Player 1 is on this PC and player 2 is not.
+func NewGame() *Game {
 	return &Game{active: 1, club: map[int]string{1: "d", 2: "d"}, bag: []phrases.Club{
 		{ID: "d", Type: "Driver", Name: "Driver"},
 		{ID: "4w", Type: "Wood4", Name: "4 Wood"},
@@ -74,6 +76,15 @@ func New() *Game {
 		{ID: "sw", Type: "SandWedge", Name: "Sand Wedge"},
 		{ID: "p", Type: "Putter", Name: "Putter"},
 	}}
+}
+
+// ServeGame starts a game until the test ends, and gives its address.
+func ServeGame(tb testing.TB) (g *Game, addr string) {
+	tb.Helper()
+	g = NewGame()
+	server := httptest.NewServer(g)
+	tb.Cleanup(func() { g.Disconnect(); server.Close() })
+	return g, server.Listener.Addr().String()
 }
 
 // request is anything the app sends.

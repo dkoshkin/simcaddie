@@ -1,7 +1,7 @@
 // Copyright 2026 Dimitri Koshkin. All rights reserved.
 // SPDX-License-Identifier: Apache-2.0
 
-package pureplaytest
+package fakes
 
 import (
 	"fmt"
@@ -11,7 +11,7 @@ import (
 	"testing"
 	"time"
 
-	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // TestServeFakeGame runs the fake for trying the app without Pureplay:
@@ -24,24 +24,9 @@ func TestServeFakeGame(t *testing.T) {
 	if addr == "" {
 		t.Skip("set FAKE_GAME to an address to run it")
 	}
-	g := New()
-	// A fuller bag than the tests use, with wedges named the way players do.
-	g.bag = []phrases.Club{
-		{ID: "d", Type: "Driver", Name: "Driver"},
-		{ID: "4w", Type: "Wood4", Name: "4 Wood"},
-		{ID: "3h", Type: "Hybrid3", Name: "3 Hybrid"},
-		{ID: "5h", Type: "Hybrid5", Name: "5 Hybrid"},
-		{ID: "6", Type: "Iron6", Name: "6 Iron"},
-		{ID: "7", Type: "Iron7", Name: "7 Iron"},
-		{ID: "8", Type: "Iron8", Name: "8 Iron"},
-		{ID: "9", Type: "Iron9", Name: "9 Iron"},
-		{ID: "pw", Type: "PitchingWedge", Name: "PW"},
-		{ID: "aw", Type: "GapWedge", Name: "AW"},
-		{ID: "52", Type: "GapWedge", Name: "52"},
-		{ID: "56", Type: "SandWedge", Name: "56"},
-		{ID: "p", Type: "Putter", Name: "Putter"},
-	}
-	g.NewShot(1, "d") // Pureplay sends no clubs before a round
+	g := NewGame()
+	g.bag = helpers.Bag() // fuller than what the tests use
+	g.NewShot(1, "d")     // Pureplay sends no clubs before a round
 	mux := http.NewServeMux()
 	mux.Handle("/", g)
 	do := func(f func(url.Values)) http.HandlerFunc {
