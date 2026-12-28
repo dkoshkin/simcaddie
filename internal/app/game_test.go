@@ -186,7 +186,7 @@ func TestOtherPlayersTurn(t *testing.T) {
 	g.NewShot(2, "d") // on another PC
 	until(t, "their turn", func() bool { return a.view().Player == "" })
 	before := len(g.Commands())
-	a.say("jupiter aim left")
+	a.say(sayAimLeft)
 	if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "cannot do that right now") {
 		t.Errorf("%+v", e)
 	}
@@ -216,7 +216,7 @@ func TestNoAnswerFromPureplay(t *testing.T) {
 	g.NewShot(1, "d")
 	ready(t, a)
 	g.Mute()
-	a.say("jupiter aim left")
+	a.say(sayAimLeft)
 	a.tick(time.Now())
 	if e := a.last(); e.State != stateWaiting {
 		t.Fatalf("gave up at once: %+v", e)
@@ -247,7 +247,7 @@ func TestReadOnly(t *testing.T) {
 	a, _ := newTestApp(t)
 	h := a.handler
 	h.Connected("token", false)
-	for _, said := range []string{saySevenIron, "jupiter aim left"} {
+	for _, said := range []string{saySevenIron, sayAimLeft} {
 		a.say(said)
 		if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "only lets simcaddie read") {
 			t.Errorf("%s: %+v", said, e)

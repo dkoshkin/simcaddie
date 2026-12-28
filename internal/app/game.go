@@ -49,7 +49,7 @@ func (a *App) onEvent(e pureplay.Event) {
 			p.ClubID = e.ClubID
 		}
 		if e.PlayerID == a.game.active && e.ByHand() {
-			a.dropWant("You chose a club in Pureplay instead.")
+			a.replaceWant("You chose a club in Pureplay instead.")
 		}
 		a.apply()
 	case *pureplay.BagChanged:

@@ -24,6 +24,7 @@ const (
 	doPureplay               = "pureplay"
 	doMic                    = "mic"
 	wake, saySevenIron       = "jupiter", "jupiter seven iron"
+	sayAimLeft               = "jupiter aim left"
 	driver, sevenIron        = "Driver", "7 Iron"
 )
 

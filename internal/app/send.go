@@ -38,7 +38,7 @@ func (a *App) command(name string, data map[string]any, e *Entry, done func(pure
 		case !r.OK:
 			a.fail(e, "Pureplay did not accept it.")
 		default:
-			e.succeed(done(*r))
+			a.succeed(e, done(*r))
 		}
 	})
 }

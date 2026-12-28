@@ -34,13 +34,16 @@ type Entry struct {
 	At     int64      `json:"at"`
 }
 
-func (e *Entry) succeed(result string) { e.State, e.Result = stateDone, result }
-
-func (e *Entry) fail(why string) { e.State, e.Result = stateFailed, why }
+// succeed ends a command that is done, and lets the player hear that. A command that Pureplay carries out
+// is only done once Pureplay says so.
+func (a *App) succeed(e *Entry, result string) {
+	e.State, e.Result = stateDone, result
+	a.sound(true)
+}
 
 // fail ends a command that did not work, and lets the player hear that.
 func (a *App) fail(e *Entry, why string) {
-	e.fail(why)
+	e.State, e.Result = stateFailed, why
 	a.sound(false)
 }
 
@@ -56,25 +59,21 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 	switch cmd.Do {
 	case phrases.Sleep:
 		a.paused = true
-		e.succeed("Say “" + a.cfg.Wake + ", wake up” to resume.")
+		a.succeed(e, "Say “"+a.cfg.Wake+", wake up” to resume.")
 	case phrases.Wake:
 		a.paused = false
-		e.succeed("Ready.")
+		a.succeed(e, "Ready.")
 	case phrases.PressKey:
 		a.press(cmd.Arg, e)
-		return // the sound comes after the key press
 	case phrases.NudgeAim:
 		a.nudgeAim(cmd, e)
 	case phrases.ResetAim:
 		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string { return "Back to Pureplay’s aim." })
 	case phrases.SuggestClub:
-		a.dropWant("Replaced by your next command.")
+		a.replaceWant("Replaced by your next command.")
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay’s suggestion." })
 	default:
 		a.wantClub(cmd, e, now)
-	}
-	if e.State != stateFailed { // or it has played the sound for that
-		a.sound(true)
 	}
 }
 
@@ -93,8 +92,7 @@ func (a *App) press(key string, e *Entry) {
 				a.fail(e, sentence(err.Error()))
 				return
 			}
-			e.succeed("Pressed " + name + ".")
-			a.sound(true)
+			a.succeed(e, "Pressed "+name+".")
 		})
 	}()
 }
