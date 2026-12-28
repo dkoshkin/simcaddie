@@ -1,6 +1,10 @@
 # Copyright 2026 Dimitri Koshkin. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
+# The GOPRIVATE environment variable controls which modules the go command considers
+# to be private (not available publicly) and should therefore not use the proxy or checksum database
+export GOPRIVATE ?=
+
 # Always ensure that GOOS and GOARCH are unset in the evironment, otherwise this can cause issues
 # with goreleaser building for the wrong platform.
 override undefine GOOS
@@ -26,10 +30,16 @@ test: go-generate ; $(info $(M) running tests$(if $(GOTEST_RUN), matching "$(GOT
 		-html=coverage.out \
 		-o coverage.html
 
+.PHONY: bench
+bench: ## Runs go benchmarks
+bench: ; $(info $(M) running benchmarks)
+	go test -bench=. -run=^$$ -race -cover -v ./...
+
 E2E_DRYRUN ?= false
 E2E_VERBOSE ?= $(filter $(E2E_DRYRUN),true) # If dry-run, enable verbosity
 E2E_PARALLEL_NODES ?= $(if $(filter $(E2E_DRYRUN),true),1,$(shell nproc --ignore=1)) # Ginkgo cannot dry-run in parallel
 E2E_FLAKE_ATTEMPTS ?= 1
+ARTIFACTS ?= ${REPO_ROOT}/_artifacts
 
 .PHONY: e2e-test
 e2e-test: ## Runs e2e tests

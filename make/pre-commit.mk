@@ -1,7 +1,11 @@
 # Copyright 2026 Dimitri Koshkin. All rights reserved.
 # SPDX-License-Identifier: Apache-2.0
 
-PRE_COMMIT_CONFIG_FILE ?= $(REPO_ROOT)/.pre-commit-config.yaml
+ifneq ($(wildcard $(REPO_ROOT)/.pre-commit-config.yaml),)
+	PRE_COMMIT_CONFIG_FILE ?= $(REPO_ROOT)/.pre-commit-config.yaml
+else
+	PRE_COMMIT_CONFIG_FILE ?= $(REPO_ROOT)/repo-infra/.pre-commit-config.yaml
+endif
 
 .PHONY: pre-commit
 pre-commit: ## Runs pre-commit on all files
