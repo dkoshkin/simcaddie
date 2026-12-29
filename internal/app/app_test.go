@@ -18,14 +18,16 @@ import (
 )
 
 const (
-	sayMulligan, mulliganKey = "jupiter mulligan", "ctrl+m"
-	doWake, doCarry          = "wake", "carry"
-	doRun                    = "run"
-	doPureplay               = "pureplay"
-	doMic                    = "mic"
-	wake, saySevenIron       = "jupiter", "jupiter seven iron"
-	sayAimLeft               = "jupiter aim left"
-	driver, sevenIron        = "Driver", "7 Iron"
+	mulligan, mulliganKey = "mulligan", "ctrl+m"
+	sayMulligan           = wake + " " + mulligan
+	doWake, doCarry       = "wake", "carry"
+	doRun                 = "run"
+	doPureplay            = "pureplay"
+	doMic                 = "mic"
+	wake, saySevenIron    = "jupiter", "jupiter seven iron"
+	sayAimLeft            = "jupiter aim left"
+	driver, sevenIron     = "Driver", "7 Iron"
+	nineIron              = "9 Iron"
 )
 
 func newTestApp(t *testing.T) (a *App, pressed chan string) {
@@ -71,7 +73,7 @@ func until(t *testing.T, what string, ok func() bool) {
 func TestTalkIsIgnored(t *testing.T) {
 	a, pressed := newTestApp(t)
 	a.say("i hit the seven iron")
-	a.say("mulligan")
+	a.say(mulligan)
 	if a.last().Said != "" || len(pressed) != 0 {
 		t.Fatalf("acted without the wake word: %+v", a.last())
 	}
@@ -84,7 +86,7 @@ func TestTalkIsIgnored(t *testing.T) {
 		t.Fatalf("answered talk: %+v", a.last())
 	}
 	a.say(wake) // and then a pause
-	a.say("mulligan")
+	a.say(mulligan)
 	if got := <-pressed; got != mulliganKey {
 		t.Fatal(got)
 	}
@@ -93,7 +95,7 @@ func TestTalkIsIgnored(t *testing.T) {
 		t.Fatal("the wake word only covers one command")
 	}
 	a.update(func() { a.heard(helpers.Words(wake), time.Now().Add(-time.Minute)) })
-	a.say("mulligan")
+	a.say(mulligan)
 	if len(pressed) != 0 {
 		t.Fatal("the wake word was too long ago")
 	}
@@ -184,7 +186,7 @@ func TestEditKeys(t *testing.T) {
 	a, _ := newTestApp(t)
 	count := len(a.cfg.Keys)
 	// Keeping one of its own phrases is not a clash.
-	x := action{Do: "key.save", Index: 0, Phrases: []string{"mulligan"}, Key: "k"}
+	x := action{Do: "key.save", Index: 0, Phrases: []string{mulligan}, Key: "k"}
 	if err := a.act(&x); err != nil || len(a.cfg.Keys) != count || a.cfg.Keys[0].Key != "k" {
 		t.Fatalf("%v, %+v", err, a.cfg.Keys)
 	}

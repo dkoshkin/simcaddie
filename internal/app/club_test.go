@@ -14,7 +14,10 @@ import (
 	"github.com/dkoshkin/simcaddie/test/fakes"
 )
 
-const sayMoreClub, sayLessClub = "jupiter more club", "jupiter less club"
+const (
+	moreClub, lessClub       = "more club", "less club"
+	sayMoreClub, sayLessClub = wake + " " + moreClub, wake + " " + lessClub
+)
 
 // playFrom is a round with a shot that is ready, on a club.
 func playFrom(t *testing.T, club string) (*App, *fakes.Game) {
@@ -144,7 +147,7 @@ func TestClubStepYields(t *testing.T) {
 	a.say(sayMoreClub)
 	isOn(t, a, g, "6")
 	g.Choose("9")
-	until(t, "9 iron", func() bool { return a.view().Club == "9 Iron" })
+	until(t, "9 iron", func() bool { return a.view().Club == nineIron })
 	time.Sleep(50 * time.Millisecond)
 	if g.Current() != "9" {
 		t.Error("fought the player's own choice")
@@ -201,7 +204,7 @@ func TestClubStepDisconnected(t *testing.T) {
 
 func TestOwnMoreClubWins(t *testing.T) {
 	a, pressed := newTestApp(t)
-	a.cfg.Keys = append(a.cfg.Keys, phrases.KeyCommand{Phrases: []string{"more club"}, Key: "u"})
+	a.cfg.Keys = append(a.cfg.Keys, phrases.KeyCommand{Phrases: []string{moreClub}, Key: "u"})
 	a.rebuild()
 	a.say(sayMoreClub)
 	if key := <-pressed; key != "u" {

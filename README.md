@@ -71,6 +71,9 @@ Say "hey" and then a command, in one go or with a short pause between them.
 | "Hey, take a mulligan" | Presses Ctrl+M |
 | "Hey, show me the heat map" | Presses Y |
 
+After an aim command, "more club" or "less club", you can say the next one of these without "hey" if you start it
+within 5 seconds: "Hey, aim left", "aim a little left", "more club".
+
 The Commands page lists everything, and you can add your own phrases and keys there. The wake word
 can be changed in Settings.
 

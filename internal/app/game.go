@@ -41,6 +41,7 @@ func (a *App) onEvent(e pureplay.Event) {
 		}
 		a.startShot(e.ShotID)
 	case *pureplay.ShotLaunched:
+		a.stopRepeat()
 		// A club asked for from here on is for the next shot. When someone on another PC hits,
 		// a club that is waiting is still for this PC's next shot.
 		if a.active() != nil {

@@ -123,6 +123,8 @@ and without the wake word. Any chatter that triggers something is shown to the u
 - "Hey, aim left", then "aim left" twice more without "hey", moves the aim three times.
 - The same with "more club", and with switching between aim and club.
 - 5 seconds is long enough to see the aim move and decide.
+- The line on the Status page can stay up to a second longer than a command still counts, because a sentence is only heard
+  after a short silence. Note if that is annoying.
 - Simcaddie's own sounds, and the sound of the shot, trigger nothing in the window.
 - Note how often talk in the room moves the aim or the club in the window.
 
