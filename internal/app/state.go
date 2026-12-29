@@ -47,6 +47,7 @@ type State struct {
 	Wake           string       `json:"wake"`
 	Paused         bool         `json:"paused"`
 	FollowUp       bool         `json:"followUp"` // heard the wake word, waiting for the rest
+	Repeat         bool         `json:"repeat"`   // some commands need no wake word now
 	History        []Entry      `json:"history"`
 	Club           string       `json:"club"` // what Pureplay is on now
 	Player         string       `json:"player"`
@@ -79,6 +80,7 @@ func (a *App) state() *State {
 		Wake:           a.cfg.Wake,
 		Paused:         a.paused,
 		FollowUp:       !a.followBy.IsZero(),
+		Repeat:         a.isRepeating(),
 		History:        make([]Entry, len(a.history)),
 		Mic:            a.micView(),
 		MicTest:        a.mic.isTested(),

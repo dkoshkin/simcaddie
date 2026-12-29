@@ -56,6 +56,7 @@ type App struct {
 	says     []sayView // what to say for each club, made along with book
 	paused   bool
 	followBy time.Time
+	repeat   repeat
 	want     *want
 	history  []*Entry // newest first
 
@@ -148,6 +149,7 @@ func (a *App) update(f func()) {
 	defer a.mu.Unlock()
 	f()
 	a.followPureplay()
+	a.checkRepeat()
 	a.changed()
 }
 
@@ -187,6 +189,7 @@ func (a *App) tick(now time.Time) {
 		a.expireMic,
 		a.expireMicTest,
 		a.expireFollowUp,
+		a.expireRepeat,
 		a.expireReplies,
 		a.expireWant,
 	} {

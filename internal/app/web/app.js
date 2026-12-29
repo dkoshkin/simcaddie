@@ -128,6 +128,8 @@ function renderStatus() {
   set($('lead'), lead);
   set($('big'), big);
   setBold($('line'), line);
+  $('repeat').hidden = !state.repeat;
+  set($('repeat'), `Keep going without “${state.wake}”: “aim left” or “more club”.`);
   // As big as fits: the longest word sets the width, and long names wrap.
   const longest = Math.max(...big.split(' ').map((w) => w.length));
   $('big').style.setProperty('--size', `${Math.min(23, 165 / longest, big.length > 9 ? 14 : 23)}cqw`);

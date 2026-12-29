@@ -17,6 +17,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | --- | --- | --- |
 | State and time passing | `internal/app/app.go` | `App`, `Options`, `update`, `tick` (runs each `expire...`) |
 | Audio and what was heard | `internal/app/listen.go` | `hear`, `heard`, `answer` |
+| Repeating without the wake word | `internal/app/repeat.go` | `heardRepeat`, `checkRepeat`, `CanRepeat` |
 | Running commands | `internal/app/commands.go` | `run`, `press`, `Entry`, `fail` |
 | Changes from the web page | `internal/app/actions.go` | `actions`, `act` |
 | Status page data | `internal/app/state.go` | `State`, `state` |
@@ -86,7 +87,8 @@ Change one of these only if the user agreed to it, and the spec says so if there
 
 ### Speech
 
-- Without the wake word, or its short follow-up window, speech is ignored and never logged.
+- Without the wake word, or its short follow-up window, speech is ignored and never logged. The only exception is the
+  few seconds after an aim command, "more club" or "less club", in which only those work without it.
 - The whole sentence must be a command. Talking about a club must not select it.
 - When unsure, do nothing and say so. A miss is better than a wrong action.
 - Every added phrase is one more to mix up. Add the fewest that work, and check that the model knows

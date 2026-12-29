@@ -54,6 +54,8 @@ var does = map[string]phrases.Command{
 	"use seven iron":           {Do: phrases.SelectClub, Arg: "Iron7"},
 	"give me the nine iron":    {Do: phrases.SelectClub, Arg: "Iron9"},
 	"switch to pitching wedge": {Do: phrases.SelectClub, Arg: "PitchingWedge"},
+	"more club":                {Do: phrases.LongerClub},
+	"less club":                {Do: phrases.ShorterClub},
 	"aim a little right":       {Do: phrases.NudgeAim, FeetRight: 6},
 	"aim left":                 {Do: phrases.NudgeAim, FeetRight: -15},
 	"aim left ten feet":        {Do: phrases.NudgeAim, FeetRight: -10},

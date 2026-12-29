@@ -27,6 +27,12 @@ const (
 	Wake        Action = "wake"
 )
 
+// CanRepeat is whether players say it a few times in a row, so that it needs no wake word right after another
+// one. A wrong one must be harmless.
+func (do Action) CanRepeat() bool {
+	return do == NudgeAim || do == ResetAim || do == LongerClub || do == ShorterClub
+}
+
 const (
 	unknown = "[unk]" // what the recognizer returns for a word outside the grammar
 	minWake = 0.6     // short wake words are easily imagined in other talk

@@ -124,7 +124,7 @@ var polite = []struct{ say, want string }{
 	{"using the driver", driver},
 	{"use fifty two", fiftyTwo},
 	{"using pitching wedge", pitchingWedge},
-	{"use nine iron", "9 Iron"},
+	{"use nine iron", nineIron},
 	{"using four hybrid", fourHybrid},
 }
 
@@ -161,13 +161,54 @@ func TestVoices(t *testing.T) {
 	if err := os.MkdirAll(dir, 0o700); err != nil {
 		t.Fatal(err)
 	}
-	for _, voice := range []string{"slt", "rms", "awb", "kal16"} {
+	voices := []string{"slt", "rms", "awb", "kal16"}
+	for _, voice := range voices {
 		t.Run(voice, func(t *testing.T) {
 			v := &voiceTest{
 				flite: flite, dir: dir, wake: wake, voice: voice, model: model, book: book, scores: map[string]*score{},
 			}
 			v.run(t)
 		})
+	}
+	// Last, so that the scores above stay the same.
+	for _, voice := range voices {
+		t.Run(voice+"-repeat", func(t *testing.T) {
+			v := &voiceTest{
+				flite: flite, dir: dir, wake: wake, voice: voice, model: model, book: book, scores: map[string]*score{},
+			}
+			v.runRepeat(t)
+		})
+	}
+}
+
+// runRepeat leaves out the wake word, as if one of these commands was just said.
+func (v *voiceTest) runRepeat(t *testing.T) {
+	t.Helper()
+	for i, p := range v.book.Phrases() {
+		cmd, _ := v.book.Command(p)
+		if !cmd.Do.CanRepeat() || cmd.Do == phrases.NudgeAim && i%7 != 0 && isAmount(p) {
+			continue
+		}
+		rate, x := v.say(t, p)
+		v.check(t, repeatKind, p, x, rate, cmd.Label)
+		v.check(t, repeatKind+"-garage", p, garage(x, rate, uint64(i)), rate, cmd.Label)
+	}
+	for i, p := range strings.Split(strings.TrimSpace(chatter+repeatChatter), "\n") {
+		if strings.HasPrefix(p, config.DefaultWake+" ") {
+			continue // that closes it
+		}
+		rate, x := v.say(t, p)
+		v.check(t, repeatKind+"-chatter", p, x, rate, "")
+		v.check(t, repeatKind+"-chatter-garage", p, garage(x, rate, uint64(i)), rate, "")
+	}
+	v.report(t, repeatKind, repeatKind+"-garage", repeatKind+"-chatter", repeatKind+"-chatter-garage")
+}
+
+func (v *voiceTest) report(t *testing.T, kinds ...string) {
+	t.Helper()
+	for _, kind := range kinds {
+		s := v.scores[kind]
+		t.Logf("%-28s right %3d  missed %2d  WRONG %2d", kind+"/"+v.voice, s.right, s.missed, s.wrong)
 	}
 }
 
@@ -191,10 +232,7 @@ func (v *voiceTest) run(t *testing.T) {
 		v.check(t, "chatter", p, x, rate, "")
 		v.check(t, "chatter-garage", p, garage(x, rate, uint64(i)), rate, "")
 	}
-	for _, kind := range []string{"clean", "garage", "polite", "chatter", "chatter-garage"} {
-		s := v.scores[kind]
-		t.Logf("%-22s right %3d  missed %2d  WRONG %2d", kind+"/"+v.voice, s.right, s.missed, s.wrong)
-	}
+	v.report(t, "clean", "garage", "polite", "chatter", "chatter-garage")
 }
 
 // isAmount is for the many aim commands with a number, of which only some are tried.
@@ -235,6 +273,10 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 	}
 	raw := listen(t, v.model, v.book, rate, x)
 	now := time.Now()
+	if strings.HasPrefix(kind, repeatKind) {
+		a.game.link = linkConnected
+		a.startRepeat(now)
+	}
 	for _, words := range raw {
 		ended := time.Duration(words[len(words)-1].End*1000) * time.Millisecond
 		a.update(func() { a.heard(words, now.Add(ended)) })
@@ -256,6 +298,22 @@ func (v *voiceTest) check(t *testing.T, kind, text string, x []int16, rate int, 
 		t.Logf("  WRONG %s/%s %q: got %q %v", kind, v.voice, text, got, raw)
 	}
 }
+
+const repeatKind = "repeat"
+
+// repeatChatter is talk about the commands that can be repeated.
+const repeatChatter = `
+you need more club
+you need less club there
+i always aim left
+move right a bit
+i think it needed more club
+should i aim right of the bunker
+it moved left at the end
+can you move left a little i cannot see
+that was less club than last time
+just aim at the flag
+`
 
 const chatter = `
 hey did you see that seven iron

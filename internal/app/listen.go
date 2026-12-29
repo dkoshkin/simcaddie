@@ -66,16 +66,19 @@ func (a *App) heard(words []phrases.Word, now time.Time) {
 		return // a microphone test, or audio from just before Pureplay disconnected
 	}
 	if a.startsTalk(words) {
+		a.stopRepeat()
 		return
 	}
 	command, woke := a.book.AfterWake(words)
 	if !woke {
 		if now.After(a.followBy) {
-			return // room talk: not kept or logged
+			a.heardRepeat(words, now)
+			return
 		}
 		command = words
 	}
 	a.followBy = time.Time{}
+	a.stopRepeat()
 	if said := phrases.TrimNoise(command); len(said) > 0 {
 		a.answer(said, now)
 		return
@@ -103,7 +106,11 @@ func (a *App) answer(words []phrases.Word, now time.Time) {
 	case sure < minConfidence:
 		a.fail(a.add(said, cmd.Label, now), "That was not clear. Say it again.")
 	default:
-		a.run(cmd, said, now)
+		e := a.run(cmd, said, now)
+		a.stopRepeat()
+		if cmd.Do.CanRepeat() && e.State != stateFailed {
+			a.startRepeat(now)
+		}
 	}
 }
 

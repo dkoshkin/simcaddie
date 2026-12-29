@@ -53,8 +53,8 @@ func (a *App) add(said, label string, now time.Time) *Entry {
 	return e
 }
 
-// run carries out a command. The caller holds a.mu.
-func (a *App) run(cmd phrases.Command, said string, now time.Time) {
+// run carries out a command, and returns how it is going. The caller holds a.mu.
+func (a *App) run(cmd phrases.Command, said string, now time.Time) *Entry {
 	e := a.add(said, cmd.Label, now)
 	switch cmd.Do {
 	case phrases.Sleep:
@@ -79,6 +79,7 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 	default:
 		a.wantClub(cmd, e, now)
 	}
+	return e
 }
 
 // press sends a key without holding the lock, because it can take a while.
