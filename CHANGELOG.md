@@ -1,5 +1,17 @@
 # Changelog
 
+## 0.4.0 (2026-12-29)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Exciting New Features 🎉
+* feat: change the club by one with "more club" and "less club" by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/48
+* feat: repeat aim and club steps without the wake word by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/50
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.3.0...v0.4.0
+
 ## 0.3.0 (2026-12-28)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
