@@ -73,6 +73,9 @@ which starts it again. Saying only "hey" closes it too, and any command can foll
 - Status page: the last command and its result stay as they are. While the window is open, a line below them says
   "Keep going without “hey”: “aim left” or “more club”.", with the player's own wake word. It goes away when the window
   closes.
+- Commands page: a sentence at the top says how to repeat.
+- Website: "more club", "less club" and how to repeat are under "What to say", and the line about ordinary talk names
+  the exception.
 - README: a sentence below the "What to say" table.
 - `CLAUDE.md`: the rule about the wake word also names this window, and that only repeat commands work in it.
 
