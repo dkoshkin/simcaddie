@@ -31,7 +31,12 @@ func TestFind(t *testing.T) {
 		"Aim a little right": {"jupiter move a little right"},
 		"Aim left":           {"jupiter move left"},
 		"Aim left 5":         {"jupiter aim left five", "jupiter aim left five yards"},
-		"":                   {"jupiter seven iron driver", "jupiter seven", "seven iron"},
+		"More club":          {"jupiter more club", "jupiter [unk] more club"},
+		"Less club":          {"jupiter less club"},
+		"": {
+			"jupiter seven iron driver", "jupiter seven", "seven iron", "jupiter club", "jupiter more", "jupiter less",
+			"jupiter more club seven iron", "more club",
+		},
 	} {
 		for _, text := range texts {
 			rest, _ := b.AfterWake(helpers.Words(text))
@@ -51,6 +56,38 @@ func TestResolve(t *testing.T) {
 		cmd, _ := b.Command(phrase)
 		if c, _ := cmd.Resolve(helpers.Bag()); c.ID != want {
 			t.Errorf("%s: got %q, want %q", phrase, c.ID, want)
+		}
+	}
+}
+
+func TestStep(t *testing.T) {
+	var bag []phrases.Club // with the putter in the middle
+	var ids []string       // without it
+	for _, c := range helpers.Bag() {
+		if !c.IsPutter() {
+			bag, ids = append(bag, c), append(ids, c.ID)
+		}
+	}
+	bag = slices.Insert(bag, 5, phrases.Club{ID: "p", Type: "Putter", Name: "Putter"})
+	for _, by := range []int{1, -1} {
+		id := ids[0]
+		got := []string{id}
+		for {
+			c, ok := phrases.Step(bag, id, by)
+			if !ok {
+				break
+			}
+			id = c.ID
+			got = append(got, id)
+		}
+		if !slices.Equal(got, ids) {
+			t.Errorf("by %d: got %q, want %q", by, got, ids)
+		}
+		slices.Reverse(ids) // to go back
+	}
+	for _, id := range []string{"p", "gone"} {
+		if c, ok := phrases.Step(bag, id, 1); ok {
+			t.Errorf("from %q: got %q", id, c.ID)
 		}
 	}
 }
@@ -114,7 +151,9 @@ func TestSureness(t *testing.T) {
 
 func TestIsTalk(t *testing.T) {
 	for text, want := range map[string]bool{
-		"did you see that seven iron": true, "[unk] nice driver": true, "seven iron": false, "": false,
+		"did you see that seven iron": true, "[unk] nice driver": true, "you should take more club there": true,
+		"you need more club": true,
+		"more club":          false, "seven iron": false, "": false,
 	} {
 		if got := phrases.IsTalk(helpers.Words(text)); got != want {
 			t.Errorf("%q: got %v, want %v", text, got, want)

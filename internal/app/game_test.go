@@ -84,7 +84,7 @@ func TestRound(t *testing.T) {
 		t.Fatalf("%+v", e)
 	}
 	g.NewShot(1, "8")
-	until(t, "sand wedge on the next shot", func() bool { return g.Current() == "sw" })
+	until(t, "sand wedge on the next shot", func() bool { return g.Current() == "56" })
 
 	// And it does not carry over to the one after.
 	g.Hit()
@@ -94,8 +94,8 @@ func TestRound(t *testing.T) {
 		t.Fatalf("got %s", g.Current())
 	}
 
-	a.say("jupiter five hybrid")
-	if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "no 5 Hybrid") {
+	a.say("jupiter three hybrid")
+	if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "no 3 Hybrid") {
 		t.Fatalf("%+v", e)
 	}
 	// 137.16 m is 150 yards. Each amount has to come out different, and the right way.
@@ -170,7 +170,7 @@ func TestStatusShowsTheGame(t *testing.T) {
 	g.NewShot(1, "d")
 	ready(t, a)
 	s := a.view()
-	if s.Player != "Dimitri" || s.Club != driver || !s.Pureplay.OK || len(s.Clubs) != 9 || len(s.Carry) != 8 {
+	if s.Player != "Dimitri" || s.Club != driver || !s.Pureplay.OK || len(s.Clubs) != 13 || len(s.Carry) != 12 {
 		t.Errorf("%+v", s)
 	}
 	if want := (carryView{ID: "7", Type: "Iron7", Name: sevenIron, Owner: s.Player}); !slices.Contains(s.Carry, want) {
@@ -234,11 +234,11 @@ func TestNewCommandReplacesAWaitingOne(t *testing.T) {
 	a, _ := play(t)
 	a.say(saySevenIron)
 	a.say("jupiter eight iron")
-	if h := a.view().History; h[0].State != stateWaiting || h[1].Result != "Replaced by your next command." {
+	if h := a.view().History; h[0].State != stateWaiting || h[1].Result != replaced {
 		t.Errorf("%+v", h)
 	}
 	a.say("jupiter suggested club")
-	if h := a.view().History; h[1].State != stateFailed || h[1].Result != "Replaced by your next command." {
+	if h := a.view().History; h[1].State != stateFailed || h[1].Result != replaced {
 		t.Errorf("%+v", h)
 	}
 }
@@ -247,7 +247,7 @@ func TestReadOnly(t *testing.T) {
 	a, _ := newTestApp(t)
 	h := a.handler
 	h.Connected("token", false)
-	for _, said := range []string{saySevenIron, sayAimLeft} {
+	for _, said := range []string{saySevenIron, sayMoreClub, sayAimLeft} {
 		a.say(said)
 		if e := a.last(); e.State != stateFailed || !strings.Contains(e.Result, "only lets simcaddie read") {
 			t.Errorf("%s: %+v", said, e)

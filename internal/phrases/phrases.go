@@ -79,6 +79,8 @@ func New(wake string, keys []KeyCommand, bag []Club, known func(string) bool) *P
 	b.addKeys(keys)
 	b.addClubs(bag)
 	b.add("suggested club", Command{Do: SuggestClub, Label: "Suggested club"})
+	b.add("more club", Command{Do: LongerClub, Label: "More club"})
+	b.add("less club", Command{Do: ShorterClub, Label: "Less club"})
 	b.add("reset aim", Command{Do: ResetAim, Label: "Reset aim"})
 	b.addAim("left", -1)
 	b.addAim("right", 1)

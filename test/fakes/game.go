@@ -24,6 +24,7 @@ import (
 	"time"
 
 	"github.com/dkoshkin/simcaddie/internal/phrases"
+	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 const (
@@ -65,17 +66,7 @@ type Game struct {
 
 // NewGame is a game that has not started a round. Player 1 is on this PC and player 2 is not.
 func NewGame() *Game {
-	return &Game{active: 1, club: map[int]string{1: "d", 2: "d"}, bag: []phrases.Club{
-		{ID: "d", Type: "Driver", Name: "Driver"},
-		{ID: "4w", Type: "Wood4", Name: "4 Wood"},
-		{ID: "6", Type: "Iron6", Name: "6 Iron"},
-		{ID: "7", Type: "Iron7", Name: "7 Iron"},
-		{ID: "8", Type: "Iron8", Name: "8 Iron"},
-		{ID: "9", Type: "Iron9", Name: "9 Iron"},
-		{ID: "pw", Type: "PitchingWedge", Name: "Pitching Wedge"},
-		{ID: "sw", Type: "SandWedge", Name: "Sand Wedge"},
-		{ID: "p", Type: "Putter", Name: "Putter"},
-	}}
+	return &Game{active: 1, club: map[int]string{1: "d", 2: "d"}, bag: helpers.Bag()}
 }
 
 // ServeGame starts a game until the test ends, and gives its address.

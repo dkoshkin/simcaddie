@@ -13,9 +13,12 @@ type Action string
 
 // The actions a phrase can ask for.
 const (
-	SelectClub  Action = "club"  // Arg is a club type
-	SelectLoft  Action = "loft"  // uses Loft
-	SelectNamed Action = "named" // Arg is a club's name in the bag
+	SelectClub  Action = "club"    // Arg is a club type
+	SelectLoft  Action = "loft"    // uses Loft
+	SelectNamed Action = "named"   // Arg is a club's name in the bag
+	SelectID    Action = "id"      // Arg is a club's ID in the bag; no phrase has it
+	LongerClub  Action = "longer"  // the next longer club
+	ShorterClub Action = "shorter" // the next shorter club
 	SuggestClub Action = "suggest"
 	NudgeAim    Action = "aim" // uses FeetRight and Unit
 	ResetAim    Action = "aimReset"
@@ -65,8 +68,18 @@ var leads = []string{"give", "show", "take", "switch to", "use", "using", "do", 
 // talk is how ordinary sentences start after "hey". Without these to choose from, the
 // recognizer hears "hey, did you see that seven iron" as "hey, using seven iron".
 var talk = []string{
-	"did you see that", "did you", "do you want to", "are you", "you should", "nice", "that was", "what", "how",
-	"can you", "look at that",
+	"did you see that",
+	"did you",
+	"do you want to",
+	"are you",
+	"you should",
+	"you need more club", "you need less club",
+	"nice",
+	"that was",
+	"what",
+	"how",
+	"can you",
+	"look at that",
 }
 
 var (
