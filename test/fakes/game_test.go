@@ -10,8 +10,6 @@ import (
 	"os"
 	"testing"
 	"time"
-
-	"github.com/dkoshkin/simcaddie/test/helpers"
 )
 
 // TestServeFakeGame runs the fake for trying the app without Pureplay:
@@ -25,8 +23,7 @@ func TestServeFakeGame(t *testing.T) {
 		t.Skip("set FAKE_GAME to an address to run it")
 	}
 	g := NewGame()
-	g.bag = helpers.Bag() // fuller than what the tests use
-	g.NewShot(1, "d")     // Pureplay sends no clubs before a round
+	g.NewShot(1, "d") // Pureplay sends no clubs before a round
 	mux := http.NewServeMux()
 	mux.Handle("/", g)
 	do := func(f func(url.Values)) http.HandlerFunc {

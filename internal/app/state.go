@@ -144,7 +144,7 @@ func (a *App) sayViews() []sayView {
 func (a *App) carryViews() []carryView {
 	views := []carryView{}
 	for _, c := range a.cfg.Bags {
-		if c.Type != "Putter" {
+		if !c.IsPutter() {
 			views = append(views, carryView{
 				ID:    c.ID,
 				Type:  c.Type,

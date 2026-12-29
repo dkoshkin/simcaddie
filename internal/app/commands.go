@@ -69,8 +69,12 @@ func (a *App) run(cmd phrases.Command, said string, now time.Time) {
 		a.nudgeAim(cmd, e)
 	case phrases.ResetAim:
 		a.command(pureplay.ResetAim, nil, e, func(pureplay.Reply) string { return "Back to Pureplay’s aim." })
+	case phrases.LongerClub:
+		a.stepClub(-1, e, now)
+	case phrases.ShorterClub:
+		a.stepClub(1, e, now)
 	case phrases.SuggestClub:
-		a.replaceWant("Replaced by your next command.")
+		a.replaceWant(replaced)
 		a.command(pureplay.ResetClub, nil, e, func(pureplay.Reply) string { return "Using Pureplay’s suggestion." })
 	default:
 		a.wantClub(cmd, e, now)

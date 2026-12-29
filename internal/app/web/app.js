@@ -167,6 +167,7 @@ function renderCommands() {
   says('clubSay', [
     ['driver', 'Driver'],
     ...['use driver', 'using driver', 'switch to driver', 'give me the driver'].map((say) => [say, 'Driver', 'driver']),
+    ['more club', 'One club longer'], ['less club', 'One club shorter'],
     ['suggested club', 'Pureplay’s pick'],
   ]);
   set($('bagTitle'), bag.length ? 'Your clubs:' : 'Your clubs appear here once a Pureplay round starts.');

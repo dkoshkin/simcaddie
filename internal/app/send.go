@@ -14,6 +14,8 @@ import (
 
 const replyWithin = 5 * time.Second // before giving up on an answer
 
+const notNow = "Pureplay cannot do that right now."
+
 // pendingReply is a command that Pureplay has not answered yet.
 type pendingReply struct {
 	done  func(*pureplay.Reply) // gets nil when there will be no answer
@@ -28,7 +30,7 @@ func (a *App) command(name string, data map[string]any, e *Entry, done func(pure
 		return
 	}
 	if a.active() == nil || !a.isAllowed(name) {
-		a.fail(e, "Pureplay cannot do that right now.")
+		a.fail(e, notNow)
 		return
 	}
 	a.send(name, data, func(r *pureplay.Reply) {

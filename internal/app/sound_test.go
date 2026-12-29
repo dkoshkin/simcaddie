@@ -55,7 +55,7 @@ func TestSounds(t *testing.T) {
 	a.say(saySevenIron)
 	until(t, "7 iron", func() bool { return g.Current() == "7" && a.last().State == stateDone })
 	is("a club", high)
-	a.say("jupiter five hybrid")
+	a.say("jupiter three hybrid")
 	is("a club that is not in the bag", low)
 	a.say("jupiter dance")
 	is("not a command", low)

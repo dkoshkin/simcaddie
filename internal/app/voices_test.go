@@ -283,4 +283,8 @@ that heat map thing is pretty cool
 nice putt that broke way more than i expected
 fifty two degrees outside and it is still raining
 aim a little left the wind is coming off the right side
+hey you should take more club there
+hey you need more club into this wind
+hey i had way less club than that
+that was not enough you need more club
 `

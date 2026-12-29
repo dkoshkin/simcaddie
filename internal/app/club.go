@@ -18,6 +18,8 @@ const (
 	maxTries = 4           // club.set commands for one request
 )
 
+const replaced = "Replaced by your next command."
+
 // want is a club that was asked for. It is kept until that shot is hit.
 type want struct {
 	cmd       phrases.Command
@@ -30,7 +32,7 @@ type want struct {
 
 // wantClub asks for a club now, or as soon as the next shot is ready.
 func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
-	a.replaceWant("Replaced by your next command.")
+	a.replaceWant(replaced)
 	if problem := a.linkProblem(); problem != "" {
 		a.fail(e, problem)
 		return
@@ -38,6 +40,47 @@ func (a *App) wantClub(cmd phrases.Command, e *Entry, now time.Time) {
 	e.Result = "Waiting for your shot to be ready."
 	a.want = &want{cmd: cmd, entry: e, until: now.Add(wantFor)}
 	a.apply()
+}
+
+// stepClub asks for the club some steps from the one the player is on, along a bag that goes from the longest
+// club to the shortest. It works out which one that is only once, so that trying again never goes further.
+func (a *App) stepClub(by int, e *Entry, now time.Time) {
+	if problem := a.linkProblem(); problem != "" {
+		a.fail(e, problem)
+		return
+	}
+	p := a.active()
+	if p == nil || !a.isAllowed(pureplay.SetClub) {
+		a.fail(e, notNow) // the club to start from is only known once the shot is ready
+		return
+	}
+	from := a.clubToBe(p)
+	if from == nil {
+		a.fail(e, "Pureplay did not say which club you are on.")
+		return
+	}
+	to, ok := phrases.Step(p.Bag, from.ID, by)
+	switch {
+	case from.IsPutter():
+		a.fail(e, "More club and less club do not work from the putter.")
+	case !ok && by < 0:
+		a.fail(e, "You are on your longest club.")
+	case !ok:
+		a.fail(e, "You are on your shortest club.")
+	default:
+		a.wantClub(phrases.Command{Do: phrases.SelectID, Arg: to.ID, Label: to.Name}, e, now)
+	}
+}
+
+// clubToBe is the club that was asked for, which Pureplay may not be on yet, or else the one the player is on.
+// It is nil when that is not known.
+func (a *App) clubToBe(p *pureplay.Player) *phrases.Club {
+	if a.want != nil {
+		if club, ok := a.want.cmd.Resolve(p.Bag); ok {
+			return &club
+		}
+	}
+	return p.Club()
 }
 
 // dropWant gives up on the club that was asked for. If it was still waiting, the player hears that.

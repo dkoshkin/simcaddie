@@ -62,6 +62,8 @@ Say "hey" and then a command, in one go or with a short pause between them.
 | Say | What it does |
 | --- | --- |
 | "Hey, use driver" | Selects a club. "Using", "switch to" and "give me the" also work, or just the club |
+| "Hey, more club" | Selects the next longer club in your bag |
+| "Hey, less club" | Selects the next shorter club |
 | "Hey, aim a little left" | Moves the aim 2 yards |
 | "Hey, aim left" | Moves the aim 5 yards |
 | "Hey, aim left ten feet" | Moves the aim by that much. A number by itself is yards |
