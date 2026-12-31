@@ -33,7 +33,7 @@ func (t *Tray) menuLines() []menuLine {
 
 // updateLine is for a newer version. Settings shows how installing it is going.
 func (t *Tray) updateLine(u Update) menuLine {
-	settings := func() { t.open("settings") }
+	settings := func() { t.open("settings/updates") }
 	switch {
 	case !u.CanInstall:
 		return menuLine{text: "Version " + u.Version + " is available", choose: settings}
