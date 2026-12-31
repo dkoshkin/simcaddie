@@ -42,7 +42,10 @@ type state struct {
 	Pureplay struct{ OK bool }
 
 	Version string
-	Newer   *struct{ Version string }
+	Newer   *struct {
+		Version string
+		Fixes   []string
+	}
 	Install struct {
 		Supported bool
 		Problem   string
