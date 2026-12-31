@@ -14,7 +14,11 @@ import (
 
 // NewRelease is a version to offer.
 func NewRelease() *update.Release {
-	return &update.Release{Version: "0.2.0", URL: "https://github.com/dkoshkin/simcaddie/releases/tag/v0.2.0"}
+	return &update.Release{
+		Version:  "0.2.0",
+		URL:      "https://github.com/dkoshkin/simcaddie/releases/tag/v0.2.0",
+		Breaking: []string{}, Features: []string{"Aim"}, Fixes: []string{"Sounds"},
+	}
 }
 
 // Updates stands in for the releases on GitHub.

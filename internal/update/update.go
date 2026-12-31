@@ -43,6 +43,7 @@ var (
 type Release struct {
 	Version string `json:"version"` // such as 0.2.0
 	URL     string `json:"url"`     // its page on GitHub
+	Notes
 
 	Published time.Time `json:"-"` // or zero when GitHub does not say
 	IsPatch   bool      `json:"-"` // only the last number is higher than in the running version
@@ -73,6 +74,7 @@ type answer struct {
 	Tag       string  `json:"tag_name"`
 	URL       string  `json:"html_url"`
 	Published string  `json:"published_at"` // not a time, so that a strange one does not hide the release
+	Body      any     `json:"body"`         // the notes. Any type, for the same reason
 	Assets    []asset `json:"assets"`
 }
 
@@ -129,12 +131,14 @@ func (c *Checker) pick(latest *answer) *Release {
 	version := strings.TrimPrefix(latest.Tag, "v")
 	file := fileName(version, c.os, c.arch)
 	published, _ := time.Parse(time.RFC3339, latest.Published) // or zero
+	body, _ := latest.Body.(string)                            // or empty
 	for _, a := range latest.Assets {
 		isOurs := a.Name == file && a.URL == releases+"/download/"+latest.Tag+"/"+file
 		if isOurs && digestForm.MatchString(a.Digest) {
 			return &Release{
 				Version:   version,
 				URL:       latest.URL,
+				Notes:     readNotes(body),
 				Published: published,
 				IsPatch:   isPatch(version, c.version),
 				file:      a.URL,

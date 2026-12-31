@@ -4,10 +4,12 @@
 package update
 
 import (
+	"encoding/json"
 	"fmt"
 	"io"
 	"net/http"
 	"net/http/httptest"
+	"reflect"
 	"strings"
 	"testing"
 	"time"
@@ -22,6 +24,7 @@ const (
 	amd64             = "amd64"
 	third, thirdPatch = "0.3.0", "0.3.1"
 	dev               = "dev"
+	null              = "null"
 )
 
 var publishedAt = time.Date(2026, 12, 27, 10, 0, 0, 0, time.UTC)
@@ -59,7 +62,7 @@ func TestLatest(t *testing.T) {
 		"no file for this":  {installed, strings.ReplaceAll(good, "windows", "darwin"), http.StatusOK, false, false},
 		"only the zip":      {installed, strings.ReplaceAll(good, ".exe", ".zip"), http.StatusOK, false, false},
 		"no files yet":      {installed, `{"tag_name": "v0.2.0", "html_url": "` + page + `"}`, http.StatusOK, false, false},
-		"no digest":         {installed, release(page, "null"), http.StatusOK, false, false},
+		"no digest":         {installed, release(page, null), http.StatusOK, false, false},
 		"strange digest":    {installed, release(page, `"md5:1"`), http.StatusOK, false, false},
 		"page elsewhere":    {installed, release("https://evil.example/v0.2.0", quoted), http.StatusOK, false, false},
 		"script for a page": {installed, release("javascript:alert(1)", quoted), http.StatusOK, false, false},
@@ -83,11 +86,43 @@ func TestLatest(t *testing.T) {
 			if (err != nil) != x.failed || (got != nil) != x.offered {
 				t.Fatalf("got %+v, %v", got, err)
 			}
-			want := Release{Version: latest, URL: page, Published: publishedAt, file: file, size: 5, sha256: sum}
-			if got != nil && *got != want {
+			want := &Release{
+				Version:   latest,
+				URL:       page,
+				Notes:     readNotes(""),
+				Published: publishedAt,
+				file:      file,
+				size:      5,
+				sha256:    sum,
+			}
+			if got != nil && !reflect.DeepEqual(got, want) {
 				t.Errorf("got %+v", got)
 			}
 		})
+	}
+}
+
+// TestLatestNotes has a release that is offered, whatever its notes are. The page always gets lists.
+func TestLatestNotes(t *testing.T) {
+	good := release(project+"/tag/v0.2.0", `"`+digest+`"`)
+	const none = `"breaking":[],"features":[],"fixes":[]`
+	for name, x := range map[string]struct{ body, want string }{
+		"good":         {`"### Fixes 🔧\r\n* fix: a by @b in https://c"`, `"breaking":[],"features":[],"fixes":["A"]`},
+		"empty":        {`""`, none},
+		"null":         {null, none},
+		"another kind": {`{"a": 1}`, none},
+		"no headings":  {`"* fix: a"`, none},
+	} {
+		answer := strings.Replace(good, "{", `{"body": `+x.body+`, `, 1)
+		c := github(t, installed, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, answer) })
+		got, err := c.Latest(t.Context())
+		if err != nil || got == nil {
+			t.Errorf("%s: got %+v, %v", name, got, err)
+			continue
+		}
+		if page, _ := json.Marshal(got); !strings.Contains(string(page), x.want) {
+			t.Errorf("%s: the page gets %s", name, page)
+		}
 	}
 }
 
@@ -101,7 +136,7 @@ func TestPublished(t *testing.T) {
 	}{
 		"good":    {good, publishedAt},
 		"missing": {strings.Replace(good, "published_at", "other", 1), time.Time{}},
-		"null":    {strings.Replace(good, `"`+at+`"`, "null", 1), time.Time{}},
+		"null":    {strings.Replace(good, `"`+at+`"`, null, 1), time.Time{}},
 		"strange": {strings.Replace(good, at, "yesterday", 1), time.Time{}},
 	} {
 		c := github(t, installed, func(w http.ResponseWriter, _ *http.Request) { _, _ = io.WriteString(w, x.answer) })

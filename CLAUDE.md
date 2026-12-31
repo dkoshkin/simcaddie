@@ -37,7 +37,7 @@ For a new feature, or to build or review one from a spec, use the `simcaddie-spe
 | Microphone and tones | `internal/audio/`, `internal/app/mic.go` | `Mic`, `readBuffers`, `PlayTone`, `micState` |
 | Output device | `internal/audio/speaker.go`, `internal/app/speaker.go` | `player`, `watchSpeaker` |
 | Tray, menu bar, browser, startup | `internal/desktop/` | `RunTray`, `watchStatus`, `menuLines`, `Startup` |
-| Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `runUpdates` |
+| Newer versions | `internal/update/`, `internal/app/updates.go` | `Latest`, `pick`, `readNotes`, `runUpdates` |
 | Installing them | `install.go` in both, `cmd/simcaddie/restart.go` | `Installer`, `installNewer`, `startAgain` |
 | Installing them without a click | `internal/app/auto_update.go` | `isAutoUpdateDue`, `mayAutoUpdate`, `isQuiet` |
 | The Mac's `.app` | `hack/macos/`, `.goreleaser.yaml` | `bundle.sh`, `Info.plist` |
