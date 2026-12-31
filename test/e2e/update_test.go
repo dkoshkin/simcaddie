@@ -34,7 +34,7 @@ func (g *fakeGitHub) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	const program = "simcaddie_windows_amd64.exe"
 	switch r.URL.Path {
 	case "/latest":
-		_, _ = fmt.Fprintf(w, `{"tag_name": "v%s", "html_url": %q, "assets": [
+		_, _ = fmt.Fprintf(w, `{"tag_name": "v%s", "html_url": %q, "body": "### Fixes\n* fix: a", "assets": [
 			{"name": %q, "size": %d, "digest": "sha256:%x", "browser_download_url": %q}]}`,
 			newVersion, g.url+page, program, len(g.program), sha256.Sum256(g.program), g.url+file+program)
 	case file + program:
@@ -86,6 +86,7 @@ var _ = Describe("An update", func() {
 		Eventually(ctx, a.state).Should(And(
 			HaveField("Version", oldVersion),
 			HaveField("Newer.Version", newVersion),
+			HaveField("Newer.Fixes", Equal([]string{"A"})),
 			HaveField("Install.Supported", BeTrue()),
 			HaveField("Club", "8 Iron"),
 		))

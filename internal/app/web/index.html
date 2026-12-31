@@ -18,6 +18,7 @@
     <a href="#/settings">Settings</a>
   </nav>
 </header>
+<p id="banner" hidden><span></span> <a href="#/settings/updates">Update in Settings</a></p>
 <p id="alert" role="alert" hidden><span></span> <button id="alertDo" class="text" hidden></button></p>
 
 <main id="status" hidden>
@@ -28,7 +29,6 @@
     <p id="repeat" hidden></p>
   </div>
   <ol id="history" aria-label="Earlier commands"></ol>
-  <p id="statusNewer" class="newer" hidden></p>
   <div class="details">
     <dl>
       <div><dt>Microphone</dt><dd id="micText"></dd></div>
@@ -142,12 +142,18 @@
     <p id="startupError" class="bad" role="alert" hidden></p>
     <p>Simcaddie waits next to the clock until Pureplay connects.</p>
   </section>
-  <section>
-    <h2>Updates</h2>
-    <p id="version"></p>
-    <p id="settingsNewer" class="newer" hidden></p>
-    <button id="install" hidden>Update and restart</button>
-    <p id="installText" role="status" hidden></p>
+  <section id="updates">
+    <div class="titled"><h2>Updates</h2> <p id="version"></p></div>
+    <div id="offer" hidden>
+      <div class="titled">
+        <h3 id="offerTitle"></h3>
+        <button id="install" class="primary">Update and restart</button>
+        <a id="download" class="button" target="_blank" rel="noopener">Go to release page</a>
+      </div>
+      <p id="installText" role="status" hidden></p>
+      <details id="notes"><summary>What’s new</summary><div id="notesList"></div></details>
+      <a id="notesLink" target="_blank" rel="noopener">Go to release page</a>
+    </div>
     <label class="check"><input type="checkbox" id="checkUpdates"> <span>Check for updates</span></label>
     <label class="check" id="autoUpdateRow" hidden><input type="checkbox" id="autoUpdate"> <span>Install updates automatically</span></label>
     <p id="autoUpdateText" hidden>When Pureplay is closed, a few days after a release.</p>

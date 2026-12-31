@@ -22,7 +22,6 @@ It is built in two steps, each its own pull request:
   again. The Mac gets the link.
 - Signing the program or the releases. See "What this trusts" below.
 - Choosing a version, going back to an older one, or prereleases.
-- Showing the release notes in the app. The link opens them.
 - A "Check now" button.
 - Updating the README and licenses, for someone who used the zip. Only the program is replaced.
 
@@ -49,15 +48,16 @@ Nothing new. No phrases are added, so an update can never start by voice.
 
 ### What it shows (step 1)
 
-- The Status page has a quiet line: "Version 0.2.0 is available", with a link to the release. It is not an alert, no
-  sound plays, and the tray icon does not change.
+- A quiet bar at the top of the page says "Version 0.2.0 is available" and leads to Settings, where a card has the
+  release notes. See [update-notice.md](update-notice.md), which replaced a line on the Status page.
+  It is not an alert, no sound plays, and the tray icon does not change.
 - The menu of the icon has the line "Version 0.2.0 is available", which opens Settings. With `-background` the page
   does not open, so this may be the only place the player sees it.
-- Settings gets an "Updates" section with the running version, the checkbox, and the same notice and link.
+- Settings gets an "Updates" section with the running version, the checkbox, and the card with a link to the release.
 
 ### Update and restart (step 2, Windows only)
 
-The button is in the "Updates" section, next to the link, when a newer version is available.
+The button is in the card in the "Updates" section, when a newer version is available.
 
 | Case | Button |
 | --- | --- |
@@ -222,7 +222,7 @@ can change it install any program.
 
 Step 1, after a release newer than the installed one:
 
-- The Status page, Settings and the menu show the new version on the sim PC and the Mac. The link opens its release.
+- The bar, Settings and the menu show the new version on the sim PC and the Mac. The link opens its release.
 - Without internet, simcaddie starts and works as usual.
 
 Step 2 can only be tried from a version that has the button to a newer one, so it takes two releases:

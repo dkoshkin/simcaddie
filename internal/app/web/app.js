@@ -38,7 +38,7 @@ for (const a of document.querySelectorAll('footer a')) a.target = '_blank';
 // ---- Pages ---------------------------------------------------------------
 
 const page = () => {
-  const want = location.hash.slice(2);
+  const want = location.hash.split('/')[1];
   return ['status', 'commands', 'distances', 'settings'].includes(want) ? want : 'status';
 };
 
@@ -50,6 +50,7 @@ function render() {
     if (a.hash === `#/${now}`) a.setAttribute('aria-current', 'page'); else a.removeAttribute('aria-current');
   }
   renderAlert();
+  renderBanner();
   ({ status: renderStatus, commands: renderCommands, distances: renderDistances, settings: renderSettings })[now]();
 }
 
@@ -81,14 +82,31 @@ function renderAlert() {
   $('alertDo').onclick = go;
 }
 
-/** A quiet line about a newer version, with a link to it. */
-function renderNewer(el) {
+/** Says that there is a newer version, when nothing is wrong and it can be installed. */
+function renderBanner() {
+  $('banner').hidden = !state.newer || state.install.round || page() === 'settings' || !$('alert').hidden;
+  if (state.newer) set($('banner').firstElementChild, `Version ${state.newer.version} is available.`);
+}
+
+/** The card about the newer version, with its release notes. */
+function renderOffer() {
   const newer = state.newer;
-  el.hidden = !newer;
-  if (!newer || el.dataset.version === newer.version) return; // keep focus on the link
-  el.dataset.version = newer.version;
-  el.replaceChildren(`Version ${newer.version} is available. `,
-    make('a', { href: newer.url, target: '_blank', rel: 'noopener', textContent: 'See it on GitHub' }));
+  $('offer').hidden = !newer;
+  if (!newer) return;
+  const { supported } = state.install;
+  set($('offerTitle'), `Version ${newer.version} is available`);
+  $('install').hidden = !supported;
+  $('download').hidden = supported;
+  $('notesLink').hidden = !supported; // the button leads there
+  $('download').href = $('notesLink').href = newer.url;
+  const groups = [['Breaking changes', newer.breaking], ['New features', newer.features], ['Fixes', newer.fixes]].filter(([, list]) => list.length);
+  $('notes').hidden = !groups.length;
+  const key = JSON.stringify(groups);
+  if ($('notesList').dataset.key === key) return; // keep focus while nothing changed
+  $('notesList').dataset.key = key;
+  $('notesList').replaceChildren(...groups.flatMap(([title, list]) =>
+    [make('h4', { textContent: title }), make('ul', {}, ...list.map((text) => make('li', { textContent: text })))]));
+  $(groups.length ? 'notes' : 'offer').append($('notesLink'));
 }
 
 /** Whether the download is done and the new version is about to start. */
@@ -98,7 +116,6 @@ const isInstalling = () => state.install.running && state.install.percent === 10
 function renderInstall() {
   const { supported, round, running, auto, percent, ready, problem } = state.install;
   const offered = supported && Boolean(state.newer);
-  $('install').hidden = !offered;
   $('install').disabled = round || (running && !auto);
   const text =
     !offered ? '' :
@@ -139,7 +156,6 @@ function renderStatus() {
   $('gameText').className = state.pureplay.ok ? '' : 'bad';
   set($('playerText'), state.player ? `${state.player}${state.club ? `, ${state.club}` : ''}` : 'Nobody yet');
   set($('pause'), state.paused ? 'Resume' : 'Pause');
-  renderNewer($('statusNewer'));
   const earlier = state.history.slice(state.paused || state.followUp ? 0 : 1, 5);
   const key = JSON.stringify(earlier);
   if ($('history').dataset.key !== key) {
@@ -340,8 +356,8 @@ function renderSettings() {
   set($('pureplayText'), state.pureplay.text);
   $('pureplayText').className = state.pureplay.ok ? 'on' : ['approve', 'refused', 'connected'].includes(state.pureplay.link) ? 'bad' : '';
   $('sounds').checked = state.sounds;
-  set($('version'), state.version.includes('dev') ? `Development version ${state.version}.` : `Version ${state.version}.`);
-  renderNewer($('settingsNewer'));
+  set($('version'), state.version.includes('dev') ? `Development version ${state.version}` : `Version ${state.version}`);
+  renderOffer();
   renderInstall();
   $('checkUpdates').checked = state.checkUpdates;
   $('autoUpdateRow').hidden = $('autoUpdateText').hidden = !state.install.supported;
@@ -442,7 +458,12 @@ events.onmessage = ({ data }) => {
   render();
 };
 events.onerror = () => { online = false; render(); };
-addEventListener('hashchange', () => { scrollTo(0, 0); if (state && location.hash === '#/settings') { loadMics(); loadSpeakers(); openStartup(); } render(); });
+addEventListener('hashchange', () => {
+  scrollTo(0, 0);
+  if (state && page() === 'settings') { loadMics(); loadSpeakers(); openStartup(); }
+  render();
+  if (location.hash === '#/settings/updates') $('updates').scrollIntoView();
+});
 navigator.mediaDevices?.addEventListener('devicechange', () => { loadMics(); loadSpeakers(); });
 loadMics();
 loadSpeakers();

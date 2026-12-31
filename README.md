@@ -38,8 +38,9 @@ See <https://simcaddie.dimitrikoshkin.com> for a short demo.
 
 ### Updates
 
-Simcaddie asks GitHub for the latest version when it starts, every hour, and when Pureplay closes. The Status page,
-Settings and the menu of the icon say when there is a newer one. Your settings are kept in every update.
+Simcaddie asks GitHub for the latest version when it starts, every hour, and when Pureplay closes. A bar at the top
+of the page and the menu of the icon say when there is a newer one, and Settings shows what is new in it. Your settings
+are kept in every update.
 
 - Windows: simcaddie downloads the new version, checks it and starts it in the place of the old one by itself. It only
   does this while Pureplay is closed, and no microphone is used. A new version waits until it has been out for 3 days,

@@ -5,7 +5,10 @@ package app
 
 import (
 	"context"
+	"encoding/json"
 	"errors"
+	"reflect"
+	"strings"
 	"testing"
 	"testing/synctest"
 	"time"
@@ -53,8 +56,13 @@ func TestUpdateNotice(t *testing.T) {
 		if err := a.act(&action{Do: doInstall}); err == nil {
 			t.Error("accepted a request to install it")
 		}
-		if s.Version != oldVersion || !s.CheckUpdates || s.Newer == nil || *s.Newer != *fakes.NewRelease() {
+		if s.Version != oldVersion || !s.CheckUpdates || s.Newer == nil ||
+			!reflect.DeepEqual(s.Newer, fakes.NewRelease()) {
 			t.Errorf("version %q, checks %v, newer %+v", s.Version, s.CheckUpdates, s.Newer)
+		}
+		page, _ := json.Marshal(s.Newer)
+		if want := `"breaking":[],"features":["Aim"],"fixes":["Sounds"]`; !strings.Contains(string(page), want) {
+			t.Errorf("the page gets %s", page)
 		}
 		if got := a.Update().Version; got != newVersion {
 			t.Errorf("the menu has %q", got)

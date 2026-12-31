@@ -9,6 +9,8 @@ changelog:
     authors:
       - octocat
       - dependabot
+  # The app looks for the first three titles, to show the release notes in Settings. Do not change them, because
+  # versions that people already have would no longer show the notes.
   categories:
     - title: Breaking Changes 🛠
       labels:
