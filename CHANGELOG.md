@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.2 (2026-12-31)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Fixes 🔧
+* fix: open the update from the menu at Updates in Settings by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/53
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.4.1...v0.4.2
+
 ## 0.4.1 (2026-12-31)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
