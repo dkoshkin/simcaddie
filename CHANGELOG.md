@@ -1,5 +1,16 @@
 # Changelog
 
+## 0.4.1 (2026-12-31)
+
+<!-- Release notes generated using configuration in .github/release.yaml at main -->
+
+## What's Changed
+### Fixes 🔧
+* fix: better UX around available updates by @dkoshkin in https://github.com/dkoshkin/simcaddie/pull/51
+
+
+**Full Changelog**: https://github.com/dkoshkin/simcaddie/compare/v0.4.0...v0.4.1
+
 ## 0.4.0 (2026-12-29)
 
 <!-- Release notes generated using configuration in .github/release.yaml at main -->
