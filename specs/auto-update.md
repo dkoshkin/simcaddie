@@ -145,7 +145,7 @@ Where simcaddie can install updates, the line "Version 0.3.0 is available" becom
 - The mark is a small yellow picture in front of the text. Windows draws the rest of the menu in its own style, so the
   line itself is not yellow.
 - The icon next to the clock does not change color. Orange there already means that something is wrong.
-- On a Mac, the line stays as it is, without a mark, and opens Settings.
+- On a Mac, the line stays as it is, without a mark, and opens Settings at "Updates".
 
 ## Pureplay
 

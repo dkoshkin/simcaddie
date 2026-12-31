@@ -51,8 +51,8 @@ Nothing new. No phrases are added, so an update can never start by voice.
 - A quiet bar at the top of the page says "Version 0.2.0 is available" and leads to Settings, where a card has the
   release notes. See [update-notice.md](update-notice.md), which replaced a line on the Status page.
   It is not an alert, no sound plays, and the tray icon does not change.
-- The menu of the icon has the line "Version 0.2.0 is available", which opens Settings. With `-background` the page
-  does not open, so this may be the only place the player sees it.
+- The menu of the icon has the line "Version 0.2.0 is available", which opens Settings at "Updates". With `-background`
+  the page does not open, so this may be the only place the player sees it.
 - Settings gets an "Updates" section with the running version, the checkbox, and the card with a link to the release.
 
 ### Update and restart (step 2, Windows only)

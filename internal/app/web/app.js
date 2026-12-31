@@ -449,6 +449,7 @@ async function startBrowserMic() {
 
 // ---- Live state ----------------------------------------------------------
 
+const loaded = Promise.allSettled([loadMics(), loadSpeakers(), openStartup()]); // these can move the parts of Settings
 const events = new EventSource('/api/events');
 events.onmessage = ({ data }) => {
   const old = state?.version;
@@ -456,15 +457,15 @@ events.onmessage = ({ data }) => {
   if (old && old !== state.version) return location.reload(); // this page is from the version before
   online = true;
   render();
+  if (!old) loaded.then(showUpdates); // the menu opens a new page there
 };
 events.onerror = () => { online = false; render(); };
+/** Scrolls to the part of Settings that the address is for. */
+const showUpdates = () => { if (location.hash === '#/settings/updates') $('updates').scrollIntoView(); };
 addEventListener('hashchange', () => {
   scrollTo(0, 0);
   if (state && page() === 'settings') { loadMics(); loadSpeakers(); openStartup(); }
   render();
-  if (location.hash === '#/settings/updates') $('updates').scrollIntoView();
+  showUpdates();
 });
 navigator.mediaDevices?.addEventListener('devicechange', () => { loadMics(); loadSpeakers(); });
-loadMics();
-loadSpeakers();
-openStartup();

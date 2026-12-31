@@ -9,13 +9,13 @@ import (
 )
 
 const (
-	ready        = "Ready"
-	appURL       = "http://app/"
-	statusPage   = appURL + "#/status"
-	settingsPage = appURL + "#/settings"
-	newer        = "0.2.0"
-	updateLine   = "Version 0.2.0 is available"
-	installLine  = "Update to 0.2.0 and restart"
+	ready       = "Ready"
+	appURL      = "http://app/"
+	statusPage  = appURL + "#/status"
+	updatesPart = appURL + "#/settings/updates"
+	newer       = "0.2.0"
+	updateLine  = "Version 0.2.0 is available"
+	installLine = "Update to 0.2.0 and restart"
 )
 
 // fakeApp is always in one state.
@@ -111,7 +111,7 @@ func TestMenuChoices(t *testing.T) {
 		t.Errorf("installed %d times", app.installed)
 	}
 	choose("Quit")
-	if want := []string{statusPage, settingsPage, settingsPage, "quit"}; !slices.Equal(did, want) {
+	if want := []string{statusPage, updatesPart, updatesPart, "quit"}; !slices.Equal(did, want) {
 		t.Errorf("got %q, want %q", did, want)
 	}
 	for _, want := range []bool{true, false} {
